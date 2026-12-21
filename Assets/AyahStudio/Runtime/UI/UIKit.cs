@@ -74,6 +74,9 @@ namespace AyahStudio.UI
             modal.FocusFirst();
         }
 
+        /// <summary>A sheet or notice is open: a notice nobody asked for waits, it would close it.</summary>
+        public static bool ModalOpen(VisualElement screen) => _openModals.ContainsKey(screen);
+
         private static readonly System.Collections.Generic.Dictionary<VisualElement, Modal> _openModals =
             new System.Collections.Generic.Dictionary<VisualElement, Modal>();
 

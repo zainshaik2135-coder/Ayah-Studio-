@@ -254,8 +254,8 @@ def main():
               ensure_ascii=False, separators=(',', ':'))
     print(f'indopak: {len(data["ayahs"])} ayahs')
 
-    strip_fonts(os.path.join(DL, 'page-fonts-v1'), os.path.join(OUT, 'fonts', 'qpc-v1'))
-    strip_fonts(os.path.join(DL, 'page-fonts-v2'), os.path.join(OUT, 'fonts', 'qpc-v2'))
+    strip_fonts(os.path.join(DL, 'page-fonts-v1'), os.path.join(ROOT, 'AssetSources', 'page-fonts', 'qpc-v1'))
+    strip_fonts(os.path.join(DL, 'page-fonts-v2'), os.path.join(ROOT, 'AssetSources', 'page-fonts', 'qpc-v2'))
     indopak_dst = os.path.join(OUT, 'fonts', 'IndoPakNastaleeq.ttf')
     if not os.path.exists(indopak_dst):
         local = os.path.join(DL, 'indopak', 'IndoPakNastaleeq-Hanafi-v4.2.2.ttf')

@@ -14,10 +14,17 @@ namespace AyahStudio.UI
     /// </summary>
     public sealed partial class EditorView
     {
+        /// <summary>Off for version 1: the models are not on users' phones (kept in AssetSources/models). The code stays.</summary>
+        private static readonly bool AiCaptionsReleased = false;
         private bool _aligning;
 
         void ICaptionHost.StartAiCaptions()
         {
+            if (!AiCaptionsReleased)
+            {
+                UIKit.Notice(Root, "AI Captions", "Coming soon");
+                return;
+            }
             if (_aligning || _captionView == null || !_captionView.HasMedia) return;
             if (!AndroidAligner.Supported)
             {

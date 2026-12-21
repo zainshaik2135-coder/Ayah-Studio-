@@ -730,6 +730,8 @@ No cloud accounts, analytics, uploads or background networking should be introdu
 
 Any network functionality in Phase 7 must be explicitly documented.
 
+Exception (user, 2026-12-21): Quran page fonts are downloaded after install, page by page (`PageFonts`). Nothing about the user is sent.
+
 # PERFORMANCE ENGINE ROADMAP (before heavy overlays, effects and animations ship)
 
 Not a numbered phase. Build it when Phase 5 compositing (overlays, video backgrounds, effects) starts, in this order. Each step is independent, local-only and must follow the Global Rules.

@@ -178,7 +178,7 @@ namespace AyahStudio.UI
         /// <summary>Preview: both layers copy the on-screen captions (incl. a live drag).</summary>
         public void Mirror(CaptionOverlay source, ManualCaption caption, float aspect, TextLook look)
         {
-            Settle(caption == null ? "none" : caption.id + ":" + CaptionStyles.Version + ":" + look.Signature);
+            Settle(caption == null ? "none" : caption.id + ":" + CaptionStyles.Version + ":" + PageFonts.Version + ":" + look.Signature);
             Show(_arabic, t => source.CopyTo(t.Overlay), source.Showing, aspect, false, true);
             Show(_translation, t => source.CopyTo(t.Overlay), source.Showing && source.Has(CaptionOverlay.TranslationBox), aspect, true, false);
             WatchCopies(source);

@@ -57,6 +57,15 @@ public static class AyahStudioApkBuilder
         PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.Android, Il2CppCodeGeneration.OptimizeSize);
         PlayerSettings.SetIl2CppCompilerConfiguration(NamedBuildTarget.Android, Il2CppCompilerConfiguration.Release);
 
+        // Mushaf page fonts are downloaded after install (PageFonts).
+        PlayerSettings.Android.forceInternetPermission = true;
+        if (string.IsNullOrEmpty(AyahStudio.Quran.PageFonts.PublishedUrl))
+        {
+            Debug.LogError("Build failed: PageFonts.PublishedUrl is empty, the app could not download its Quran fonts.");
+            EditorApplication.Exit(4);
+            return;
+        }
+
         EnableAdvancedText();
         BrandIcons.Apply();
 

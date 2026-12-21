@@ -13,7 +13,10 @@ $arguments = @(
   "-logFile", ('"' + $log + '"')
 )
 if ($Filter.Length -gt 0) { $arguments += @("-testFilter", ('"' + $Filter + '"')) }
-$process = Start-Process -FilePath $unity -ArgumentList $arguments -Wait -PassThru
+# Not -Wait: that also waits for the adb/compiler processes Unity leaves behind (~10 min).
+$process = Start-Process -FilePath $unity -ArgumentList $arguments -PassThru
+$null = $process.Handle # else ExitCode stays empty
+$process.WaitForExit()
 Write-Output ("exit=" + $process.ExitCode)
 if (Test-Path $results) {
   Select-String -Path $results -Pattern '<test-run ' | ForEach-Object { $_.Line.Trim() }

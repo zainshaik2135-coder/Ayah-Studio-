@@ -139,8 +139,18 @@ namespace AyahStudio.UI
                 fill.style.width = Length.Percent(Mathf.Clamp01(f) * 100f);
             }
 
-            var job = new ExportJob(this, edge, fps);
             string failure = null;
+            yield return WaitForPageFonts(() => _exportCancel, why => failure = why);
+            if (failure != null || _exportCancel)
+            {
+                _exporting = false;
+                if (!closed) modal.Close();
+                if (failure != null) UIKit.Notice(Root, "Export not started", failure);
+                else UIKit.Notice(Root, "Export cancelled", "No video was saved.");
+                yield break;
+            }
+
+            var job = new ExportJob(this, edge, fps);
             IEnumerator run = job.Run(Progress, () => _exportCancel);
             while (true)
             {

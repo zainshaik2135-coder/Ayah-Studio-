@@ -974,6 +974,7 @@ namespace AyahStudio.Tests.PlayMode
             if (!File.Exists(smoke)) Assert.Ignore("needs smoke media " + smoke);
             Directory.CreateDirectory(_app.Repository.GetMediaDirectory(entry.id));
             File.Copy(smoke, Path.Combine(_app.Repository.GetMediaDirectory(entry.id), doc.media[0].fileName), true);
+            doc.audioClips.Clear(); // an MP4 as sound: this PC cannot decode it, and nothing here needs it
             doc.activeCaptionMediaId = doc.videoClips[0].id;
             doc.manualCaptions.Add(new ManualCaption
             {
@@ -1026,6 +1027,14 @@ namespace AyahStudio.Tests.PlayMode
             yield return Frames();
             Assert.IsFalse(_app.Root.Q("Word_2").ClassListContains("mc-cell-on"), "the same word again: the whole caption");
             Assert.AreEqual("w", timeline.SelectedId);
+
+            // Version 1: the button only says it is coming.
+            Submit(_app.Root.Q<Button>("McAi"));
+            yield return Frames();
+            Assert.IsNotNull(_app.Root.Query<Label>().ToList().FirstOrDefault(l => l.text == "Coming soon"));
+            Assert.IsNull(_app.Root.Q<Slider>("AiWordsBar"), "no AI sheet");
+            Submit(_app.Root.Query<Button>().ToList().Last(b => b.tooltip == "Got it"));
+            yield return Frames();
 
             // AI sheet (the aligner itself is Android only).
             LiveEditor().GetType().GetMethod("ShowAiSheet", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(LiveEditor(), null);

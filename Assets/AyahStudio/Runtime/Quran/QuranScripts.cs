@@ -145,6 +145,12 @@ namespace AyahStudio.Quran
             if (_ayahs == null || !_ayahs.TryGetValue(Key(surah, ayah), out var data) || tile < 0 || tile >= data.w.Length)
                 return new GlyphRun(string.Empty, 0);
             int page = data.p != null && tile < data.p.Length ? data.p[tile] : 0;
+            if (!Drawable(page))
+            {
+                // The same word from the verified text (these scripts have one glyph group per word).
+                var words = HafsWords(surah, ayah);
+                return new GlyphRun(tile < words.Length ? words[tile] : string.Empty, -1);
+            }
             return new GlyphRun(data.w[tile], page);
         }
 
@@ -153,7 +159,26 @@ namespace AyahStudio.Quran
         {
             if (Script == CaptionScript.Hafs) return new GlyphRun(ArabicDigits(ayah), 0, true);
             if (_ayahs == null || !_ayahs.TryGetValue(Key(surah, ayah), out var data)) return new GlyphRun(string.Empty, 0, true);
-            return new GlyphRun(data.m, data.mp, true);
+            return Drawable(data.mp) ? new GlyphRun(data.m, data.mp, true) : new GlyphRun(ArabicDigits(ayah), -1, true);
+        }
+
+        /// <summary>The page's font is on the phone; if not it is asked for and Hafs stands in.</summary>
+        private bool Drawable(int page)
+        {
+            if (PageFonts.Ready(Script, page)) return true;
+            PageFonts.Want(Script, page);
+            return false;
+        }
+
+        /// <summary>True when a caption can be drawn in this script now; asks for the fonts it lacks.</summary>
+        public bool FontsReady(ManualCaption c)
+        {
+            if (c == null || c.kind != ManualCaptionKind.Words || _ayahs == null
+                || !_ayahs.TryGetValue(Key(c.surah, c.ayah), out var data)) return true;
+            bool ready = Drawable(data.mp);
+            if (data.p != null)
+                foreach (int page in data.p) ready &= Drawable(page);
+            return ready;
         }
 
         public static string ArabicDigits(int n)

@@ -3305,6 +3305,7 @@ namespace AyahStudio.UI
             UpdatePlayheadPosition();
             UpdateRulerLabels();
             TickQuality();
+            TickPageFonts();
             TickCaptions();
 
             if (!_dirty || _saveCooldown < 0) return;

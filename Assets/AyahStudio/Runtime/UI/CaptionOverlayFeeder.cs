@@ -48,11 +48,11 @@ namespace AyahStudio.UI
             bool dim = false;
             if (active != null)
             {
-                if (active.kind != ManualCaptionKind.Silence) key = "c:" + active.id + ":" + (int)script;
+                if (active.kind != ManualCaptionKind.Silence) key = "c:" + active.id + ":" + (int)script + ":" + PageFonts.Version;
             }
             else if (pendingKey != null)
             {
-                key = "p:" + pendingKey + ":" + (int)script;
+                key = "p:" + pendingKey + ":" + (int)script + ":" + PageFonts.Version;
                 dim = true;
             }
             if (key == null)

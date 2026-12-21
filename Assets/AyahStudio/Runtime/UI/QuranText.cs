@@ -90,7 +90,12 @@ namespace AyahStudio.UI
         {
             string resource = FontResource(script, page);
             if (Fonts.TryGetValue(resource, out var font)) return font;
-            font = Resources.Load<Font>(resource);
+            if (PageFonts.IsPaged(script, page))
+            {
+                if (!PageFonts.Ready(script, page)) return FontFor(CaptionScript.Hafs, 0); // never cached: the page may arrive
+                font = new Font(PageFonts.PathOf(script, page)) { name = resource, hideFlags = HideFlags.DontSave };
+            }
+            else font = Resources.Load<Font>(resource);
             if (font == null) Debug.LogError("[Quran] Font missing from build: " + resource);
             Fonts[resource] = font;
             return font;
