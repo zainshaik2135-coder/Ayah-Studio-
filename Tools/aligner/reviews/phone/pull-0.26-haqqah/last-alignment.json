@@ -1,0 +1,2868 @@
+{
+ "file": "10-haqqah-luhaidan.mp4",
+ "model": "Nano",
+ "range": "69:1-69:52",
+ "clean": true,
+ "mfa": true,
+ "words": [
+  {
+   "surah": 69,
+   "ayah": 28,
+   "word": 1,
+   "text": "مَآ",
+   "start": 0.29,
+   "end": 0.96,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "مَ",
+     "start": 0.29
+    },
+    {
+     "text": "آ",
+     "start": 0.41
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "م",
+     "start": 0.34,
+     "end": 0.37
+    },
+    {
+     "ph": "َ",
+     "start": 0.37,
+     "end": 0.41
+    },
+    {
+     "ph": "ا+",
+     "start": 0.41,
+     "end": 0.45
+    }
+   ],
+   "madds": [
+    {
+     "rule": "MonfaselMaddRule",
+     "golden": 4,
+     "harakat": 3.93,
+     "start": 0.37,
+     "end": 0.96
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 28,
+   "word": 2,
+   "text": "أَغۡنَىٰ",
+   "start": 0.97,
+   "end": 1.67,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "أَ",
+     "start": 0.97
+    },
+    {
+     "text": "غۡ",
+     "start": 1.29
+    },
+    {
+     "text": "نَ",
+     "start": 1.3
+    },
+    {
+     "text": "ىٰ",
+     "start": 1.64
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ء",
+     "start": 1.2,
+     "end": 1.21
+    },
+    {
+     "ph": "َ",
+     "start": 1.21,
+     "end": 1.29
+    },
+    {
+     "ph": "غ",
+     "start": 1.29,
+     "end": 1.3
+    },
+    {
+     "ph": "ن",
+     "start": 1.3,
+     "end": 1.34
+    },
+    {
+     "ph": "َ",
+     "start": 1.34,
+     "end": 1.64
+    },
+    {
+     "ph": "ا+",
+     "start": 1.64,
+     "end": 1.67
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 2.2,
+     "start": 1.34,
+     "end": 1.67
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 28,
+   "word": 3,
+   "text": "عَنِّي",
+   "start": 1.67,
+   "end": 2.48,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "عَ",
+     "start": 1.67
+    },
+    {
+     "text": "نِّ",
+     "start": 1.83
+    },
+    {
+     "text": "ي",
+     "start": 2.48
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ع",
+     "start": 1.67,
+     "end": 1.68
+    },
+    {
+     "ph": "َ",
+     "start": 1.68,
+     "end": 1.83
+    },
+    {
+     "ph": "ن+",
+     "start": 1.83,
+     "end": 2.18
+    },
+    {
+     "ph": "ِ",
+     "start": 2.18,
+     "end": 2.39
+    },
+    {
+     "ph": "ۦ+",
+     "start": 2.39,
+     "end": 2.47
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 2,
+     "start": 2.18,
+     "end": 2.48
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 28,
+   "word": 4,
+   "text": "مَالِيَهۡۜ",
+   "start": 2.48,
+   "end": 3.97,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "مَ",
+     "start": 2.48
+    },
+    {
+     "text": "ا",
+     "start": 2.58
+    },
+    {
+     "text": "لِ",
+     "start": 3.11
+    },
+    {
+     "text": "يَ",
+     "start": 3.26
+    },
+    {
+     "text": "هۡۜ",
+     "start": 3.96
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "م",
+     "start": 2.47,
+     "end": 2.54
+    },
+    {
+     "ph": "َ",
+     "start": 2.54,
+     "end": 2.58
+    },
+    {
+     "ph": "ا+",
+     "start": 2.58,
+     "end": 3.11
+    },
+    {
+     "ph": "ل",
+     "start": 3.11,
+     "end": 3.16
+    },
+    {
+     "ph": "ِ",
+     "start": 3.16,
+     "end": 3.26
+    },
+    {
+     "ph": "ي",
+     "start": 3.26,
+     "end": 3.29
+    },
+    {
+     "ph": "َ",
+     "start": 3.29,
+     "end": 3.96
+    },
+    {
+     "ph": "ه",
+     "start": 3.96,
+     "end": 3.97
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 3.8,
+     "start": 2.54,
+     "end": 3.11
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 29,
+   "word": 1,
+   "text": "هَلَكَ",
+   "start": 3.97,
+   "end": 4.55,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "هَ",
+     "start": 3.97
+    },
+    {
+     "text": "لَ",
+     "start": 4.18
+    },
+    {
+     "text": "كَ",
+     "start": 4.33
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ه",
+     "start": 3.97,
+     "end": 3.98
+    },
+    {
+     "ph": "َ",
+     "start": 3.98,
+     "end": 4.18
+    },
+    {
+     "ph": "ل",
+     "start": 4.18,
+     "end": 4.24
+    },
+    {
+     "ph": "َ",
+     "start": 4.24,
+     "end": 4.33
+    },
+    {
+     "ph": "ك",
+     "start": 4.33,
+     "end": 4.61
+    },
+    {
+     "ph": "َ",
+     "start": 4.61,
+     "end": 4.65
+    }
+   ],
+   "madds": []
+  },
+  {
+   "surah": 69,
+   "ayah": 29,
+   "word": 2,
+   "text": "عَنِّي",
+   "start": 4.55,
+   "end": 5.53,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "عَ",
+     "start": 4.55
+    },
+    {
+     "text": "نِّ",
+     "start": 4.73
+    },
+    {
+     "text": "ي",
+     "start": 5.53
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ع",
+     "start": 4.65,
+     "end": 4.66
+    },
+    {
+     "ph": "َ",
+     "start": 4.66,
+     "end": 4.73
+    },
+    {
+     "ph": "ن+",
+     "start": 4.73,
+     "end": 5.29
+    },
+    {
+     "ph": "ِ",
+     "start": 5.29,
+     "end": 5.45
+    },
+    {
+     "ph": "ۦ+",
+     "start": 5.45,
+     "end": 5.57
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 1.87,
+     "start": 5.29,
+     "end": 5.57
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 29,
+   "word": 3,
+   "text": "سُلۡطَٰنِيَهۡ",
+   "start": 5.53,
+   "end": 7.43,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "سُ",
+     "start": 5.53
+    },
+    {
+     "text": "لۡ",
+     "start": 5.87
+    },
+    {
+     "text": "طَٰ",
+     "start": 5.99
+    },
+    {
+     "text": "نِ",
+     "start": 6.58
+    },
+    {
+     "text": "يَ",
+     "start": 6.89
+    },
+    {
+     "text": "هۡ",
+     "start": 7.42
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "س",
+     "start": 5.57,
+     "end": 5.68
+    },
+    {
+     "ph": "ُ",
+     "start": 5.68,
+     "end": 5.87
+    },
+    {
+     "ph": "ل",
+     "start": 5.87,
+     "end": 5.99
+    },
+    {
+     "ph": "ط",
+     "start": 5.99,
+     "end": 6.02
+    },
+    {
+     "ph": "َ",
+     "start": 6.02,
+     "end": 6.05
+    },
+    {
+     "ph": "ا+",
+     "start": 6.05,
+     "end": 6.58
+    },
+    {
+     "ph": "ن",
+     "start": 6.58,
+     "end": 6.74
+    },
+    {
+     "ph": "ِ",
+     "start": 6.74,
+     "end": 6.89
+    },
+    {
+     "ph": "ي",
+     "start": 6.89,
+     "end": 6.96
+    },
+    {
+     "ph": "َ",
+     "start": 6.96,
+     "end": 7.42
+    },
+    {
+     "ph": "ه",
+     "start": 7.42,
+     "end": 7.43
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 3.73,
+     "start": 6.02,
+     "end": 6.58
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 30,
+   "word": 1,
+   "text": "خُذُوهُ",
+   "start": 7.43,
+   "end": 12,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "خُ",
+     "start": 7.43
+    },
+    {
+     "text": "ذُ",
+     "start": 8.87
+    },
+    {
+     "text": "و",
+     "start": 9
+    },
+    {
+     "text": "هُ",
+     "start": 9
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "خ",
+     "start": 7.43,
+     "end": 7.8
+    },
+    {
+     "ph": "ُ",
+     "start": 7.8,
+     "end": 8.87
+    },
+    {
+     "ph": "ذ",
+     "start": 8.87,
+     "end": 8.88
+    },
+    {
+     "ph": "ُ",
+     "start": 8.88,
+     "end": 8.95
+    },
+    {
+     "ph": "ۥ+",
+     "start": 8.95,
+     "end": 9
+    },
+    {
+     "ph": "ه",
+     "start": 9,
+     "end": 9.01
+    },
+    {
+     "ph": "ُ",
+     "start": 9.01,
+     "end": 9.23
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 0.8,
+     "start": 8.88,
+     "end": 9
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 30,
+   "word": 1,
+   "text": "خُذُوهُ",
+   "start": 12.26,
+   "end": 16.04,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "خُ",
+     "start": 12.26
+    },
+    {
+     "text": "ذُ",
+     "start": 12.78
+    },
+    {
+     "text": "و",
+     "start": 13.51
+    },
+    {
+     "text": "هُ",
+     "start": 13.51
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "خ",
+     "start": 12.26,
+     "end": 12.7
+    },
+    {
+     "ph": "ُ",
+     "start": 12.7,
+     "end": 12.78
+    },
+    {
+     "ph": "ذ",
+     "start": 12.78,
+     "end": 12.79
+    },
+    {
+     "ph": "ُ",
+     "start": 12.79,
+     "end": 13.48
+    },
+    {
+     "ph": "ۥ+",
+     "start": 13.48,
+     "end": 13.51
+    },
+    {
+     "ph": "ه",
+     "start": 13.51,
+     "end": 13.52
+    },
+    {
+     "ph": "ُ",
+     "start": 13.52,
+     "end": 13.72
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 4.8,
+     "start": 12.79,
+     "end": 13.51
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 30,
+   "word": 1,
+   "text": "خُذُوهُ",
+   "start": 16.04,
+   "end": 17.11,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "خُ",
+     "start": 16.04
+    },
+    {
+     "text": "ذُ",
+     "start": 16.63
+    },
+    {
+     "text": "و",
+     "start": 16.85
+    },
+    {
+     "text": "هُ",
+     "start": 16.85
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "خ",
+     "start": 16.04,
+     "end": 16.55
+    },
+    {
+     "ph": "ُ",
+     "start": 16.55,
+     "end": 16.63
+    },
+    {
+     "ph": "ذ",
+     "start": 16.63,
+     "end": 16.64
+    },
+    {
+     "ph": "ُ",
+     "start": 16.64,
+     "end": 16.81
+    },
+    {
+     "ph": "ۥ+",
+     "start": 16.81,
+     "end": 16.85
+    },
+    {
+     "ph": "ه",
+     "start": 16.85,
+     "end": 16.86
+    },
+    {
+     "ph": "ُ",
+     "start": 16.86,
+     "end": 16.99
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 1.4,
+     "start": 16.64,
+     "end": 16.85
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 30,
+   "word": 2,
+   "text": "فَغُلُّوهُ",
+   "start": 17.11,
+   "end": 19.48,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "فَ",
+     "start": 17.11
+    },
+    {
+     "text": "غُ",
+     "start": 17.89
+    },
+    {
+     "text": "لُّ",
+     "start": 17.97
+    },
+    {
+     "text": "و",
+     "start": 19.27
+    },
+    {
+     "text": "هُ",
+     "start": 19.27
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ف",
+     "start": 16.99,
+     "end": 17.19
+    },
+    {
+     "ph": "َ",
+     "start": 17.19,
+     "end": 17.89
+    },
+    {
+     "ph": "غ",
+     "start": 17.89,
+     "end": 17.9
+    },
+    {
+     "ph": "ُ",
+     "start": 17.9,
+     "end": 17.97
+    },
+    {
+     "ph": "ل+",
+     "start": 17.97,
+     "end": 18
+    },
+    {
+     "ph": "ُ",
+     "start": 18,
+     "end": 19.2
+    },
+    {
+     "ph": "ۥ+",
+     "start": 19.2,
+     "end": 19.27
+    },
+    {
+     "ph": "ه",
+     "start": 19.27,
+     "end": 19.28
+    }
+   ],
+   "madds": [
+    {
+     "rule": "AaredMaddRule",
+     "golden": 4,
+     "harakat": 8.47,
+     "start": 18,
+     "end": 19.27
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 30,
+   "word": 2,
+   "text": "فَغُلُّوهُ",
+   "start": 20.19,
+   "end": 29.48,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "فَ",
+     "start": 20.19
+    },
+    {
+     "text": "غُ",
+     "start": 22.66
+    },
+    {
+     "text": "لُّ",
+     "start": 26.23
+    },
+    {
+     "text": "و",
+     "start": 28.18
+    },
+    {
+     "text": "هُ",
+     "start": 28.18
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ف",
+     "start": 20.19,
+     "end": 20.22
+    },
+    {
+     "ph": "َ",
+     "start": 20.22,
+     "end": 22.66
+    },
+    {
+     "ph": "غ",
+     "start": 22.66,
+     "end": 22.67
+    },
+    {
+     "ph": "ُ",
+     "start": 22.67,
+     "end": 26.23
+    },
+    {
+     "ph": "ل+",
+     "start": 26.23,
+     "end": 26.42
+    },
+    {
+     "ph": "ُ",
+     "start": 26.42,
+     "end": 27.81
+    },
+    {
+     "ph": "ۥ+",
+     "start": 27.81,
+     "end": 28.18
+    },
+    {
+     "ph": "ه",
+     "start": 28.18,
+     "end": 28.19
+    }
+   ],
+   "madds": [
+    {
+     "rule": "AaredMaddRule",
+     "golden": 4,
+     "harakat": 11.73,
+     "start": 26.42,
+     "end": 28.18
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 30,
+   "word": 2,
+   "text": "فَغُلُّوهُ",
+   "start": 25.86,
+   "end": 29.48,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "فَ",
+     "start": 25.86
+    },
+    {
+     "text": "غُ",
+     "start": 26.04
+    },
+    {
+     "text": "لُّ",
+     "start": 26.23
+    },
+    {
+     "text": "و",
+     "start": 28.18
+    },
+    {
+     "text": "هُ",
+     "start": 28.18
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ف",
+     "start": 25.93,
+     "end": 25.97
+    },
+    {
+     "ph": "َ",
+     "start": 25.97,
+     "end": 26.04
+    },
+    {
+     "ph": "غ",
+     "start": 26.04,
+     "end": 26.05
+    },
+    {
+     "ph": "ُ",
+     "start": 26.05,
+     "end": 26.23
+    },
+    {
+     "ph": "ل+",
+     "start": 26.23,
+     "end": 26.42
+    },
+    {
+     "ph": "ُ",
+     "start": 26.42,
+     "end": 27.81
+    },
+    {
+     "ph": "ۥ+",
+     "start": 27.81,
+     "end": 28.18
+    },
+    {
+     "ph": "ه",
+     "start": 28.18,
+     "end": 28.19
+    }
+   ],
+   "madds": [
+    {
+     "rule": "AaredMaddRule",
+     "golden": 4,
+     "harakat": 11.73,
+     "start": 26.42,
+     "end": 28.18
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 31,
+   "word": 1,
+   "text": "ثُمَّ",
+   "start": 29.67,
+   "end": 30.29,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ثُ",
+     "start": 29.67
+    },
+    {
+     "text": "مَّ",
+     "start": 29.86
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ث",
+     "start": 29.67,
+     "end": 29.71
+    },
+    {
+     "ph": "ُ",
+     "start": 29.71,
+     "end": 29.86
+    },
+    {
+     "ph": "م+",
+     "start": 29.86,
+     "end": 30.25
+    },
+    {
+     "ph": "َ",
+     "start": 30.25,
+     "end": 30.33
+    }
+   ],
+   "madds": []
+  },
+  {
+   "surah": 69,
+   "ayah": 31,
+   "word": 2,
+   "text": "ٱلۡجَحِيمَ",
+   "start": 30.29,
+   "end": 31.18,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 30.29
+    },
+    {
+     "text": "لۡ",
+     "start": 30.33
+    },
+    {
+     "text": "جَ",
+     "start": 30.55
+    },
+    {
+     "text": "حِ",
+     "start": 30.75
+    },
+    {
+     "text": "ي",
+     "start": 31.05
+    },
+    {
+     "text": "مَ",
+     "start": 31.05
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ل",
+     "start": 30.33,
+     "end": 30.55
+    },
+    {
+     "ph": "ج",
+     "start": 30.55,
+     "end": 30.56
+    },
+    {
+     "ph": "َ",
+     "start": 30.56,
+     "end": 30.75
+    },
+    {
+     "ph": "ح",
+     "start": 30.75,
+     "end": 30.76
+    },
+    {
+     "ph": "ِ",
+     "start": 30.76,
+     "end": 30.99
+    },
+    {
+     "ph": "ۦ+",
+     "start": 30.99,
+     "end": 31.05
+    },
+    {
+     "ph": "م",
+     "start": 31.05,
+     "end": 31.87
+    },
+    {
+     "ph": "َ",
+     "start": 31.87,
+     "end": 31.9
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 1.93,
+     "start": 30.76,
+     "end": 31.05
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 31,
+   "word": 3,
+   "text": "صَلُّوهُ",
+   "start": 31.18,
+   "end": 33.14,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "صَ",
+     "start": 31.18
+    },
+    {
+     "text": "لُّ",
+     "start": 32.79
+    },
+    {
+     "text": "و",
+     "start": 32.88
+    },
+    {
+     "text": "هُ",
+     "start": 32.88
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ص",
+     "start": 32.2,
+     "end": 32.76
+    },
+    {
+     "ph": "َ",
+     "start": 32.76,
+     "end": 32.79
+    },
+    {
+     "ph": "ل+",
+     "start": 32.79,
+     "end": 32.82
+    },
+    {
+     "ph": "ُ",
+     "start": 32.82,
+     "end": 32.85
+    },
+    {
+     "ph": "ۥ+",
+     "start": 32.85,
+     "end": 32.88
+    },
+    {
+     "ph": "ه",
+     "start": 32.88,
+     "end": 32.89
+    }
+   ],
+   "madds": [
+    {
+     "rule": "AaredMaddRule",
+     "golden": 4,
+     "harakat": 0.4,
+     "start": 32.82,
+     "end": 32.88
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 32,
+   "word": 1,
+   "text": "ثُمَّ",
+   "start": 33.14,
+   "end": 33.72,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ثُ",
+     "start": 33.14
+    },
+    {
+     "text": "مَّ",
+     "start": 33.44
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ث",
+     "start": 33.14,
+     "end": 33.24
+    },
+    {
+     "ph": "ُ",
+     "start": 33.24,
+     "end": 33.44
+    },
+    {
+     "ph": "م+",
+     "start": 33.44,
+     "end": 33.61
+    },
+    {
+     "ph": "َ",
+     "start": 33.61,
+     "end": 33.66
+    }
+   ],
+   "madds": []
+  },
+  {
+   "surah": 69,
+   "ayah": 32,
+   "word": 2,
+   "text": "فِي",
+   "start": 33.72,
+   "end": 34.01,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "فِ",
+     "start": 33.72
+    },
+    {
+     "text": "ي",
+     "start": 34.01
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ف",
+     "start": 33.66,
+     "end": 33.8
+    },
+    {
+     "ph": "ِ",
+     "start": 33.8,
+     "end": 33.94
+    },
+    {
+     "ph": "ۦ+",
+     "start": 33.94,
+     "end": 34
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 1.4,
+     "start": 33.8,
+     "end": 34.01
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 32,
+   "word": 3,
+   "text": "سِلۡسِلَةٖ",
+   "start": 34.01,
+   "end": 35.24,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "سِ",
+     "start": 34.01
+    },
+    {
+     "text": "لۡ",
+     "start": 34.19
+    },
+    {
+     "text": "سِ",
+     "start": 34.29
+    },
+    {
+     "text": "لَ",
+     "start": 34.47
+    },
+    {
+     "text": "ةٖ",
+     "start": 34.62
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "س",
+     "start": 34,
+     "end": 34.1
+    },
+    {
+     "ph": "ِ",
+     "start": 34.1,
+     "end": 34.19
+    },
+    {
+     "ph": "ل",
+     "start": 34.19,
+     "end": 34.29
+    },
+    {
+     "ph": "س",
+     "start": 34.29,
+     "end": 34.4
+    },
+    {
+     "ph": "ِ",
+     "start": 34.4,
+     "end": 34.47
+    },
+    {
+     "ph": "ل",
+     "start": 34.47,
+     "end": 34.54
+    },
+    {
+     "ph": "َ",
+     "start": 34.54,
+     "end": 34.62
+    },
+    {
+     "ph": "ت",
+     "start": 34.62,
+     "end": 34.73
+    },
+    {
+     "ph": "ِ",
+     "start": 34.73,
+     "end": 35.06
+    },
+    {
+     "ph": "ں+",
+     "start": 35.06,
+     "end": 35.24
+    }
+   ],
+   "madds": []
+  },
+  {
+   "surah": 69,
+   "ayah": 32,
+   "word": 4,
+   "text": "ذَرۡعُهَا",
+   "start": 35.24,
+   "end": 37.37,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ذَ",
+     "start": 35.24
+    },
+    {
+     "text": "رۡ",
+     "start": 35.6
+    },
+    {
+     "text": "عُ",
+     "start": 35.61
+    },
+    {
+     "text": "هَ",
+     "start": 35.68
+    },
+    {
+     "text": "ا",
+     "start": 37.34
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ذ",
+     "start": 35.24,
+     "end": 35.25
+    },
+    {
+     "ph": "َ",
+     "start": 35.25,
+     "end": 35.6
+    },
+    {
+     "ph": "ر",
+     "start": 35.6,
+     "end": 35.61
+    },
+    {
+     "ph": "ع",
+     "start": 35.61,
+     "end": 35.62
+    },
+    {
+     "ph": "ُ",
+     "start": 35.62,
+     "end": 35.68
+    },
+    {
+     "ph": "ه",
+     "start": 35.68,
+     "end": 35.69
+    },
+    {
+     "ph": "َ",
+     "start": 35.69,
+     "end": 37.34
+    },
+    {
+     "ph": "ا+",
+     "start": 37.34,
+     "end": 37.37
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 11.2,
+     "start": 35.69,
+     "end": 37.37
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 32,
+   "word": 5,
+   "text": "سَبۡعُونَ",
+   "start": 37.37,
+   "end": 38.26,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "سَ",
+     "start": 37.37
+    },
+    {
+     "text": "بۡ",
+     "start": 37.54
+    },
+    {
+     "text": "عُ",
+     "start": 37.67
+    },
+    {
+     "text": "و",
+     "start": 38.12
+    },
+    {
+     "text": "نَ",
+     "start": 38.12
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "س",
+     "start": 37.37,
+     "end": 37.48
+    },
+    {
+     "ph": "َ",
+     "start": 37.48,
+     "end": 37.54
+    },
+    {
+     "ph": "ب",
+     "start": 37.54,
+     "end": 37.66
+    },
+    {
+     "ph": "ڇ",
+     "start": 37.66,
+     "end": 37.67
+    },
+    {
+     "ph": "ع",
+     "start": 37.67,
+     "end": 37.68
+    },
+    {
+     "ph": "ُ",
+     "start": 37.68,
+     "end": 38.11
+    },
+    {
+     "ph": "ۥ+",
+     "start": 38.11,
+     "end": 38.12
+    },
+    {
+     "ph": "ن",
+     "start": 38.12,
+     "end": 38.17
+    },
+    {
+     "ph": "َ",
+     "start": 38.17,
+     "end": 38.26
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 2.93,
+     "start": 37.68,
+     "end": 38.12
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 32,
+   "word": 6,
+   "text": "ذِرَاعٗا",
+   "start": 38.26,
+   "end": 39.5,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ذِ",
+     "start": 38.26
+    },
+    {
+     "text": "رَ",
+     "start": 38.43
+    },
+    {
+     "text": "ا",
+     "start": 38.54
+    },
+    {
+     "text": "عٗ",
+     "start": 39.31
+    },
+    {
+     "text": "ا",
+     "start": 39.5
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ذ",
+     "start": 38.26,
+     "end": 38.27
+    },
+    {
+     "ph": "ِ",
+     "start": 38.27,
+     "end": 38.43
+    },
+    {
+     "ph": "ر",
+     "start": 38.43,
+     "end": 38.44
+    },
+    {
+     "ph": "َ",
+     "start": 38.44,
+     "end": 38.54
+    },
+    {
+     "ph": "ا+",
+     "start": 38.54,
+     "end": 39.31
+    },
+    {
+     "ph": "ع",
+     "start": 39.31,
+     "end": 39.32
+    },
+    {
+     "ph": "َ",
+     "start": 39.32,
+     "end": 39.45
+    },
+    {
+     "ph": "ں+",
+     "start": 39.45,
+     "end": 39.48
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 5.8,
+     "start": 38.44,
+     "end": 39.31
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 32,
+   "word": 4,
+   "text": "ذَرۡعُهَا",
+   "start": 39.89,
+   "end": 40.86,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ذَ",
+     "start": 39.89
+    },
+    {
+     "text": "رۡ",
+     "start": 40.42
+    },
+    {
+     "text": "عُ",
+     "start": 40.43
+    },
+    {
+     "text": "هَ",
+     "start": 40.47
+    },
+    {
+     "text": "ا",
+     "start": 40.83
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ذ",
+     "start": 39.9,
+     "end": 39.91
+    },
+    {
+     "ph": "َ",
+     "start": 39.91,
+     "end": 40.42
+    },
+    {
+     "ph": "ر",
+     "start": 40.42,
+     "end": 40.43
+    },
+    {
+     "ph": "ع",
+     "start": 40.43,
+     "end": 40.44
+    },
+    {
+     "ph": "ُ",
+     "start": 40.44,
+     "end": 40.47
+    },
+    {
+     "ph": "ه",
+     "start": 40.47,
+     "end": 40.48
+    },
+    {
+     "ph": "َ",
+     "start": 40.48,
+     "end": 40.83
+    },
+    {
+     "ph": "ا+",
+     "start": 40.83,
+     "end": 40.86
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 2.53,
+     "start": 40.48,
+     "end": 40.86
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 32,
+   "word": 5,
+   "text": "سَبۡعُونَ",
+   "start": 40.86,
+   "end": 41.9,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "سَ",
+     "start": 40.86
+    },
+    {
+     "text": "بۡ",
+     "start": 41.06
+    },
+    {
+     "text": "عُ",
+     "start": 41.24
+    },
+    {
+     "text": "و",
+     "start": 41.69
+    },
+    {
+     "text": "نَ",
+     "start": 41.69
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "س",
+     "start": 40.86,
+     "end": 41.01
+    },
+    {
+     "ph": "َ",
+     "start": 41.01,
+     "end": 41.06
+    },
+    {
+     "ph": "ب",
+     "start": 41.06,
+     "end": 41.23
+    },
+    {
+     "ph": "ڇ",
+     "start": 41.23,
+     "end": 41.24
+    },
+    {
+     "ph": "ع",
+     "start": 41.24,
+     "end": 41.25
+    },
+    {
+     "ph": "ُ",
+     "start": 41.25,
+     "end": 41.68
+    },
+    {
+     "ph": "ۥ+",
+     "start": 41.68,
+     "end": 41.69
+    },
+    {
+     "ph": "ن",
+     "start": 41.69,
+     "end": 41.77
+    },
+    {
+     "ph": "َ",
+     "start": 41.77,
+     "end": 41.9
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 2.93,
+     "start": 41.25,
+     "end": 41.69
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 32,
+   "word": 6,
+   "text": "ذِرَاعٗا",
+   "start": 41.9,
+   "end": 43.04,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ذِ",
+     "start": 41.9
+    },
+    {
+     "text": "رَ",
+     "start": 42.17
+    },
+    {
+     "text": "ا",
+     "start": 42.21
+    },
+    {
+     "text": "عٗ",
+     "start": 42.55
+    },
+    {
+     "text": "ا",
+     "start": 43.04
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ذ",
+     "start": 41.9,
+     "end": 41.91
+    },
+    {
+     "ph": "ِ",
+     "start": 41.91,
+     "end": 42.17
+    },
+    {
+     "ph": "ر",
+     "start": 42.17,
+     "end": 42.18
+    },
+    {
+     "ph": "َ",
+     "start": 42.18,
+     "end": 42.21
+    },
+    {
+     "ph": "ا+",
+     "start": 42.21,
+     "end": 42.55
+    },
+    {
+     "ph": "ع",
+     "start": 42.55,
+     "end": 42.56
+    },
+    {
+     "ph": "َ",
+     "start": 42.56,
+     "end": 42.82
+    },
+    {
+     "ph": "ں+",
+     "start": 42.82,
+     "end": 42.86
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 2.47,
+     "start": 42.18,
+     "end": 42.55
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 32,
+   "word": 4,
+   "text": "ذَرۡعُهَا",
+   "start": 43.35,
+   "end": 44.18,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ذَ",
+     "start": 43.35
+    },
+    {
+     "text": "رۡ",
+     "start": 43.69
+    },
+    {
+     "text": "عُ",
+     "start": 43.7
+    },
+    {
+     "text": "هَ",
+     "start": 43.79
+    },
+    {
+     "text": "ا",
+     "start": 44.14
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ذ",
+     "start": 43.37,
+     "end": 43.38
+    },
+    {
+     "ph": "َ",
+     "start": 43.38,
+     "end": 43.69
+    },
+    {
+     "ph": "ر",
+     "start": 43.69,
+     "end": 43.7
+    },
+    {
+     "ph": "ع",
+     "start": 43.7,
+     "end": 43.71
+    },
+    {
+     "ph": "ُ",
+     "start": 43.71,
+     "end": 43.79
+    },
+    {
+     "ph": "ه",
+     "start": 43.79,
+     "end": 43.8
+    },
+    {
+     "ph": "َ",
+     "start": 43.8,
+     "end": 44.14
+    },
+    {
+     "ph": "ا+",
+     "start": 44.14,
+     "end": 44.18
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 2.53,
+     "start": 43.8,
+     "end": 44.18
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 32,
+   "word": 5,
+   "text": "سَبۡعُونَ",
+   "start": 44.18,
+   "end": 45.02,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "سَ",
+     "start": 44.18
+    },
+    {
+     "text": "بۡ",
+     "start": 44.4
+    },
+    {
+     "text": "عُ",
+     "start": 44.54
+    },
+    {
+     "text": "و",
+     "start": 44.86
+    },
+    {
+     "text": "نَ",
+     "start": 44.86
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "س",
+     "start": 44.18,
+     "end": 44.32
+    },
+    {
+     "ph": "َ",
+     "start": 44.32,
+     "end": 44.4
+    },
+    {
+     "ph": "ب",
+     "start": 44.4,
+     "end": 44.53
+    },
+    {
+     "ph": "ڇ",
+     "start": 44.53,
+     "end": 44.54
+    },
+    {
+     "ph": "ع",
+     "start": 44.54,
+     "end": 44.55
+    },
+    {
+     "ph": "ُ",
+     "start": 44.55,
+     "end": 44.85
+    },
+    {
+     "ph": "ۥ+",
+     "start": 44.85,
+     "end": 44.86
+    },
+    {
+     "ph": "ن",
+     "start": 44.86,
+     "end": 44.92
+    },
+    {
+     "ph": "َ",
+     "start": 44.92,
+     "end": 45.02
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 2.07,
+     "start": 44.55,
+     "end": 44.86
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 32,
+   "word": 6,
+   "text": "ذِرَاعٗا",
+   "start": 45.02,
+   "end": 46.02,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ذِ",
+     "start": 45.02
+    },
+    {
+     "text": "رَ",
+     "start": 45.17
+    },
+    {
+     "text": "ا",
+     "start": 45.38
+    },
+    {
+     "text": "عٗ",
+     "start": 45.44
+    },
+    {
+     "text": "ا",
+     "start": 46.02
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ذ",
+     "start": 45.02,
+     "end": 45.03
+    },
+    {
+     "ph": "ِ",
+     "start": 45.03,
+     "end": 45.17
+    },
+    {
+     "ph": "ر",
+     "start": 45.17,
+     "end": 45.18
+    },
+    {
+     "ph": "َ",
+     "start": 45.18,
+     "end": 45.38
+    },
+    {
+     "ph": "ا+",
+     "start": 45.38,
+     "end": 45.44
+    },
+    {
+     "ph": "ع",
+     "start": 45.44,
+     "end": 45.45
+    },
+    {
+     "ph": "َ",
+     "start": 45.45,
+     "end": 45.66
+    },
+    {
+     "ph": "ں+",
+     "start": 45.66,
+     "end": 45.69
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 1.73,
+     "start": 45.18,
+     "end": 45.44
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 32,
+   "word": 7,
+   "text": "فَٱسۡلُكُوهُ",
+   "start": 46.02,
+   "end": 48.52,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "فَ",
+     "start": 46.02
+    },
+    {
+     "text": "ٱ",
+     "start": 46.17
+    },
+    {
+     "text": "سۡ",
+     "start": 46.17
+    },
+    {
+     "text": "لُ",
+     "start": 46.32
+    },
+    {
+     "text": "كُ",
+     "start": 46.71
+    },
+    {
+     "text": "و",
+     "start": 47.71
+    },
+    {
+     "text": "هُ",
+     "start": 47.71
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ف",
+     "start": 45.69,
+     "end": 46.11
+    },
+    {
+     "ph": "َ",
+     "start": 46.11,
+     "end": 46.17
+    },
+    {
+     "ph": "س",
+     "start": 46.17,
+     "end": 46.32
+    },
+    {
+     "ph": "ل",
+     "start": 46.32,
+     "end": 46.56
+    },
+    {
+     "ph": "ُ",
+     "start": 46.56,
+     "end": 46.71
+    },
+    {
+     "ph": "ك",
+     "start": 46.71,
+     "end": 46.85
+    },
+    {
+     "ph": "ُ",
+     "start": 46.85,
+     "end": 47.66
+    },
+    {
+     "ph": "ۥ+",
+     "start": 47.66,
+     "end": 47.71
+    },
+    {
+     "ph": "ه",
+     "start": 47.71,
+     "end": 47.72
+    }
+   ],
+   "madds": [
+    {
+     "rule": "AaredMaddRule",
+     "golden": 4,
+     "harakat": 5.73,
+     "start": 46.85,
+     "end": 47.71
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 33,
+   "word": 1,
+   "text": "إِنَّهُۥ",
+   "start": 48.79,
+   "end": 49.67,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "إِ",
+     "start": 48.79
+    },
+    {
+     "text": "نَّ",
+     "start": 48.98
+    },
+    {
+     "text": "هُۥ",
+     "start": 49.36
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ء",
+     "start": 48.79,
+     "end": 48.8
+    },
+    {
+     "ph": "ِ",
+     "start": 48.8,
+     "end": 48.98
+    },
+    {
+     "ph": "ن+",
+     "start": 48.98,
+     "end": 49.26
+    },
+    {
+     "ph": "َ",
+     "start": 49.26,
+     "end": 49.36
+    },
+    {
+     "ph": "ه",
+     "start": 49.36,
+     "end": 49.37
+    },
+    {
+     "ph": "ُ",
+     "start": 49.37,
+     "end": 49.62
+    },
+    {
+     "ph": "ۥ+",
+     "start": 49.62,
+     "end": 49.65
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 2,
+     "start": 49.37,
+     "end": 49.67
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 33,
+   "word": 2,
+   "text": "كَانَ",
+   "start": 49.67,
+   "end": 50.32,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "كَ",
+     "start": 49.67
+    },
+    {
+     "text": "ا",
+     "start": 49.91
+    },
+    {
+     "text": "نَ",
+     "start": 50.25
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ك",
+     "start": 49.65,
+     "end": 49.76
+    },
+    {
+     "ph": "َ",
+     "start": 49.76,
+     "end": 49.91
+    },
+    {
+     "ph": "ا+",
+     "start": 49.91,
+     "end": 50.25
+    },
+    {
+     "ph": "ن",
+     "start": 50.25,
+     "end": 50.3
+    },
+    {
+     "ph": "َ",
+     "start": 50.3,
+     "end": 50.43
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 3.27,
+     "start": 49.76,
+     "end": 50.25
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 33,
+   "word": 3,
+   "text": "لَا",
+   "start": 50.32,
+   "end": 50.81,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "لَ",
+     "start": 50.32
+    },
+    {
+     "text": "ا",
+     "start": 50.6
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ل",
+     "start": 50.43,
+     "end": 50.48
+    },
+    {
+     "ph": "َ",
+     "start": 50.48,
+     "end": 50.6
+    },
+    {
+     "ph": "ا+",
+     "start": 50.6,
+     "end": 50.84
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 2.4,
+     "start": 50.48,
+     "end": 50.84
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 33,
+   "word": 4,
+   "text": "يُؤۡمِنُ",
+   "start": 50.81,
+   "end": 51.48,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "يُ",
+     "start": 50.81
+    },
+    {
+     "text": "ؤۡ",
+     "start": 51.18
+    },
+    {
+     "text": "مِ",
+     "start": 51.19
+    },
+    {
+     "text": "نُ",
+     "start": 51.31
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ي",
+     "start": 50.84,
+     "end": 50.99
+    },
+    {
+     "ph": "ُ",
+     "start": 50.99,
+     "end": 51.18
+    },
+    {
+     "ph": "ء",
+     "start": 51.18,
+     "end": 51.19
+    },
+    {
+     "ph": "م",
+     "start": 51.19,
+     "end": 51.2
+    },
+    {
+     "ph": "ِ",
+     "start": 51.2,
+     "end": 51.31
+    },
+    {
+     "ph": "ن",
+     "start": 51.31,
+     "end": 51.4
+    },
+    {
+     "ph": "ُ",
+     "start": 51.4,
+     "end": 51.47
+    }
+   ],
+   "madds": []
+  },
+  {
+   "surah": 69,
+   "ayah": 33,
+   "word": 5,
+   "text": "بِٱللَّهِ",
+   "start": 51.48,
+   "end": 55.84,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "بِ",
+     "start": 51.48
+    },
+    {
+     "text": "ٱ",
+     "start": 51.9
+    },
+    {
+     "text": "ل",
+     "start": 53.51
+    },
+    {
+     "text": "لَّ",
+     "start": 53.51
+    },
+    {
+     "text": "هِ",
+     "start": 53.51
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ب",
+     "start": 51.47,
+     "end": 51.55
+    },
+    {
+     "ph": "ِ",
+     "start": 51.55,
+     "end": 51.65
+    },
+    {
+     "ph": "ل+",
+     "start": 51.65,
+     "end": 51.87
+    },
+    {
+     "ph": "َ",
+     "start": 51.87,
+     "end": 51.9
+    },
+    {
+     "ph": "ا+",
+     "start": 51.9,
+     "end": 53.51
+    },
+    {
+     "ph": "ه",
+     "start": 53.51,
+     "end": 53.52
+    },
+    {
+     "ph": "ِ",
+     "start": 53.52,
+     "end": 53.63
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 10.93,
+     "start": 51.87,
+     "end": 53.51
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 33,
+   "word": 5,
+   "text": "بِٱللَّهِ",
+   "start": 56.19,
+   "end": 57.33,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "بِ",
+     "start": 56.19
+    },
+    {
+     "text": "ٱ",
+     "start": 56.56
+    },
+    {
+     "text": "ل",
+     "start": 57.25
+    },
+    {
+     "text": "لَّ",
+     "start": 57.25
+    },
+    {
+     "text": "هِ",
+     "start": 57.25
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ب",
+     "start": 56.19,
+     "end": 56.22
+    },
+    {
+     "ph": "ِ",
+     "start": 56.22,
+     "end": 56.31
+    },
+    {
+     "ph": "ل+",
+     "start": 56.31,
+     "end": 56.52
+    },
+    {
+     "ph": "َ",
+     "start": 56.52,
+     "end": 56.56
+    },
+    {
+     "ph": "ا+",
+     "start": 56.56,
+     "end": 57.25
+    },
+    {
+     "ph": "ه",
+     "start": 57.25,
+     "end": 57.26
+    },
+    {
+     "ph": "ِ",
+     "start": 57.26,
+     "end": 57.39
+    }
+   ],
+   "madds": [
+    {
+     "rule": "NormalMaddRule",
+     "golden": 2,
+     "harakat": 4.87,
+     "start": 56.52,
+     "end": 57.25
+    }
+   ]
+  },
+  {
+   "surah": 69,
+   "ayah": 33,
+   "word": 6,
+   "text": "ٱلۡعَظِيمِ",
+   "start": 57.33,
+   "end": 59,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 57.33
+    },
+    {
+     "text": "لۡ",
+     "start": 57.39
+    },
+    {
+     "text": "عَ",
+     "start": 57.59
+    },
+    {
+     "text": "ظِ",
+     "start": 57.63
+    },
+    {
+     "text": "ي",
+     "start": 58.87
+    },
+    {
+     "text": "مِ",
+     "start": 58.87
+    }
+   ],
+   "mfa": true,
+   "phones": [
+    {
+     "ph": "ل",
+     "start": 57.39,
+     "end": 57.59
+    },
+    {
+     "ph": "ع",
+     "start": 57.59,
+     "end": 57.6
+    },
+    {
+     "ph": "َ",
+     "start": 57.6,
+     "end": 57.63
+    },
+    {
+     "ph": "ظ",
+     "start": 57.63,
+     "end": 57.83
+    },
+    {
+     "ph": "ِ",
+     "start": 57.83,
+     "end": 58.29
+    },
+    {
+     "ph": "ۦ+",
+     "start": 58.29,
+     "end": 58.87
+    },
+    {
+     "ph": "م",
+     "start": 58.87,
+     "end": 59
+    }
+   ],
+   "madds": [
+    {
+     "rule": "AaredMaddRule",
+     "golden": 4,
+     "harakat": 6.93,
+     "start": 57.83,
+     "end": 58.87
+    }
+   ]
+  }
+ ],
+ "heard": [],
+ "path": [],
+ "nanoText": "ما أغنى عني ماليا، هلك عني سلطانيا، خذوه، خذوه، خذوه فغلوه. هدوء فظلوه، هدوء فظلوه، ثم الجحيم صلوه، ثم في سلسلة دعوان. ذرعها سبعون دراعا، ذرعها سبعون دراعا، ذرعها سبعون دراعا فاسلكوه، إنه كان لا يؤمن بالله. بالله العظيم",
+ "nanoWords": [
+  {
+   "w": "ما",
+   "start": 0.29,
+   "end": 0.61
+  },
+  {
+   "w": "أغنى",
+   "start": 0.97,
+   "end": 1.67
+  },
+  {
+   "w": "عني",
+   "start": 1.67,
+   "end": 2.47
+  },
+  {
+   "w": "ماليا،",
+   "start": 2.48,
+   "end": 3.36
+  },
+  {
+   "w": "هلك",
+   "start": 3.97,
+   "end": 4.43
+  },
+  {
+   "w": "عني",
+   "start": 4.55,
+   "end": 5.53
+  },
+  {
+   "w": "سلطانيا،",
+   "start": 5.53,
+   "end": 7.15
+  },
+  {
+   "w": "خذوه،",
+   "start": 7.43,
+   "end": 12
+  },
+  {
+   "w": "خذوه،",
+   "start": 12.56,
+   "end": 16.04
+  },
+  {
+   "w": "خذوه",
+   "start": 16.3,
+   "end": 17.11
+  },
+  {
+   "w": "فغلوه.",
+   "start": 17.11,
+   "end": 17.91
+  },
+  {
+   "w": "هدوء",
+   "start": 19.75,
+   "end": 20.49
+  },
+  {
+   "w": "فظلوه،",
+   "start": 20.49,
+   "end": 24.92
+  },
+  {
+   "w": "هدوء",
+   "start": 25.21,
+   "end": 25.86
+  },
+  {
+   "w": "فظلوه،",
+   "start": 25.86,
+   "end": 26.61
+  },
+  {
+   "w": "ثم",
+   "start": 29.67,
+   "end": 30.28
+  },
+  {
+   "w": "الجحيم",
+   "start": 30.29,
+   "end": 31.14
+  },
+  {
+   "w": "صلوه،",
+   "start": 31.18,
+   "end": 32.91
+  },
+  {
+   "w": "ثم",
+   "start": 33.19,
+   "end": 33.72
+  },
+  {
+   "w": "في",
+   "start": 33.72,
+   "end": 34.01
+  },
+  {
+   "w": "سلسلة",
+   "start": 34.01,
+   "end": 34.63
+  },
+  {
+   "w": "دعوان.",
+   "start": 35.25,
+   "end": 36.21
+  },
+  {
+   "w": "ذرعها",
+   "start": 36.64,
+   "end": 37.37
+  },
+  {
+   "w": "سبعون",
+   "start": 37.37,
+   "end": 38.26
+  },
+  {
+   "w": "دراعا،",
+   "start": 38.27,
+   "end": 39.36
+  },
+  {
+   "w": "ذرعها",
+   "start": 39.89,
+   "end": 40.71
+  },
+  {
+   "w": "سبعون",
+   "start": 40.86,
+   "end": 41.9
+  },
+  {
+   "w": "دراعا،",
+   "start": 41.91,
+   "end": 42.75
+  },
+  {
+   "w": "ذرعها",
+   "start": 43.35,
+   "end": 44.12
+  },
+  {
+   "w": "سبعون",
+   "start": 44.2,
+   "end": 45.02
+  },
+  {
+   "w": "دراعا",
+   "start": 45.02,
+   "end": 45.69
+  },
+  {
+   "w": "فاسلكوه،",
+   "start": 46.03,
+   "end": 48.49
+  },
+  {
+   "w": "إنه",
+   "start": 48.8,
+   "end": 49.67
+  },
+  {
+   "w": "كان",
+   "start": 49.67,
+   "end": 50.32
+  },
+  {
+   "w": "لا",
+   "start": 50.32,
+   "end": 50.81
+  },
+  {
+   "w": "يؤمن",
+   "start": 50.81,
+   "end": 51.48
+  },
+  {
+   "w": "بالله.",
+   "start": 51.48,
+   "end": 51.92
+  },
+  {
+   "w": "بالله",
+   "start": 56.19,
+   "end": 57.33
+  },
+  {
+   "w": "العظيم",
+   "start": 57.33,
+   "end": 58.01
+  }
+ ]
+}

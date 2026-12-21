@@ -1,0 +1,6315 @@
+{
+ "file": "04-furqan-luhaidan.mp3",
+ "model": "v3_1",
+ "range": "25:1-25:77",
+ "words": [
+  {
+   "surah": 25,
+   "ayah": 23,
+   "word": 1,
+   "text": "وَقَدِمۡنَآ",
+   "start": 0.48,
+   "end": 1.6,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "وَ",
+     "start": 0.48
+    },
+    {
+     "text": "قَ",
+     "start": 0.56
+    },
+    {
+     "text": "دِ",
+     "start": 0.72
+    },
+    {
+     "text": "مۡ",
+     "start": 0.9
+    },
+    {
+     "text": "نَ",
+     "start": 1.1
+    },
+    {
+     "text": "آ",
+     "start": 1.32
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 23,
+   "word": 2,
+   "text": "إِلَىٰ",
+   "start": 1.6,
+   "end": 2.2,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "إِ",
+     "start": 1.6
+    },
+    {
+     "text": "لَ",
+     "start": 1.68
+    },
+    {
+     "text": "ىٰ",
+     "start": 1.88
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 23,
+   "word": 3,
+   "text": "مَا",
+   "start": 2.2,
+   "end": 2.56,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "مَ",
+     "start": 2.2
+    },
+    {
+     "text": "ا",
+     "start": 2.3
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 23,
+   "word": 4,
+   "text": "عَمِلُواْ",
+   "start": 2.56,
+   "end": 3.28,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "عَ",
+     "start": 2.56
+    },
+    {
+     "text": "مِ",
+     "start": 2.64
+    },
+    {
+     "text": "لُ",
+     "start": 2.82
+    },
+    {
+     "text": "و",
+     "start": 3.02
+    },
+    {
+     "text": "اْ",
+     "start": 3.28
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 23,
+   "word": 5,
+   "text": "مِنۡ",
+   "start": 3.28,
+   "end": 3.64,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "مِ",
+     "start": 3.28
+    },
+    {
+     "text": "نۡ",
+     "start": 3.38
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 23,
+   "word": 6,
+   "text": "عَمَلٖ",
+   "start": 3.64,
+   "end": 4.76,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "عَ",
+     "start": 3.64
+    },
+    {
+     "text": "مَ",
+     "start": 3.7
+    },
+    {
+     "text": "لٖ",
+     "start": 3.86
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 23,
+   "word": 7,
+   "text": "فَجَعَلۡنَٰهُ",
+   "start": 4.76,
+   "end": 6.08,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "فَ",
+     "start": 4.76
+    },
+    {
+     "text": "جَ",
+     "start": 4.86
+    },
+    {
+     "text": "عَ",
+     "start": 5.04
+    },
+    {
+     "text": "لۡ",
+     "start": 5.2
+    },
+    {
+     "text": "نَٰ",
+     "start": 5.36
+    },
+    {
+     "text": "هُ",
+     "start": 5.68
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 23,
+   "word": 8,
+   "text": "هَبَآءٗ",
+   "start": 6.08,
+   "end": 10.56,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "هَ",
+     "start": 6.08
+    },
+    {
+     "text": "بَ",
+     "start": 6.2
+    },
+    {
+     "text": "آ",
+     "start": 7.78
+    },
+    {
+     "text": "ءٗ",
+     "start": 9.3
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 23,
+   "word": 1,
+   "text": "وَقَدِمۡنَآ",
+   "start": 10.56,
+   "end": 11.72,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "وَ",
+     "start": 10.56
+    },
+    {
+     "text": "قَ",
+     "start": 10.66
+    },
+    {
+     "text": "دِ",
+     "start": 10.88
+    },
+    {
+     "text": "مۡ",
+     "start": 11.08
+    },
+    {
+     "text": "نَ",
+     "start": 11.24
+    },
+    {
+     "text": "آ",
+     "start": 11.44
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 23,
+   "word": 2,
+   "text": "إِلَىٰ",
+   "start": 11.72,
+   "end": 12.52,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "إِ",
+     "start": 11.72
+    },
+    {
+     "text": "لَ",
+     "start": 11.8
+    },
+    {
+     "text": "ىٰ",
+     "start": 12.1
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 23,
+   "word": 3,
+   "text": "مَا",
+   "start": 12.52,
+   "end": 13.08,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "مَ",
+     "start": 12.52
+    },
+    {
+     "text": "ا",
+     "start": 12.74
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 23,
+   "word": 4,
+   "text": "عَمِلُواْ",
+   "start": 13.08,
+   "end": 13.8,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "عَ",
+     "start": 13.08
+    },
+    {
+     "text": "مِ",
+     "start": 13.14
+    },
+    {
+     "text": "لُ",
+     "start": 13.32
+    },
+    {
+     "text": "و",
+     "start": 13.54
+    },
+    {
+     "text": "اْ",
+     "start": 13.8
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 23,
+   "word": 5,
+   "text": "مِنۡ",
+   "start": 13.8,
+   "end": 14.12,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "مِ",
+     "start": 13.8
+    },
+    {
+     "text": "نۡ",
+     "start": 13.9
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 23,
+   "word": 6,
+   "text": "عَمَلٖ",
+   "start": 14.12,
+   "end": 15.52,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "عَ",
+     "start": 14.12
+    },
+    {
+     "text": "مَ",
+     "start": 14.18
+    },
+    {
+     "text": "لٖ",
+     "start": 14.34
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 23,
+   "word": 7,
+   "text": "فَجَعَلۡنَٰهُ",
+   "start": 15.52,
+   "end": 18.42,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "فَ",
+     "start": 15.52
+    },
+    {
+     "text": "جَ",
+     "start": 15.64
+    },
+    {
+     "text": "عَ",
+     "start": 15.84
+    },
+    {
+     "text": "لۡ",
+     "start": 16
+    },
+    {
+     "text": "نَٰ",
+     "start": 16.16
+    },
+    {
+     "text": "هُ",
+     "start": 17.12
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 23,
+   "word": 7,
+   "text": "فَجَعَلۡنَٰهُ",
+   "start": 18.42,
+   "end": 19.66,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "فَ",
+     "start": 18.42
+    },
+    {
+     "text": "جَ",
+     "start": 18.54
+    },
+    {
+     "text": "عَ",
+     "start": 18.72
+    },
+    {
+     "text": "لۡ",
+     "start": 18.88
+    },
+    {
+     "text": "نَٰ",
+     "start": 19.08
+    },
+    {
+     "text": "هُ",
+     "start": 19.34
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 23,
+   "word": 8,
+   "text": "هَبَآءٗ",
+   "start": 19.66,
+   "end": 24.64,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "هَ",
+     "start": 19.66
+    },
+    {
+     "text": "بَ",
+     "start": 19.79
+    },
+    {
+     "text": "آ",
+     "start": 21.72
+    },
+    {
+     "text": "ءٗ",
+     "start": 23.6
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 23,
+   "word": 9,
+   "text": "مَّنثُورًا",
+   "start": 24.64,
+   "end": 27.12,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "مَّ",
+     "start": 24.64
+    },
+    {
+     "text": "ن",
+     "start": 25.02
+    },
+    {
+     "text": "ثُ",
+     "start": 25.54
+    },
+    {
+     "text": "و",
+     "start": 25.82
+    },
+    {
+     "text": "رً",
+     "start": 26.06
+    },
+    {
+     "text": "ا",
+     "start": 26.38
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 24,
+   "word": 1,
+   "text": "أَصۡحَٰبُ",
+   "start": 27.12,
+   "end": 28.04,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "أَ",
+     "start": 27.12
+    },
+    {
+     "text": "صۡ",
+     "start": 27.2
+    },
+    {
+     "text": "حَٰ",
+     "start": 27.38
+    },
+    {
+     "text": "بُ",
+     "start": 27.66
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 24,
+   "word": 2,
+   "text": "ٱلۡجَنَّةِ",
+   "start": 28.04,
+   "end": 29.88,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 28.04
+    },
+    {
+     "text": "لۡ",
+     "start": 28.04
+    },
+    {
+     "text": "جَ",
+     "start": 28.12
+    },
+    {
+     "text": "نَّ",
+     "start": 28.78
+    },
+    {
+     "text": "ةِ",
+     "start": 29.48
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 24,
+   "word": 3,
+   "text": "يَوۡمَئِذٍ",
+   "start": 29.88,
+   "end": 31,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "يَ",
+     "start": 29.88
+    },
+    {
+     "text": "وۡ",
+     "start": 30
+    },
+    {
+     "text": "مَ",
+     "start": 30.22
+    },
+    {
+     "text": "ئِ",
+     "start": 30.42
+    },
+    {
+     "text": "ذٍ",
+     "start": 30.62
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 24,
+   "word": 4,
+   "text": "خَيۡرٞ",
+   "start": 31,
+   "end": 32,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "خَ",
+     "start": 31
+    },
+    {
+     "text": "يۡ",
+     "start": 31.1
+    },
+    {
+     "text": "رٞ",
+     "start": 31.28
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 24,
+   "word": 5,
+   "text": "مُّسۡتَقَرّٗا",
+   "start": 32,
+   "end": 33.68,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "مُّ",
+     "start": 32
+    },
+    {
+     "text": "سۡ",
+     "start": 32.1
+    },
+    {
+     "text": "تَ",
+     "start": 32.26
+    },
+    {
+     "text": "قَ",
+     "start": 32.42
+    },
+    {
+     "text": "رّٗ",
+     "start": 32.7
+    },
+    {
+     "text": "ا",
+     "start": 33.68
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 24,
+   "word": 1,
+   "text": "أَصۡحَٰبُ",
+   "start": 33.84,
+   "end": 34.92,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "أَ",
+     "start": 33.84
+    },
+    {
+     "text": "صۡ",
+     "start": 33.92
+    },
+    {
+     "text": "حَٰ",
+     "start": 34.1
+    },
+    {
+     "text": "بُ",
+     "start": 34.46
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 24,
+   "word": 2,
+   "text": "ٱلۡجَنَّةِ",
+   "start": 34.92,
+   "end": 36.2,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 34.92
+    },
+    {
+     "text": "لۡ",
+     "start": 34.92
+    },
+    {
+     "text": "جَ",
+     "start": 35
+    },
+    {
+     "text": "نَّ",
+     "start": 35.4
+    },
+    {
+     "text": "ةِ",
+     "start": 35.82
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 24,
+   "word": 3,
+   "text": "يَوۡمَئِذٍ",
+   "start": 36.2,
+   "end": 37.44,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "يَ",
+     "start": 36.2
+    },
+    {
+     "text": "وۡ",
+     "start": 36.34
+    },
+    {
+     "text": "مَ",
+     "start": 36.56
+    },
+    {
+     "text": "ئِ",
+     "start": 36.76
+    },
+    {
+     "text": "ذٍ",
+     "start": 36.96
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 24,
+   "word": 4,
+   "text": "خَيۡرٞ",
+   "start": 37.44,
+   "end": 38.56,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "خَ",
+     "start": 37.44
+    },
+    {
+     "text": "يۡ",
+     "start": 37.54
+    },
+    {
+     "text": "رٞ",
+     "start": 37.74
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 24,
+   "word": 5,
+   "text": "مُّسۡتَقَرّٗا",
+   "start": 38.56,
+   "end": 40.32,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "مُّ",
+     "start": 38.56
+    },
+    {
+     "text": "سۡ",
+     "start": 38.66
+    },
+    {
+     "text": "تَ",
+     "start": 38.82
+    },
+    {
+     "text": "قَ",
+     "start": 38.98
+    },
+    {
+     "text": "رّٗ",
+     "start": 39.24
+    },
+    {
+     "text": "ا",
+     "start": 40.32
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 24,
+   "word": 6,
+   "text": "وَأَحۡسَنُ",
+   "start": 40.32,
+   "end": 41.2,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "وَ",
+     "start": 40.32
+    },
+    {
+     "text": "أَ",
+     "start": 40.42
+    },
+    {
+     "text": "حۡ",
+     "start": 40.6
+    },
+    {
+     "text": "سَ",
+     "start": 40.76
+    },
+    {
+     "text": "نُ",
+     "start": 40.92
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 24,
+   "word": 7,
+   "text": "مَقِيلٗا",
+   "start": 41.2,
+   "end": 43.28,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "مَ",
+     "start": 41.2
+    },
+    {
+     "text": "قِ",
+     "start": 41.3
+    },
+    {
+     "text": "ي",
+     "start": 41.64
+    },
+    {
+     "text": "لٗ",
+     "start": 41.96
+    },
+    {
+     "text": "ا",
+     "start": 42.28
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 25,
+   "word": 1,
+   "text": "وَيَوۡمَ",
+   "start": 43.28,
+   "end": 43.8,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "وَ",
+     "start": 43.28
+    },
+    {
+     "text": "يَ",
+     "start": 43.28
+    },
+    {
+     "text": "وۡ",
+     "start": 43.38
+    },
+    {
+     "text": "مَ",
+     "start": 43.54
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 25,
+   "word": 2,
+   "text": "تَشَقَّقُ",
+   "start": 43.8,
+   "end": 44.84,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "تَ",
+     "start": 43.8
+    },
+    {
+     "text": "شَ",
+     "start": 43.9
+    },
+    {
+     "text": "قَّ",
+     "start": 44.14
+    },
+    {
+     "text": "قُ",
+     "start": 44.4
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 25,
+   "word": 3,
+   "text": "ٱلسَّمَآءُ",
+   "start": 44.84,
+   "end": 46.6,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 44.84
+    },
+    {
+     "text": "ل",
+     "start": 44.84
+    },
+    {
+     "text": "سَّ",
+     "start": 44.84
+    },
+    {
+     "text": "مَ",
+     "start": 44.98
+    },
+    {
+     "text": "آ",
+     "start": 45.72
+    },
+    {
+     "text": "ءُ",
+     "start": 46.38
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 25,
+   "word": 4,
+   "text": "بِٱلۡغَمَٰمِ",
+   "start": 46.6,
+   "end": 49.56,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "بِ",
+     "start": 46.6
+    },
+    {
+     "text": "ٱ",
+     "start": 46.7
+    },
+    {
+     "text": "لۡ",
+     "start": 46.7
+    },
+    {
+     "text": "غَ",
+     "start": 46.86
+    },
+    {
+     "text": "مَٰ",
+     "start": 47.04
+    },
+    {
+     "text": "مِ",
+     "start": 47.36
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 25,
+   "word": 1,
+   "text": "وَيَوۡمَ",
+   "start": 50.16,
+   "end": 50.88,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "وَ",
+     "start": 50.16
+    },
+    {
+     "text": "يَ",
+     "start": 50.28
+    },
+    {
+     "text": "وۡ",
+     "start": 50.46
+    },
+    {
+     "text": "مَ",
+     "start": 50.58
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 25,
+   "word": 2,
+   "text": "تَشَقَّقُ",
+   "start": 50.88,
+   "end": 51.92,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "تَ",
+     "start": 50.88
+    },
+    {
+     "text": "شَ",
+     "start": 50.96
+    },
+    {
+     "text": "قَّ",
+     "start": 51.2
+    },
+    {
+     "text": "قُ",
+     "start": 51.46
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 25,
+   "word": 3,
+   "text": "ٱلسَّمَآءُ",
+   "start": 51.92,
+   "end": 53.92,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 51.92
+    },
+    {
+     "text": "ل",
+     "start": 51.92
+    },
+    {
+     "text": "سَّ",
+     "start": 51.92
+    },
+    {
+     "text": "مَ",
+     "start": 52.04
+    },
+    {
+     "text": "آ",
+     "start": 52.9
+    },
+    {
+     "text": "ءُ",
+     "start": 53.7
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 25,
+   "word": 4,
+   "text": "بِٱلۡغَمَٰمِ",
+   "start": 53.92,
+   "end": 56.84,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "بِ",
+     "start": 53.92
+    },
+    {
+     "text": "ٱ",
+     "start": 54
+    },
+    {
+     "text": "لۡ",
+     "start": 54
+    },
+    {
+     "text": "غَ",
+     "start": 54.16
+    },
+    {
+     "text": "مَٰ",
+     "start": 54.32
+    },
+    {
+     "text": "مِ",
+     "start": 54.6
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 25,
+   "word": 1,
+   "text": "وَيَوۡمَ",
+   "start": 57.44,
+   "end": 58.08,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "وَ",
+     "start": 57.44
+    },
+    {
+     "text": "يَ",
+     "start": 57.52
+    },
+    {
+     "text": "وۡ",
+     "start": 57.66
+    },
+    {
+     "text": "مَ",
+     "start": 57.78
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 25,
+   "word": 2,
+   "text": "تَشَقَّقُ",
+   "start": 58.08,
+   "end": 59.12,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "تَ",
+     "start": 58.08
+    },
+    {
+     "text": "شَ",
+     "start": 58.16
+    },
+    {
+     "text": "قَّ",
+     "start": 58.4
+    },
+    {
+     "text": "قُ",
+     "start": 58.66
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 25,
+   "word": 3,
+   "text": "ٱلسَّمَآءُ",
+   "start": 59.12,
+   "end": 61.48,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 59.12
+    },
+    {
+     "text": "ل",
+     "start": 59.12
+    },
+    {
+     "text": "سَّ",
+     "start": 59.12
+    },
+    {
+     "text": "مَ",
+     "start": 59.22
+    },
+    {
+     "text": "آ",
+     "start": 60.26
+    },
+    {
+     "text": "ءُ",
+     "start": 61.24
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 25,
+   "word": 4,
+   "text": "بِٱلۡغَمَٰمِ",
+   "start": 61.48,
+   "end": 65.44,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "بِ",
+     "start": 61.48
+    },
+    {
+     "text": "ٱ",
+     "start": 61.58
+    },
+    {
+     "text": "لۡ",
+     "start": 61.58
+    },
+    {
+     "text": "غَ",
+     "start": 61.76
+    },
+    {
+     "text": "مَٰ",
+     "start": 61.94
+    },
+    {
+     "text": "مِ",
+     "start": 63.54
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 25,
+   "word": 5,
+   "text": "وَنُزِّلَ",
+   "start": 65.44,
+   "end": 66.32,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "وَ",
+     "start": 65.44
+    },
+    {
+     "text": "نُ",
+     "start": 65.54
+    },
+    {
+     "text": "زِّ",
+     "start": 65.8
+    },
+    {
+     "text": "لَ",
+     "start": 66.06
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 25,
+   "word": 6,
+   "text": "ٱلۡمَلَٰٓئِكَةُ",
+   "start": 66.32,
+   "end": 69.08,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 66.32
+    },
+    {
+     "text": "لۡ",
+     "start": 66.32
+    },
+    {
+     "text": "مَ",
+     "start": 66.4
+    },
+    {
+     "text": "لَٰٓ",
+     "start": 66.6
+    },
+    {
+     "text": "ئِ",
+     "start": 67.58
+    },
+    {
+     "text": "كَ",
+     "start": 68.5
+    },
+    {
+     "text": "ةُ",
+     "start": 68.68
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 25,
+   "word": 7,
+   "text": "تَنزِيلًا",
+   "start": 69.08,
+   "end": 71.16,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "تَ",
+     "start": 69.08
+    },
+    {
+     "text": "ن",
+     "start": 69.28
+    },
+    {
+     "text": "زِ",
+     "start": 69.58
+    },
+    {
+     "text": "ي",
+     "start": 69.84
+    },
+    {
+     "text": "لً",
+     "start": 70.12
+    },
+    {
+     "text": "ا",
+     "start": 70.44
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 26,
+   "word": 1,
+   "text": "ٱلۡمُلۡكُ",
+   "start": 71.16,
+   "end": 72.08,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 71.16
+    },
+    {
+     "text": "لۡ",
+     "start": 71.26
+    },
+    {
+     "text": "مُ",
+     "start": 71.44
+    },
+    {
+     "text": "لۡ",
+     "start": 71.6
+    },
+    {
+     "text": "كُ",
+     "start": 71.74
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 26,
+   "word": 2,
+   "text": "يَوۡمَئِذٍ",
+   "start": 72.08,
+   "end": 73.12,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "يَ",
+     "start": 72.08
+    },
+    {
+     "text": "وۡ",
+     "start": 72.24
+    },
+    {
+     "text": "مَ",
+     "start": 72.5
+    },
+    {
+     "text": "ئِ",
+     "start": 72.68
+    },
+    {
+     "text": "ذٍ",
+     "start": 72.86
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 26,
+   "word": 3,
+   "text": "ٱلۡحَقُّ",
+   "start": 73.12,
+   "end": 73.96,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 73.12
+    },
+    {
+     "text": "لۡ",
+     "start": 73.22
+    },
+    {
+     "text": "حَ",
+     "start": 73.4
+    },
+    {
+     "text": "قُّ",
+     "start": 73.62
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 26,
+   "word": 4,
+   "text": "لِلرَّحۡمَٰنِۚ",
+   "start": 73.96,
+   "end": 77.68,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "لِ",
+     "start": 73.96
+    },
+    {
+     "text": "ل",
+     "start": 74.16
+    },
+    {
+     "text": "رَّ",
+     "start": 74.16
+    },
+    {
+     "text": "حۡ",
+     "start": 74.44
+    },
+    {
+     "text": "مَٰ",
+     "start": 74.58
+    },
+    {
+     "text": "نِۚ",
+     "start": 76.1
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 26,
+   "word": 1,
+   "text": "ٱلۡمُلۡكُ",
+   "start": 77.68,
+   "end": 79.24,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 77.68
+    },
+    {
+     "text": "لۡ",
+     "start": 78.1
+    },
+    {
+     "text": "مُ",
+     "start": 78.6
+    },
+    {
+     "text": "لۡ",
+     "start": 78.76
+    },
+    {
+     "text": "كُ",
+     "start": 78.9
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 26,
+   "word": 2,
+   "text": "يَوۡمَئِذٍ",
+   "start": 79.24,
+   "end": 80.24,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "يَ",
+     "start": 79.24
+    },
+    {
+     "text": "وۡ",
+     "start": 79.38
+    },
+    {
+     "text": "مَ",
+     "start": 79.62
+    },
+    {
+     "text": "ئِ",
+     "start": 79.82
+    },
+    {
+     "text": "ذٍ",
+     "start": 80.02
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 26,
+   "word": 3,
+   "text": "ٱلۡحَقُّ",
+   "start": 80.24,
+   "end": 81.12,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 80.24
+    },
+    {
+     "text": "لۡ",
+     "start": 80.36
+    },
+    {
+     "text": "حَ",
+     "start": 80.56
+    },
+    {
+     "text": "قُّ",
+     "start": 80.76
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 26,
+   "word": 4,
+   "text": "لِلرَّحۡمَٰنِۚ",
+   "start": 81.12,
+   "end": 86.38,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "لِ",
+     "start": 81.12
+    },
+    {
+     "text": "ل",
+     "start": 81.28
+    },
+    {
+     "text": "رَّ",
+     "start": 81.28
+    },
+    {
+     "text": "حۡ",
+     "start": 81.52
+    },
+    {
+     "text": "مَٰ",
+     "start": 81.68
+    },
+    {
+     "text": "نِۚ",
+     "start": 83.68
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 26,
+   "word": 1,
+   "text": "ٱلۡمُلۡكُ",
+   "start": 86.38,
+   "end": 88.48,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 86.38
+    },
+    {
+     "text": "لۡ",
+     "start": 87.08
+    },
+    {
+     "text": "مُ",
+     "start": 87.85
+    },
+    {
+     "text": "لۡ",
+     "start": 87.98
+    },
+    {
+     "text": "كُ",
+     "start": 88.48
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 26,
+   "word": 2,
+   "text": "يَوۡمَئِذٍ",
+   "start": 88.48,
+   "end": 89.44,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "يَ",
+     "start": 88.48
+    },
+    {
+     "text": "وۡ",
+     "start": 88.64
+    },
+    {
+     "text": "مَ",
+     "start": 88.88
+    },
+    {
+     "text": "ئِ",
+     "start": 89.04
+    },
+    {
+     "text": "ذٍ",
+     "start": 89.2
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 26,
+   "word": 3,
+   "text": "ٱلۡحَقُّ",
+   "start": 89.44,
+   "end": 90.24,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 89.44
+    },
+    {
+     "text": "لۡ",
+     "start": 89.54
+    },
+    {
+     "text": "حَ",
+     "start": 89.72
+    },
+    {
+     "text": "قُّ",
+     "start": 89.92
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 26,
+   "word": 4,
+   "text": "لِلرَّحۡمَٰنِۚ",
+   "start": 90.24,
+   "end": 93.36,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "لِ",
+     "start": 90.24
+    },
+    {
+     "text": "ل",
+     "start": 90.42
+    },
+    {
+     "text": "رَّ",
+     "start": 90.42
+    },
+    {
+     "text": "حۡ",
+     "start": 90.68
+    },
+    {
+     "text": "مَٰ",
+     "start": 90.82
+    },
+    {
+     "text": "نِۚ",
+     "start": 91.9
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 26,
+   "word": 5,
+   "text": "وَكَانَ",
+   "start": 93.36,
+   "end": 94.36,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "وَ",
+     "start": 93.36
+    },
+    {
+     "text": "كَ",
+     "start": 93.52
+    },
+    {
+     "text": "ا",
+     "start": 93.8
+    },
+    {
+     "text": "نَ",
+     "start": 94
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 26,
+   "word": 6,
+   "text": "يَوۡمًا",
+   "start": 94.36,
+   "end": 95.12,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "يَ",
+     "start": 94.36
+    },
+    {
+     "text": "وۡ",
+     "start": 94.46
+    },
+    {
+     "text": "مً",
+     "start": 94.64
+    },
+    {
+     "text": "ا",
+     "start": 94.86
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 26,
+   "word": 7,
+   "text": "عَلَى",
+   "start": 95.12,
+   "end": 95.52,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "عَ",
+     "start": 95.12
+    },
+    {
+     "text": "لَ",
+     "start": 95.2
+    },
+    {
+     "text": "ى",
+     "start": 95.52
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 26,
+   "word": 8,
+   "text": "ٱلۡكَٰفِرِينَ",
+   "start": 95.52,
+   "end": 97,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 95.52
+    },
+    {
+     "text": "لۡ",
+     "start": 95.52
+    },
+    {
+     "text": "كَٰ",
+     "start": 95.6
+    },
+    {
+     "text": "فِ",
+     "start": 95.96
+    },
+    {
+     "text": "رِ",
+     "start": 96.36
+    },
+    {
+     "text": "ي",
+     "start": 96.6
+    },
+    {
+     "text": "نَ",
+     "start": 96.78
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 26,
+   "word": 9,
+   "text": "عَسِيرٗا",
+   "start": 97,
+   "end": 98.88,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "عَ",
+     "start": 97
+    },
+    {
+     "text": "سِ",
+     "start": 97.12
+    },
+    {
+     "text": "ي",
+     "start": 97.46
+    },
+    {
+     "text": "رٗ",
+     "start": 97.8
+    },
+    {
+     "text": "ا",
+     "start": 98.08
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 1,
+   "text": "وَيَوۡمَ",
+   "start": 98.88,
+   "end": 99.4,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "وَ",
+     "start": 98.88
+    },
+    {
+     "text": "يَ",
+     "start": 98.88
+    },
+    {
+     "text": "وۡ",
+     "start": 98.96
+    },
+    {
+     "text": "مَ",
+     "start": 99.1
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 2,
+   "text": "يَعَضُّ",
+   "start": 99.4,
+   "end": 100.12,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "يَ",
+     "start": 99.4
+    },
+    {
+     "text": "عَ",
+     "start": 99.5
+    },
+    {
+     "text": "ضُّ",
+     "start": 99.76
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 1,
+   "text": "وَيَوۡمَ",
+   "start": 103,
+   "end": 103.68,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "وَ",
+     "start": 103
+    },
+    {
+     "text": "يَ",
+     "start": 103.08
+    },
+    {
+     "text": "وۡ",
+     "start": 103.24
+    },
+    {
+     "text": "مَ",
+     "start": 103.4
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 2,
+   "text": "يَعَضُّ",
+   "start": 103.68,
+   "end": 104.64,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "يَ",
+     "start": 103.68
+    },
+    {
+     "text": "عَ",
+     "start": 103.8
+    },
+    {
+     "text": "ضُّ",
+     "start": 104.06
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 3,
+   "text": "ٱلظَّالِمُ",
+   "start": 104.64,
+   "end": 105.48,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 104.64
+    },
+    {
+     "text": "ل",
+     "start": 104.64
+    },
+    {
+     "text": "ظَّ",
+     "start": 104.64
+    },
+    {
+     "text": "ا",
+     "start": 104.78
+    },
+    {
+     "text": "لِ",
+     "start": 105.02
+    },
+    {
+     "text": "مُ",
+     "start": 105.22
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 4,
+   "text": "عَلَىٰ",
+   "start": 105.48,
+   "end": 105.96,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "عَ",
+     "start": 105.48
+    },
+    {
+     "text": "لَ",
+     "start": 105.58
+    },
+    {
+     "text": "ىٰ",
+     "start": 105.76
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 5,
+   "text": "يَدَيۡهِ",
+   "start": 105.96,
+   "end": 108.68,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "يَ",
+     "start": 105.96
+    },
+    {
+     "text": "دَ",
+     "start": 106.06
+    },
+    {
+     "text": "يۡ",
+     "start": 106.3
+    },
+    {
+     "text": "هِ",
+     "start": 107.34
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 6,
+   "text": "يَقُولُ",
+   "start": 108.68,
+   "end": 109.44,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "يَ",
+     "start": 108.68
+    },
+    {
+     "text": "قُ",
+     "start": 108.82
+    },
+    {
+     "text": "و",
+     "start": 109
+    },
+    {
+     "text": "لُ",
+     "start": 109.12
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 7,
+   "text": "يَٰلَيۡتَنِي",
+   "start": 109.44,
+   "end": 110.64,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "يَٰ",
+     "start": 109.44
+    },
+    {
+     "text": "لَ",
+     "start": 109.6
+    },
+    {
+     "text": "يۡ",
+     "start": 109.84
+    },
+    {
+     "text": "تَ",
+     "start": 110
+    },
+    {
+     "text": "نِ",
+     "start": 110.18
+    },
+    {
+     "text": "ي",
+     "start": 110.64
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 8,
+   "text": "ٱتَّخَذۡتُ",
+   "start": 110.64,
+   "end": 111.52,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 110.64
+    },
+    {
+     "text": "تَّ",
+     "start": 110.64
+    },
+    {
+     "text": "خَ",
+     "start": 110.76
+    },
+    {
+     "text": "ذۡ",
+     "start": 110.98
+    },
+    {
+     "text": "تُ",
+     "start": 111.18
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 9,
+   "text": "مَعَ",
+   "start": 111.52,
+   "end": 112,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "مَ",
+     "start": 111.52
+    },
+    {
+     "text": "عَ",
+     "start": 111.6
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 10,
+   "text": "ٱلرَّسُولِ",
+   "start": 112,
+   "end": 112.76,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 112
+    },
+    {
+     "text": "ل",
+     "start": 112
+    },
+    {
+     "text": "رَّ",
+     "start": 112
+    },
+    {
+     "text": "سُ",
+     "start": 112.12
+    },
+    {
+     "text": "و",
+     "start": 112.3
+    },
+    {
+     "text": "لِ",
+     "start": 112.44
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 11,
+   "text": "سَبِيلٗا",
+   "start": 112.76,
+   "end": 114.52,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "سَ",
+     "start": 112.76
+    },
+    {
+     "text": "بِ",
+     "start": 112.84
+    },
+    {
+     "text": "ي",
+     "start": 113.16
+    },
+    {
+     "text": "لٗ",
+     "start": 113.5
+    },
+    {
+     "text": "ا",
+     "start": 113.92
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 1,
+   "text": "وَيَوۡمَ",
+   "start": 114.52,
+   "end": 115.28,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "وَ",
+     "start": 114.52
+    },
+    {
+     "text": "يَ",
+     "start": 114.62
+    },
+    {
+     "text": "وۡ",
+     "start": 114.82
+    },
+    {
+     "text": "مَ",
+     "start": 115
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 2,
+   "text": "يَعَضُّ",
+   "start": 115.28,
+   "end": 116.24,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "يَ",
+     "start": 115.28
+    },
+    {
+     "text": "عَ",
+     "start": 115.36
+    },
+    {
+     "text": "ضُّ",
+     "start": 115.62
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 3,
+   "text": "ٱلظَّالِمُ",
+   "start": 116.24,
+   "end": 117.2,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 116.24
+    },
+    {
+     "text": "ل",
+     "start": 116.24
+    },
+    {
+     "text": "ظَّ",
+     "start": 116.24
+    },
+    {
+     "text": "ا",
+     "start": 116.4
+    },
+    {
+     "text": "لِ",
+     "start": 116.68
+    },
+    {
+     "text": "مُ",
+     "start": 116.9
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 4,
+   "text": "عَلَىٰ",
+   "start": 117.2,
+   "end": 117.72,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "عَ",
+     "start": 117.2
+    },
+    {
+     "text": "لَ",
+     "start": 117.28
+    },
+    {
+     "text": "ىٰ",
+     "start": 117.48
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 5,
+   "text": "يَدَيۡهِ",
+   "start": 117.72,
+   "end": 119.96,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "يَ",
+     "start": 117.72
+    },
+    {
+     "text": "دَ",
+     "start": 117.82
+    },
+    {
+     "text": "يۡ",
+     "start": 118.64
+    },
+    {
+     "text": "هِ",
+     "start": 119.44
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 6,
+   "text": "يَقُولُ",
+   "start": 119.96,
+   "end": 120.68,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "يَ",
+     "start": 119.96
+    },
+    {
+     "text": "قُ",
+     "start": 120.06
+    },
+    {
+     "text": "و",
+     "start": 120.2
+    },
+    {
+     "text": "لُ",
+     "start": 120.3
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 7,
+   "text": "يَٰلَيۡتَنِي",
+   "start": 120.68,
+   "end": 122.24,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "يَٰ",
+     "start": 120.68
+    },
+    {
+     "text": "لَ",
+     "start": 121.04
+    },
+    {
+     "text": "يۡ",
+     "start": 121.46
+    },
+    {
+     "text": "تَ",
+     "start": 121.6
+    },
+    {
+     "text": "نِ",
+     "start": 121.8
+    },
+    {
+     "text": "ي",
+     "start": 122.24
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 8,
+   "text": "ٱتَّخَذۡتُ",
+   "start": 122.24,
+   "end": 123.16,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 122.24
+    },
+    {
+     "text": "تَّ",
+     "start": 122.24
+    },
+    {
+     "text": "خَ",
+     "start": 122.36
+    },
+    {
+     "text": "ذۡ",
+     "start": 122.58
+    },
+    {
+     "text": "تُ",
+     "start": 122.8
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 9,
+   "text": "مَعَ",
+   "start": 123.16,
+   "end": 123.68,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "مَ",
+     "start": 123.16
+    },
+    {
+     "text": "عَ",
+     "start": 123.28
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 10,
+   "text": "ٱلرَّسُولِ",
+   "start": 123.68,
+   "end": 124.44,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 123.68
+    },
+    {
+     "text": "ل",
+     "start": 123.68
+    },
+    {
+     "text": "رَّ",
+     "start": 123.68
+    },
+    {
+     "text": "سُ",
+     "start": 123.8
+    },
+    {
+     "text": "و",
+     "start": 123.98
+    },
+    {
+     "text": "لِ",
+     "start": 124.12
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 27,
+   "word": 11,
+   "text": "سَبِيلٗا",
+   "start": 124.44,
+   "end": 126.2,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "سَ",
+     "start": 124.44
+    },
+    {
+     "text": "بِ",
+     "start": 124.52
+    },
+    {
+     "text": "ي",
+     "start": 124.88
+    },
+    {
+     "text": "لٗ",
+     "start": 125.26
+    },
+    {
+     "text": "ا",
+     "start": 125.58
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 28,
+   "word": 1,
+   "text": "يَٰوَيۡلَتَىٰ",
+   "start": 126.2,
+   "end": 128.84,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "يَٰ",
+     "start": 126.2
+    },
+    {
+     "text": "وَ",
+     "start": 126.56
+    },
+    {
+     "text": "يۡ",
+     "start": 127.02
+    },
+    {
+     "text": "لَ",
+     "start": 127.2
+    },
+    {
+     "text": "تَ",
+     "start": 127.42
+    },
+    {
+     "text": "ىٰ",
+     "start": 127.92
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 28,
+   "word": 1,
+   "text": "يَٰوَيۡلَتَىٰ",
+   "start": 128.84,
+   "end": 130.82,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "يَٰ",
+     "start": 128.84
+    },
+    {
+     "text": "وَ",
+     "start": 129.32
+    },
+    {
+     "text": "يۡ",
+     "start": 129.32
+    },
+    {
+     "text": "لَ",
+     "start": 129.88
+    },
+    {
+     "text": "تَ",
+     "start": 130.15
+    },
+    {
+     "text": "ىٰ",
+     "start": 130.54
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 28,
+   "word": 2,
+   "text": "لَيۡتَنِي",
+   "start": 131.02,
+   "end": 131.92,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "لَ",
+     "start": 131.02
+    },
+    {
+     "text": "يۡ",
+     "start": 131.09
+    },
+    {
+     "text": "تَ",
+     "start": 131.26
+    },
+    {
+     "text": "نِ",
+     "start": 131.44
+    },
+    {
+     "text": "ي",
+     "start": 131.62
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 28,
+   "word": 3,
+   "text": "لَمۡ",
+   "start": 131.92,
+   "end": 132.28,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "لَ",
+     "start": 131.92
+    },
+    {
+     "text": "مۡ",
+     "start": 132
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 28,
+   "word": 4,
+   "text": "أَتَّخِذۡ",
+   "start": 132.28,
+   "end": 133.2,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "أَ",
+     "start": 132.28
+    },
+    {
+     "text": "تَّ",
+     "start": 132.46
+    },
+    {
+     "text": "خِ",
+     "start": 132.74
+    },
+    {
+     "text": "ذۡ",
+     "start": 132.96
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 28,
+   "word": 5,
+   "text": "فُلَانًا",
+   "start": 133.2,
+   "end": 134.4,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "فُ",
+     "start": 133.2
+    },
+    {
+     "text": "لَ",
+     "start": 133.32
+    },
+    {
+     "text": "ا",
+     "start": 133.68
+    },
+    {
+     "text": "نً",
+     "start": 133.98
+    },
+    {
+     "text": "ا",
+     "start": 134.14
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 28,
+   "word": 6,
+   "text": "خَلِيلٗا",
+   "start": 134.4,
+   "end": 136,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "خَ",
+     "start": 134.4
+    },
+    {
+     "text": "لِ",
+     "start": 134.48
+    },
+    {
+     "text": "ي",
+     "start": 134.8
+    },
+    {
+     "text": "لٗ",
+     "start": 135.14
+    },
+    {
+     "text": "ا",
+     "start": 135.54
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 29,
+   "word": 1,
+   "text": "لَّقَدۡ",
+   "start": 136,
+   "end": 136.52,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "لَّ",
+     "start": 136
+    },
+    {
+     "text": "قَ",
+     "start": 136.08
+    },
+    {
+     "text": "دۡ",
+     "start": 136.26
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 29,
+   "word": 2,
+   "text": "أَضَلَّنِي",
+   "start": 136.52,
+   "end": 137.56,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "أَ",
+     "start": 136.52
+    },
+    {
+     "text": "ضَ",
+     "start": 136.62
+    },
+    {
+     "text": "لَّ",
+     "start": 136.86
+    },
+    {
+     "text": "نِ",
+     "start": 137.14
+    },
+    {
+     "text": "ي",
+     "start": 137.36
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 29,
+   "word": 3,
+   "text": "عَنِ",
+   "start": 137.56,
+   "end": 138.04,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "عَ",
+     "start": 137.56
+    },
+    {
+     "text": "نِ",
+     "start": 137.66
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 29,
+   "word": 4,
+   "text": "ٱلذِّكۡرِ",
+   "start": 138.04,
+   "end": 138.56,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 138.04
+    },
+    {
+     "text": "ل",
+     "start": 138.04
+    },
+    {
+     "text": "ذِّ",
+     "start": 138.04
+    },
+    {
+     "text": "كۡ",
+     "start": 138.12
+    },
+    {
+     "text": "رِ",
+     "start": 138.28
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 29,
+   "word": 5,
+   "text": "بَعۡدَ",
+   "start": 138.56,
+   "end": 139.08,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "بَ",
+     "start": 138.56
+    },
+    {
+     "text": "عۡ",
+     "start": 138.66
+    },
+    {
+     "text": "دَ",
+     "start": 138.84
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 29,
+   "word": 6,
+   "text": "إِذۡ",
+   "start": 139.08,
+   "end": 139.44,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "إِ",
+     "start": 139.08
+    },
+    {
+     "text": "ذۡ",
+     "start": 139.16
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 29,
+   "word": 7,
+   "text": "جَآءَنِيۗ",
+   "start": 139.44,
+   "end": 143.44,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "جَ",
+     "start": 139.44
+    },
+    {
+     "text": "آ",
+     "start": 140.84
+    },
+    {
+     "text": "ءَ",
+     "start": 142.32
+    },
+    {
+     "text": "نِ",
+     "start": 142.52
+    },
+    {
+     "text": "يۗ",
+     "start": 142.84
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 29,
+   "word": 8,
+   "text": "وَكَانَ",
+   "start": 143.44,
+   "end": 144.56,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "وَ",
+     "start": 143.44
+    },
+    {
+     "text": "كَ",
+     "start": 143.58
+    },
+    {
+     "text": "ا",
+     "start": 143.86
+    },
+    {
+     "text": "نَ",
+     "start": 144.1
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 29,
+   "word": 9,
+   "text": "ٱلشَّيۡطَٰنُ",
+   "start": 144.56,
+   "end": 145.44,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "ٱ",
+     "start": 144.56
+    },
+    {
+     "text": "ل",
+     "start": 144.56
+    },
+    {
+     "text": "شَّ",
+     "start": 144.56
+    },
+    {
+     "text": "يۡ",
+     "start": 144.64
+    },
+    {
+     "text": "طَٰ",
+     "start": 144.84
+    },
+    {
+     "text": "نُ",
+     "start": 145.1
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 29,
+   "word": 10,
+   "text": "لِلۡإِنسَٰنِ",
+   "start": 145.44,
+   "end": 147.08,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "لِ",
+     "start": 145.44
+    },
+    {
+     "text": "لۡ",
+     "start": 145.56
+    },
+    {
+     "text": "إِ",
+     "start": 145.8
+    },
+    {
+     "text": "ن",
+     "start": 146.16
+    },
+    {
+     "text": "سَٰ",
+     "start": 146.48
+    },
+    {
+     "text": "نِ",
+     "start": 146.72
+    }
+   ]
+  },
+  {
+   "surah": 25,
+   "ayah": 29,
+   "word": 11,
+   "text": "خَذُولٗا",
+   "start": 147.08,
+   "end": 148.36,
+   "estimated": false,
+   "letters": [
+    {
+     "text": "خَ",
+     "start": 147.08
+    },
+    {
+     "text": "ذُ",
+     "start": 147.22
+    },
+    {
+     "text": "و",
+     "start": 147.6
+    },
+    {
+     "text": "لٗ",
+     "start": 147.98
+    },
+    {
+     "text": "ا",
+     "start": 148.22
+    }
+   ]
+  }
+ ],
+ "heard": [
+  {
+   "ph": "وَ",
+   "start": 0.48,
+   "end": 0.52,
+   "quietBefore": 0
+  },
+  {
+   "ph": "قَ",
+   "start": 0.64,
+   "end": 0.68,
+   "quietBefore": 0.12
+  },
+  {
+   "ph": "دِ",
+   "start": 0.8,
+   "end": 0.84,
+   "quietBefore": 0.12
+  },
+  {
+   "ph": "م",
+   "start": 1,
+   "end": 1.04,
+   "quietBefore": 0.16
+  },
+  {
+   "ph": "نَ",
+   "start": 1.2,
+   "end": 1.24,
+   "quietBefore": 0.16
+  },
+  {
+   "ph": "اااا",
+   "start": 1.44,
+   "end": 1.48,
+   "quietBefore": 0.02
+  },
+  {
+   "ph": "ءِ",
+   "start": 1.6,
+   "end": 1.64,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لَ",
+   "start": 1.76,
+   "end": 1.84,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 2,
+   "end": 2.04,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 2.2,
+   "end": 2.24,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 2.4,
+   "end": 2.44,
+   "quietBefore": 0
+  },
+  {
+   "ph": "عَ",
+   "start": 2.56,
+   "end": 2.6,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مِ",
+   "start": 2.72,
+   "end": 2.76,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لُ",
+   "start": 2.92,
+   "end": 2.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ۥۥ",
+   "start": 3.12,
+   "end": 3.16,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مِ",
+   "start": 3.28,
+   "end": 3.32,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ن",
+   "start": 3.48,
+   "end": 3.52,
+   "quietBefore": 0
+  },
+  {
+   "ph": "عَ",
+   "start": 3.64,
+   "end": 3.68,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 3.76,
+   "end": 3.8,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لِ",
+   "start": 3.96,
+   "end": 4,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ںںں",
+   "start": 4.6,
+   "end": 4.64,
+   "quietBefore": 0
+  },
+  {
+   "ph": "فَ",
+   "start": 4.76,
+   "end": 4.8,
+   "quietBefore": 0
+  },
+  {
+   "ph": "جَ",
+   "start": 4.96,
+   "end": 5,
+   "quietBefore": 0
+  },
+  {
+   "ph": "عَ",
+   "start": 5.12,
+   "end": 5.16,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 5.28,
+   "end": 5.32,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نَ",
+   "start": 5.44,
+   "end": 5.48,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 5.72,
+   "end": 5.8,
+   "quietBefore": 0
+  },
+  {
+   "ph": "هُ",
+   "start": 5.92,
+   "end": 5.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "هَ",
+   "start": 6.08,
+   "end": 6.12,
+   "quietBefore": 0
+  },
+  {
+   "ph": "بَ",
+   "start": 6.32,
+   "end": 6.36,
+   "quietBefore": 0
+  },
+  {
+   "ph": "دَ",
+   "start": 6.44,
+   "end": 6.48,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اااا",
+   "start": 9.24,
+   "end": 9.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ءَ",
+   "start": 9.36,
+   "end": 9.44,
+   "quietBefore": 0
+  },
+  {
+   "ph": "وووَ",
+   "start": 10.56,
+   "end": 10.6,
+   "quietBefore": 0
+  },
+  {
+   "ph": "قَ",
+   "start": 10.76,
+   "end": 10.8,
+   "quietBefore": 0
+  },
+  {
+   "ph": "دڇ",
+   "start": 11,
+   "end": 11.04,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ر",
+   "start": 11.16,
+   "end": 11.2,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نَ",
+   "start": 11.32,
+   "end": 11.36,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اااا",
+   "start": 11.56,
+   "end": 11.6,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ءِ",
+   "start": 11.72,
+   "end": 11.76,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لَ",
+   "start": 11.88,
+   "end": 11.92,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 12.32,
+   "end": 12.36,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 12.52,
+   "end": 12.56,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 12.96,
+   "end": 13,
+   "quietBefore": 0
+  },
+  {
+   "ph": "عَ",
+   "start": 13.08,
+   "end": 13.12,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مِ",
+   "start": 13.2,
+   "end": 13.24,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لُ",
+   "start": 13.44,
+   "end": 13.48,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ۥۥ",
+   "start": 13.64,
+   "end": 13.68,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مِ",
+   "start": 13.8,
+   "end": 13.84,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ن",
+   "start": 14,
+   "end": 14.04,
+   "quietBefore": 0
+  },
+  {
+   "ph": "عَ",
+   "start": 14.12,
+   "end": 14.16,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 14.24,
+   "end": 14.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لِ",
+   "start": 14.44,
+   "end": 14.48,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ںںں",
+   "start": 15.4,
+   "end": 15.44,
+   "quietBefore": 0
+  },
+  {
+   "ph": "فَ",
+   "start": 15.52,
+   "end": 15.56,
+   "quietBefore": 0
+  },
+  {
+   "ph": "جَ",
+   "start": 15.76,
+   "end": 15.8,
+   "quietBefore": 0
+  },
+  {
+   "ph": "عَ",
+   "start": 15.92,
+   "end": 15.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 16.08,
+   "end": 16.12,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نَ",
+   "start": 16.24,
+   "end": 16.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 16.38,
+   "end": 16.42,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 17.84,
+   "end": 17.88,
+   "quietBefore": 0
+  },
+  {
+   "ph": "هُ",
+   "start": 18,
+   "end": 18.04,
+   "quietBefore": 0
+  },
+  {
+   "ph": "فَ",
+   "start": 18.42,
+   "end": 18.46,
+   "quietBefore": 0
+  },
+  {
+   "ph": "جَ",
+   "start": 18.66,
+   "end": 18.74,
+   "quietBefore": 0
+  },
+  {
+   "ph": "عَ",
+   "start": 18.78,
+   "end": 18.82,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 18.98,
+   "end": 19.02,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نَ",
+   "start": 19.18,
+   "end": 19.22,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 19.34,
+   "end": 19.38,
+   "quietBefore": 0
+  },
+  {
+   "ph": "هُ",
+   "start": 19.5,
+   "end": 19.54,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 19.66,
+   "end": 19.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "بَ",
+   "start": 19.92,
+   "end": 19.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اااا",
+   "start": 23.52,
+   "end": 23.6,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ءَ",
+   "start": 23.68,
+   "end": 23.84,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ممممَ",
+   "start": 24.64,
+   "end": 24.68,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ںںں",
+   "start": 25.4,
+   "end": 25.44,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ثُ",
+   "start": 25.68,
+   "end": 25.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ۥۥ",
+   "start": 25.96,
+   "end": 26,
+   "quietBefore": 0
+  },
+  {
+   "ph": "رَ",
+   "start": 26.16,
+   "end": 26.2,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 26.6,
+   "end": 26.64,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ءَ",
+   "start": 27.12,
+   "end": 27.16,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ص",
+   "start": 27.28,
+   "end": 27.32,
+   "quietBefore": 0
+  },
+  {
+   "ph": "حَ",
+   "start": 27.48,
+   "end": 27.52,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 27.64,
+   "end": 27.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "بُ",
+   "start": 27.84,
+   "end": 27.88,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 28.04,
+   "end": 28.08,
+   "quietBefore": 0
+  },
+  {
+   "ph": "جَ",
+   "start": 28.2,
+   "end": 28.24,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ننننَ",
+   "start": 29.36,
+   "end": 29.44,
+   "quietBefore": 0
+  },
+  {
+   "ph": "تِ",
+   "start": 29.6,
+   "end": 29.64,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 29.88,
+   "end": 29.92,
+   "quietBefore": 0
+  },
+  {
+   "ph": "و",
+   "start": 30.12,
+   "end": 30.16,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 30.32,
+   "end": 30.36,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ءِ",
+   "start": 30.52,
+   "end": 30.56,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ذِ",
+   "start": 30.72,
+   "end": 30.76,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ن",
+   "start": 30.84,
+   "end": 30.88,
+   "quietBefore": 0
+  },
+  {
+   "ph": "خَ",
+   "start": 31,
+   "end": 31.04,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ي",
+   "start": 31.2,
+   "end": 31.24,
+   "quietBefore": 0
+  },
+  {
+   "ph": "رُ",
+   "start": 31.36,
+   "end": 31.4,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ممممُ",
+   "start": 32,
+   "end": 32.04,
+   "quietBefore": 0
+  },
+  {
+   "ph": "س",
+   "start": 32.2,
+   "end": 32.24,
+   "quietBefore": 0
+  },
+  {
+   "ph": "تَ",
+   "start": 32.32,
+   "end": 32.36,
+   "quietBefore": 0
+  },
+  {
+   "ph": "قَ",
+   "start": 32.52,
+   "end": 32.56,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ررَ",
+   "start": 32.88,
+   "end": 32.92,
+   "quietBefore": 0
+  },
+  {
+   "ph": "وووَ",
+   "start": 33.68,
+   "end": 33.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ءَ",
+   "start": 33.84,
+   "end": 33.88,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ص",
+   "start": 34,
+   "end": 34.04,
+   "quietBefore": 0
+  },
+  {
+   "ph": "حَ",
+   "start": 34.2,
+   "end": 34.24,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 34.56,
+   "end": 34.64,
+   "quietBefore": 0
+  },
+  {
+   "ph": "بُ",
+   "start": 34.72,
+   "end": 34.76,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 34.92,
+   "end": 34.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "جَ",
+   "start": 35.08,
+   "end": 35.12,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ننننَ",
+   "start": 35.72,
+   "end": 35.76,
+   "quietBefore": 0
+  },
+  {
+   "ph": "تِ",
+   "start": 35.92,
+   "end": 35.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 36.2,
+   "end": 36.24,
+   "quietBefore": 0
+  },
+  {
+   "ph": "و",
+   "start": 36.48,
+   "end": 36.52,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 36.64,
+   "end": 36.68,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ءِ",
+   "start": 36.88,
+   "end": 36.92,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ذِ",
+   "start": 37.04,
+   "end": 37.08,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ن",
+   "start": 37.24,
+   "end": 37.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "خَ",
+   "start": 37.44,
+   "end": 37.48,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ي",
+   "start": 37.64,
+   "end": 37.68,
+   "quietBefore": 0
+  },
+  {
+   "ph": "رُ",
+   "start": 37.84,
+   "end": 37.88,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ممممُ",
+   "start": 38.56,
+   "end": 38.6,
+   "quietBefore": 0
+  },
+  {
+   "ph": "س",
+   "start": 38.76,
+   "end": 38.8,
+   "quietBefore": 0
+  },
+  {
+   "ph": "تَ",
+   "start": 38.88,
+   "end": 38.92,
+   "quietBefore": 0
+  },
+  {
+   "ph": "قَ",
+   "start": 39.08,
+   "end": 39.12,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ررَ",
+   "start": 39.4,
+   "end": 39.44,
+   "quietBefore": 0
+  },
+  {
+   "ph": "وووَ",
+   "start": 40.32,
+   "end": 40.36,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ءَ",
+   "start": 40.52,
+   "end": 40.56,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ح",
+   "start": 40.68,
+   "end": 40.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "سَ",
+   "start": 40.84,
+   "end": 40.88,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نُ",
+   "start": 41,
+   "end": 41.04,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 41.2,
+   "end": 41.24,
+   "quietBefore": 0
+  },
+  {
+   "ph": "قِ",
+   "start": 41.4,
+   "end": 41.44,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ۦۦ",
+   "start": 41.88,
+   "end": 41.92,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لَ",
+   "start": 42.04,
+   "end": 42.08,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 42.52,
+   "end": 42.56,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 43.28,
+   "end": 43.32,
+   "quietBefore": 0
+  },
+  {
+   "ph": "و",
+   "start": 43.48,
+   "end": 43.52,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 43.6,
+   "end": 43.64,
+   "quietBefore": 0
+  },
+  {
+   "ph": "تَ",
+   "start": 43.8,
+   "end": 43.84,
+   "quietBefore": 0
+  },
+  {
+   "ph": "شَ",
+   "start": 44,
+   "end": 44.04,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ققَ",
+   "start": 44.28,
+   "end": 44.32,
+   "quietBefore": 0
+  },
+  {
+   "ph": "قُ",
+   "start": 44.52,
+   "end": 44.56,
+   "quietBefore": 0
+  },
+  {
+   "ph": "سسَ",
+   "start": 44.84,
+   "end": 44.88,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 45.12,
+   "end": 45.16,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اااا",
+   "start": 46.32,
+   "end": 46.36,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ءُ",
+   "start": 46.44,
+   "end": 46.48,
+   "quietBefore": 0
+  },
+  {
+   "ph": "بِ",
+   "start": 46.6,
+   "end": 46.64,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 46.8,
+   "end": 46.84,
+   "quietBefore": 0
+  },
+  {
+   "ph": "غَ",
+   "start": 46.92,
+   "end": 46.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 47.16,
+   "end": 47.2,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 47.4,
+   "end": 47.44,
+   "quietBefore": 0
+  },
+  {
+   "ph": "هَ",
+   "start": 47.56,
+   "end": 47.6,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اااا",
+   "start": 49.56,
+   "end": 49.6,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مِ",
+   "start": 49.76,
+   "end": 49.8,
+   "quietBefore": 0
+  },
+  {
+   "ph": "وَ",
+   "start": 50.16,
+   "end": 50.2,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 50.4,
+   "end": 50.44,
+   "quietBefore": 0
+  },
+  {
+   "ph": "و",
+   "start": 50.52,
+   "end": 50.56,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 50.64,
+   "end": 50.68,
+   "quietBefore": 0
+  },
+  {
+   "ph": "تَ",
+   "start": 50.88,
+   "end": 50.92,
+   "quietBefore": 0
+  },
+  {
+   "ph": "شَ",
+   "start": 51.04,
+   "end": 51.08,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ققَ",
+   "start": 51.36,
+   "end": 51.4,
+   "quietBefore": 0
+  },
+  {
+   "ph": "قُ",
+   "start": 51.56,
+   "end": 51.6,
+   "quietBefore": 0
+  },
+  {
+   "ph": "سسَ",
+   "start": 51.92,
+   "end": 51.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 52.16,
+   "end": 52.24,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اااا",
+   "start": 53.64,
+   "end": 53.68,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ءُ",
+   "start": 53.76,
+   "end": 53.8,
+   "quietBefore": 0
+  },
+  {
+   "ph": "بِ",
+   "start": 53.92,
+   "end": 53.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 54.08,
+   "end": 54.12,
+   "quietBefore": 0
+  },
+  {
+   "ph": "غَ",
+   "start": 54.24,
+   "end": 54.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 54.4,
+   "end": 54.44,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 54.6,
+   "end": 54.64,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 54.8,
+   "end": 54.84,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 56.84,
+   "end": 56.88,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مِ",
+   "start": 56.96,
+   "end": 57,
+   "quietBefore": 0
+  },
+  {
+   "ph": "وَ",
+   "start": 57.44,
+   "end": 57.48,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 57.6,
+   "end": 57.64,
+   "quietBefore": 0
+  },
+  {
+   "ph": "و",
+   "start": 57.72,
+   "end": 57.76,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 57.84,
+   "end": 57.88,
+   "quietBefore": 0
+  },
+  {
+   "ph": "تَ",
+   "start": 58.08,
+   "end": 58.12,
+   "quietBefore": 0
+  },
+  {
+   "ph": "شَ",
+   "start": 58.24,
+   "end": 58.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ققَ",
+   "start": 58.56,
+   "end": 58.6,
+   "quietBefore": 0
+  },
+  {
+   "ph": "قُ",
+   "start": 58.76,
+   "end": 58.8,
+   "quietBefore": 0
+  },
+  {
+   "ph": "سسَ",
+   "start": 59.12,
+   "end": 59.16,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 59.32,
+   "end": 59.4,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اااا",
+   "start": 61.2,
+   "end": 61.24,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ءُ",
+   "start": 61.28,
+   "end": 61.32,
+   "quietBefore": 0
+  },
+  {
+   "ph": "بِ",
+   "start": 61.48,
+   "end": 61.52,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 61.68,
+   "end": 61.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "غَ",
+   "start": 61.84,
+   "end": 61.88,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 62.04,
+   "end": 62.12,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 64.92,
+   "end": 64.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مِ",
+   "start": 65.04,
+   "end": 65.08,
+   "quietBefore": 0
+  },
+  {
+   "ph": "وَ",
+   "start": 65.44,
+   "end": 65.48,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نُ",
+   "start": 65.64,
+   "end": 65.68,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ززِ",
+   "start": 65.96,
+   "end": 66,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لَ",
+   "start": 66.16,
+   "end": 66.2,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 66.32,
+   "end": 66.36,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 66.48,
+   "end": 66.52,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لَ",
+   "start": 66.72,
+   "end": 66.8,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اااا",
+   "start": 68.32,
+   "end": 68.36,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ءِ",
+   "start": 68.44,
+   "end": 68.48,
+   "quietBefore": 0
+  },
+  {
+   "ph": "كَ",
+   "start": 68.56,
+   "end": 68.6,
+   "quietBefore": 0
+  },
+  {
+   "ph": "تُ",
+   "start": 68.8,
+   "end": 68.84,
+   "quietBefore": 0
+  },
+  {
+   "ph": "تَ",
+   "start": 69.08,
+   "end": 69.12,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ںںں",
+   "start": 69.48,
+   "end": 69.52,
+   "quietBefore": 0
+  },
+  {
+   "ph": "زِ",
+   "start": 69.68,
+   "end": 69.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ۦۦ",
+   "start": 70,
+   "end": 70.08,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لَ",
+   "start": 70.24,
+   "end": 70.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 70.64,
+   "end": 70.68,
+   "quietBefore": 0
+  },
+  {
+   "ph": "هَ",
+   "start": 71.16,
+   "end": 71.2,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 71.36,
+   "end": 71.4,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مُ",
+   "start": 71.52,
+   "end": 71.56,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 71.68,
+   "end": 71.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "كُ",
+   "start": 71.8,
+   "end": 71.84,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 72.08,
+   "end": 72.12,
+   "quietBefore": 0
+  },
+  {
+   "ph": "و",
+   "start": 72.4,
+   "end": 72.44,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 72.6,
+   "end": 72.64,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ءِ",
+   "start": 72.76,
+   "end": 72.8,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ذِ",
+   "start": 72.96,
+   "end": 73,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نِ",
+   "start": 73.12,
+   "end": 73.16,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 73.32,
+   "end": 73.36,
+   "quietBefore": 0
+  },
+  {
+   "ph": "حَ",
+   "start": 73.48,
+   "end": 73.52,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ققُ",
+   "start": 73.76,
+   "end": 73.8,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لِ",
+   "start": 73.96,
+   "end": 74,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ررَ",
+   "start": 74.36,
+   "end": 74.4,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ح",
+   "start": 74.52,
+   "end": 74.56,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 74.64,
+   "end": 74.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 77.36,
+   "end": 77.44,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نِ",
+   "start": 77.56,
+   "end": 77.6,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ن",
+   "start": 77.68,
+   "end": 77.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 78.52,
+   "end": 78.56,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مُ",
+   "start": 78.68,
+   "end": 78.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 78.84,
+   "end": 78.88,
+   "quietBefore": 0
+  },
+  {
+   "ph": "كُ",
+   "start": 78.96,
+   "end": 79,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 79.24,
+   "end": 79.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "و",
+   "start": 79.52,
+   "end": 79.56,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 79.72,
+   "end": 79.76,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ءِ",
+   "start": 79.92,
+   "end": 79.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ذِ",
+   "start": 80.12,
+   "end": 80.16,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نِ",
+   "start": 80.24,
+   "end": 80.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 80.48,
+   "end": 80.52,
+   "quietBefore": 0
+  },
+  {
+   "ph": "حَ",
+   "start": 80.64,
+   "end": 80.68,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ققُ",
+   "start": 80.88,
+   "end": 80.92,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لِ",
+   "start": 81.12,
+   "end": 81.16,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ررَ",
+   "start": 81.44,
+   "end": 81.48,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ح",
+   "start": 81.6,
+   "end": 81.64,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 81.76,
+   "end": 81.8,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 85.44,
+   "end": 85.52,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نِ",
+   "start": 85.6,
+   "end": 85.64,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 86.38,
+   "end": 86.42,
+   "quietBefore": 0
+  },
+  {
+   "ph": "شَ",
+   "start": 86.7,
+   "end": 86.74,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 87.78,
+   "end": 87.88,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مُ",
+   "start": 87.92,
+   "end": 87.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 88.04,
+   "end": 88.08,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 88.48,
+   "end": 88.52,
+   "quietBefore": 0
+  },
+  {
+   "ph": "و",
+   "start": 88.8,
+   "end": 88.84,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 88.96,
+   "end": 89,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ءِ",
+   "start": 89.12,
+   "end": 89.16,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ذِ",
+   "start": 89.28,
+   "end": 89.32,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نِ",
+   "start": 89.44,
+   "end": 89.48,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 89.64,
+   "end": 89.68,
+   "quietBefore": 0
+  },
+  {
+   "ph": "حَ",
+   "start": 89.8,
+   "end": 89.84,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ققُ",
+   "start": 90.04,
+   "end": 90.08,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لِ",
+   "start": 90.24,
+   "end": 90.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ررَ",
+   "start": 90.6,
+   "end": 90.64,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ح",
+   "start": 90.76,
+   "end": 90.8,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 90.88,
+   "end": 91.14,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 92.8,
+   "end": 92.84,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نِ",
+   "start": 92.92,
+   "end": 92.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "وَ",
+   "start": 93.36,
+   "end": 93.4,
+   "quietBefore": 0
+  },
+  {
+   "ph": "كَ",
+   "start": 93.68,
+   "end": 93.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 93.92,
+   "end": 93.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نَ",
+   "start": 94.08,
+   "end": 94.12,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 94.36,
+   "end": 94.4,
+   "quietBefore": 0
+  },
+  {
+   "ph": "و",
+   "start": 94.56,
+   "end": 94.6,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 94.72,
+   "end": 94.76,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ن",
+   "start": 95,
+   "end": 95.04,
+   "quietBefore": 0
+  },
+  {
+   "ph": "عَ",
+   "start": 95.12,
+   "end": 95.16,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لَ",
+   "start": 95.28,
+   "end": 95.32,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 95.52,
+   "end": 95.56,
+   "quietBefore": 0
+  },
+  {
+   "ph": "كَ",
+   "start": 95.68,
+   "end": 95.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 96.04,
+   "end": 96.08,
+   "quietBefore": 0
+  },
+  {
+   "ph": "فِ",
+   "start": 96.24,
+   "end": 96.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "رِ",
+   "start": 96.48,
+   "end": 96.52,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ۦۦ",
+   "start": 96.72,
+   "end": 96.76,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نَ",
+   "start": 96.84,
+   "end": 96.88,
+   "quietBefore": 0
+  },
+  {
+   "ph": "عَ",
+   "start": 97,
+   "end": 97.04,
+   "quietBefore": 0
+  },
+  {
+   "ph": "سِ",
+   "start": 97.24,
+   "end": 97.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ۦۦ",
+   "start": 97.68,
+   "end": 97.76,
+   "quietBefore": 0
+  },
+  {
+   "ph": "رَ",
+   "start": 97.92,
+   "end": 97.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 98.24,
+   "end": 98.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 98.88,
+   "end": 98.92,
+   "quietBefore": 0
+  },
+  {
+   "ph": "و",
+   "start": 99.04,
+   "end": 99.08,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 99.16,
+   "end": 99.2,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ن",
+   "start": 99.4,
+   "end": 99.44,
+   "quietBefore": 0
+  },
+  {
+   "ph": "عَ",
+   "start": 99.6,
+   "end": 99.64,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ضضُ",
+   "start": 99.92,
+   "end": 99.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ر",
+   "start": 100.12,
+   "end": 100.16,
+   "quietBefore": 0
+  },
+  {
+   "ph": "وَ",
+   "start": 103,
+   "end": 103.04,
+   "quietBefore": 0.58
+  },
+  {
+   "ph": "يَ",
+   "start": 103.16,
+   "end": 103.2,
+   "quietBefore": 0
+  },
+  {
+   "ph": "و",
+   "start": 103.32,
+   "end": 103.36,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 103.48,
+   "end": 103.52,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 103.68,
+   "end": 103.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "عَ",
+   "start": 103.92,
+   "end": 103.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ضضُ",
+   "start": 104.2,
+   "end": 104.24,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ظظَ",
+   "start": 104.64,
+   "end": 104.68,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 104.92,
+   "end": 104.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لِ",
+   "start": 105.12,
+   "end": 105.16,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مُ",
+   "start": 105.32,
+   "end": 105.36,
+   "quietBefore": 0
+  },
+  {
+   "ph": "عَ",
+   "start": 105.48,
+   "end": 105.52,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لَ",
+   "start": 105.68,
+   "end": 105.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 105.84,
+   "end": 105.88,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 105.96,
+   "end": 106,
+   "quietBefore": 0
+  },
+  {
+   "ph": "دَ",
+   "start": 106.16,
+   "end": 106.2,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ي",
+   "start": 106.44,
+   "end": 106.48,
+   "quietBefore": 0
+  },
+  {
+   "ph": "هِ",
+   "start": 106.56,
+   "end": 106.8,
+   "quietBefore": 0
+  },
+  {
+   "ph": "هِ",
+   "start": 108.24,
+   "end": 108.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 108.68,
+   "end": 108.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "قُ",
+   "start": 108.96,
+   "end": 109,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ۥۥ",
+   "start": 109.04,
+   "end": 109.08,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لُ",
+   "start": 109.2,
+   "end": 109.24,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 109.44,
+   "end": 109.48,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 109.6,
+   "end": 109.64,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لَ",
+   "start": 109.76,
+   "end": 109.8,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ي",
+   "start": 109.92,
+   "end": 109.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "تَ",
+   "start": 110.08,
+   "end": 110.12,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نِ",
+   "start": 110.28,
+   "end": 110.32,
+   "quietBefore": 0
+  },
+  {
+   "ph": "تتَ",
+   "start": 110.64,
+   "end": 110.68,
+   "quietBefore": 0
+  },
+  {
+   "ph": "خَ",
+   "start": 110.88,
+   "end": 110.92,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ذ",
+   "start": 111.08,
+   "end": 111.12,
+   "quietBefore": 0
+  },
+  {
+   "ph": "تُ",
+   "start": 111.28,
+   "end": 111.32,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 111.52,
+   "end": 111.56,
+   "quietBefore": 0
+  },
+  {
+   "ph": "عَ",
+   "start": 111.68,
+   "end": 111.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ررَ",
+   "start": 112,
+   "end": 112.04,
+   "quietBefore": 0
+  },
+  {
+   "ph": "سُ",
+   "start": 112.24,
+   "end": 112.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ۥۥ",
+   "start": 112.36,
+   "end": 112.4,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لِ",
+   "start": 112.52,
+   "end": 112.56,
+   "quietBefore": 0
+  },
+  {
+   "ph": "سَ",
+   "start": 112.76,
+   "end": 112.8,
+   "quietBefore": 0
+  },
+  {
+   "ph": "بِ",
+   "start": 112.92,
+   "end": 112.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ۦۦ",
+   "start": 113.4,
+   "end": 113.44,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لَ",
+   "start": 113.6,
+   "end": 113.64,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 114.24,
+   "end": 114.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "وووَ",
+   "start": 114.52,
+   "end": 114.56,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 114.72,
+   "end": 114.76,
+   "quietBefore": 0
+  },
+  {
+   "ph": "و",
+   "start": 114.92,
+   "end": 114.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 115.08,
+   "end": 115.12,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 115.28,
+   "end": 115.32,
+   "quietBefore": 0
+  },
+  {
+   "ph": "عَ",
+   "start": 115.44,
+   "end": 115.48,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ضضُ",
+   "start": 115.8,
+   "end": 115.84,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ظظَ",
+   "start": 116.24,
+   "end": 116.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 116.56,
+   "end": 116.6,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لِ",
+   "start": 116.8,
+   "end": 116.84,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مُ",
+   "start": 117,
+   "end": 117.04,
+   "quietBefore": 0
+  },
+  {
+   "ph": "عَ",
+   "start": 117.2,
+   "end": 117.24,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لَ",
+   "start": 117.36,
+   "end": 117.4,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 117.6,
+   "end": 117.64,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 117.72,
+   "end": 117.76,
+   "quietBefore": 0
+  },
+  {
+   "ph": "دَ",
+   "start": 117.92,
+   "end": 117.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ي",
+   "start": 118.28,
+   "end": 118.32,
+   "quietBefore": 0
+  },
+  {
+   "ph": "هِ",
+   "start": 118.44,
+   "end": 118.48,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ي",
+   "start": 119.36,
+   "end": 119.4,
+   "quietBefore": 0
+  },
+  {
+   "ph": "هِ",
+   "start": 119.52,
+   "end": 119.56,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 119.96,
+   "end": 120,
+   "quietBefore": 0
+  },
+  {
+   "ph": "قُ",
+   "start": 120.16,
+   "end": 120.2,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ۥۥ",
+   "start": 120.24,
+   "end": 120.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لُ",
+   "start": 120.36,
+   "end": 120.4,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 120.68,
+   "end": 120.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 121.16,
+   "end": 121.2,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لَ",
+   "start": 121.4,
+   "end": 121.44,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ي",
+   "start": 121.52,
+   "end": 121.56,
+   "quietBefore": 0
+  },
+  {
+   "ph": "تَ",
+   "start": 121.68,
+   "end": 121.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نِ",
+   "start": 121.92,
+   "end": 121.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "تتَ",
+   "start": 122.24,
+   "end": 122.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "خَ",
+   "start": 122.48,
+   "end": 122.52,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ذ",
+   "start": 122.68,
+   "end": 122.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "تُ",
+   "start": 122.92,
+   "end": 122.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "مَ",
+   "start": 123.16,
+   "end": 123.2,
+   "quietBefore": 0
+  },
+  {
+   "ph": "عَ",
+   "start": 123.4,
+   "end": 123.44,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ررَ",
+   "start": 123.68,
+   "end": 123.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "سُ",
+   "start": 123.92,
+   "end": 123.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ۥۥ",
+   "start": 124.04,
+   "end": 124.08,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لِ",
+   "start": 124.2,
+   "end": 124.24,
+   "quietBefore": 0
+  },
+  {
+   "ph": "سَ",
+   "start": 124.44,
+   "end": 124.48,
+   "quietBefore": 0
+  },
+  {
+   "ph": "بِ",
+   "start": 124.6,
+   "end": 124.64,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ۦۦ",
+   "start": 125.16,
+   "end": 125.2,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لَ",
+   "start": 125.36,
+   "end": 125.4,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 125.8,
+   "end": 125.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 126.2,
+   "end": 126.24,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 126.76,
+   "end": 126.8,
+   "quietBefore": 0
+  },
+  {
+   "ph": "وَ",
+   "start": 126.92,
+   "end": 126.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ي",
+   "start": 127.12,
+   "end": 127.16,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لَ",
+   "start": 127.28,
+   "end": 127.32,
+   "quietBefore": 0
+  },
+  {
+   "ph": "تَ",
+   "start": 127.56,
+   "end": 127.6,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 128.28,
+   "end": 128.32,
+   "quietBefore": 0
+  },
+  {
+   "ph": "يَ",
+   "start": 128.84,
+   "end": 128.88,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 129.48,
+   "end": 129.52,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ي",
+   "start": 129.8,
+   "end": 129.84,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لَ",
+   "start": 129.96,
+   "end": 130.06,
+   "quietBefore": 0
+  },
+  {
+   "ph": "تَ",
+   "start": 130.34,
+   "end": 130.38,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 130.74,
+   "end": 130.82,
+   "quietBefore": 0
+  },
+  {
+   "ph": "عَ",
+   "start": 130.82,
+   "end": 130.9,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لَ",
+   "start": 131.02,
+   "end": 131.08,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ي",
+   "start": 131.16,
+   "end": 131.2,
+   "quietBefore": 0
+  },
+  {
+   "ph": "تَ",
+   "start": 131.36,
+   "end": 131.4,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نِ",
+   "start": 131.52,
+   "end": 131.56,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ۦۦ",
+   "start": 131.72,
+   "end": 131.76,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لَ",
+   "start": 131.92,
+   "end": 131.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "م",
+   "start": 132.08,
+   "end": 132.12,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ءَ",
+   "start": 132.28,
+   "end": 132.32,
+   "quietBefore": 0
+  },
+  {
+   "ph": "تتَ",
+   "start": 132.64,
+   "end": 132.68,
+   "quietBefore": 0
+  },
+  {
+   "ph": "خِ",
+   "start": 132.84,
+   "end": 132.88,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 133.08,
+   "end": 133.12,
+   "quietBefore": 0
+  },
+  {
+   "ph": "فُ",
+   "start": 133.2,
+   "end": 133.24,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لَ",
+   "start": 133.44,
+   "end": 133.48,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 133.92,
+   "end": 133.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نَ",
+   "start": 134.04,
+   "end": 134.08,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ن",
+   "start": 134.24,
+   "end": 134.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "خَ",
+   "start": 134.4,
+   "end": 134.44,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لِ",
+   "start": 134.56,
+   "end": 134.6,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ۦۦ",
+   "start": 135.04,
+   "end": 135.08,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لَ",
+   "start": 135.24,
+   "end": 135.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 135.84,
+   "end": 135.88,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لَ",
+   "start": 136,
+   "end": 136.04,
+   "quietBefore": 0
+  },
+  {
+   "ph": "قَ",
+   "start": 136.16,
+   "end": 136.2,
+   "quietBefore": 0
+  },
+  {
+   "ph": "دڇ",
+   "start": 136.36,
+   "end": 136.4,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ءَ",
+   "start": 136.52,
+   "end": 136.56,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ضَ",
+   "start": 136.72,
+   "end": 136.76,
+   "quietBefore": 0
+  },
+  {
+   "ph": "للَ",
+   "start": 137,
+   "end": 137.04,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نِ",
+   "start": 137.28,
+   "end": 137.32,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ۦۦ",
+   "start": 137.44,
+   "end": 137.48,
+   "quietBefore": 0
+  },
+  {
+   "ph": "عَ",
+   "start": 137.56,
+   "end": 137.6,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نِ",
+   "start": 137.76,
+   "end": 137.8,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ذذِ",
+   "start": 138.04,
+   "end": 138.08,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ك",
+   "start": 138.2,
+   "end": 138.24,
+   "quietBefore": 0
+  },
+  {
+   "ph": "رِ",
+   "start": 138.36,
+   "end": 138.4,
+   "quietBefore": 0
+  },
+  {
+   "ph": "بَ",
+   "start": 138.56,
+   "end": 138.6,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ع",
+   "start": 138.76,
+   "end": 138.8,
+   "quietBefore": 0
+  },
+  {
+   "ph": "دَ",
+   "start": 138.92,
+   "end": 138.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ءِ",
+   "start": 139.08,
+   "end": 139.12,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ذ",
+   "start": 139.24,
+   "end": 139.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "جَ",
+   "start": 139.44,
+   "end": 139.54,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اااا",
+   "start": 142.24,
+   "end": 142.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ءَ",
+   "start": 142.4,
+   "end": 142.44,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نِ",
+   "start": 142.64,
+   "end": 142.68,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ۦۦ",
+   "start": 143.04,
+   "end": 143.08,
+   "quietBefore": 0
+  },
+  {
+   "ph": "وَ",
+   "start": 143.44,
+   "end": 143.48,
+   "quietBefore": 0
+  },
+  {
+   "ph": "كَ",
+   "start": 143.72,
+   "end": 143.76,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 144,
+   "end": 144.04,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نَ",
+   "start": 144.2,
+   "end": 144.24,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ششَ",
+   "start": 144.56,
+   "end": 144.6,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ي",
+   "start": 144.72,
+   "end": 144.76,
+   "quietBefore": 0
+  },
+  {
+   "ph": "طَ",
+   "start": 144.96,
+   "end": 145,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 145.12,
+   "end": 145.16,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نُ",
+   "start": 145.24,
+   "end": 145.28,
+   "quietBefore": 0
+  },
+  {
+   "ph": "لِ",
+   "start": 145.44,
+   "end": 145.48,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ل",
+   "start": 145.68,
+   "end": 145.72,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ءِ",
+   "start": 145.92,
+   "end": 145.96,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ںںں",
+   "start": 146.4,
+   "end": 146.44,
+   "quietBefore": 0
+  },
+  {
+   "ph": "سَ",
+   "start": 146.56,
+   "end": 146.6,
+   "quietBefore": 0
+  },
+  {
+   "ph": "اا",
+   "start": 146.72,
+   "end": 146.76,
+   "quietBefore": 0
+  },
+  {
+   "ph": "نِ",
+   "start": 146.88,
+   "end": 146.92,
+   "quietBefore": 0.12
+  },
+  {
+   "ph": "خَ",
+   "start": 147.08,
+   "end": 147.12,
+   "quietBefore": 0
+  },
+  {
+   "ph": "ذُ",
+   "start": 147.36,
+   "end": 147.4,
+   "quietBefore": 0.14
+  },
+  {
+   "ph": "ۥۥ",
+   "start": 147.84,
+   "end": 147.92,
+   "quietBefore": 0.4
+  },
+  {
+   "ph": "لَ",
+   "start": 148.12,
+   "end": 148.16,
+   "quietBefore": 0.2
+  },
+  {
+   "ph": "اا",
+   "start": 148.32,
+   "end": 148.36,
+   "quietBefore": 0.16
+  }
+ ],
+ "path": [
+  "0:وَ:309",
+  "1:قَ:309",
+  "2:دِ:309",
+  "3:م:309",
+  "4:نَ:309",
+  "5:اااا:309",
+  "6:ءِ:310",
+  "7:لَ:310",
+  "8:اا:310",
+  "9:مَ:311",
+  "10:اا:311",
+  "11:عَ:312",
+  "12:مِ:312",
+  "13:لُ:312",
+  "14:ۥۥ:312",
+  "15:مِ:313",
+  "16:ن:313",
+  "17:عَ:314",
+  "18:مَ:314",
+  "19:لِ:314",
+  "20:ںںں:314",
+  "21:فَ:315",
+  "22:جَ:315",
+  "23:عَ:315",
+  "24:ل:315",
+  "25:نَ:315",
+  "26:اا:315",
+  "27:هُ:315",
+  "28:هَ:316",
+  "29:بَ:316",
+  "31:اااا:316",
+  "32:ءَ:316",
+  "J",
+  "33:وَ:309",
+  "34:قَ:309",
+  "35:دِ:309",
+  "36:م:309",
+  "37:نَ:309",
+  "38:اااا:309",
+  "39:ءِ:310",
+  "40:لَ:310",
+  "41:اا:310",
+  "42:مَ:311",
+  "43:اا:311",
+  "44:عَ:312",
+  "45:مِ:312",
+  "46:لُ:312",
+  "47:ۥۥ:312",
+  "48:مِ:313",
+  "49:ن:313",
+  "50:عَ:314",
+  "51:مَ:314",
+  "52:لِ:314",
+  "53:ںںں:314",
+  "54:فَ:315",
+  "55:جَ:315",
+  "56:عَ:315",
+  "57:ل:315",
+  "58:نَ:315",
+  "60:اا:315",
+  "61:هُ:315",
+  "J",
+  "62:فَ:315",
+  "63:جَ:315",
+  "64:عَ:315",
+  "65:ل:315",
+  "66:نَ:315",
+  "67:اا:315",
+  "68:هُ:315",
+  "69:هَ:316",
+  "70:بَ:316",
+  "71:اااا:316",
+  "72:ءَ:316",
+  "73:ممممَ:317",
+  "74:ںںں:317",
+  "75:ثُ:317",
+  "76:ۥۥ:317",
+  "77:رَ:317",
+  "78:اا:317",
+  "79:ءَ:318",
+  "80:ص:318",
+  "81:حَ:318",
+  "82:اا:318",
+  "83:بُ:318",
+  "84:ل:319",
+  "85:جَ:319",
+  "86:ننننَ:319",
+  "87:تِ:319",
+  "88:يَ:320",
+  "89:و:320",
+  "90:مَ:320",
+  "91:ءِ:320",
+  "92:ذِ:320",
+  "93:ن:320",
+  "94:خَ:321",
+  "95:ي:321",
+  "96:رُ:321",
+  "97:ممممُ:322",
+  "98:س:322",
+  "99:تَ:322",
+  "100:قَ:322",
+  "101:ررَ:322",
+  "102:وووَ:323",
+  "J",
+  "103:ءَ:318",
+  "104:ص:318",
+  "105:حَ:318",
+  "106:اا:318",
+  "107:بُ:318",
+  "108:ل:319",
+  "109:جَ:319",
+  "110:ننننَ:319",
+  "111:تِ:319",
+  "112:يَ:320",
+  "113:و:320",
+  "114:مَ:320",
+  "115:ءِ:320",
+  "116:ذِ:320",
+  "117:ن:320",
+  "118:خَ:321",
+  "119:ي:321",
+  "120:رُ:321",
+  "121:ممممُ:322",
+  "122:س:322",
+  "123:تَ:322",
+  "124:قَ:322",
+  "125:ررَ:322",
+  "126:وووَ:323",
+  "127:ءَ:323",
+  "128:ح:323",
+  "129:سَ:323",
+  "130:نُ:323",
+  "131:مَ:324",
+  "132:قِ:324",
+  "133:ۦۦ:324",
+  "134:لَ:324",
+  "135:اا:324",
+  "136:يَ:325",
+  "137:و:325",
+  "138:مَ:325",
+  "139:تَ:326",
+  "140:شَ:326",
+  "141:ققَ:326",
+  "142:قُ:326",
+  "143:سسَ:327",
+  "144:مَ:327",
+  "145:اااا:327",
+  "146:ءُ:327",
+  "147:بِ:328",
+  "148:ل:328",
+  "149:غَ:328",
+  "150:مَ:328",
+  "151:اا:328",
+  "152:مِ:328",
+  "153:وَ:329",
+  "154:نُ:329",
+  "J",
+  "155:وَ:325",
+  "156:يَ:325",
+  "157:و:325",
+  "158:مَ:325",
+  "159:تَ:326",
+  "160:شَ:326",
+  "161:ققَ:326",
+  "162:قُ:326",
+  "163:سسَ:327",
+  "164:مَ:327",
+  "165:اااا:327",
+  "166:ءُ:327",
+  "167:بِ:328",
+  "168:ل:328",
+  "169:غَ:328",
+  "170:مَ:328",
+  "171:اا:328",
+  "172:مِ:328",
+  "173:وَ:329",
+  "174:نُ:329",
+  "J",
+  "175:وَ:325",
+  "176:يَ:325",
+  "177:و:325",
+  "178:مَ:325",
+  "179:تَ:326",
+  "180:شَ:326",
+  "181:ققَ:326",
+  "182:قُ:326",
+  "183:سسَ:327",
+  "184:مَ:327",
+  "185:اااا:327",
+  "186:ءُ:327",
+  "187:بِ:328",
+  "188:ل:328",
+  "189:غَ:328",
+  "190:مَ:328",
+  "191:اا:328",
+  "192:مِ:328",
+  "193:وَ:329",
+  "194:نُ:329",
+  "195:ززِ:329",
+  "196:لَ:329",
+  "197:ل:330",
+  "198:مَ:330",
+  "199:لَ:330",
+  "200:اااا:330",
+  "201:ءِ:330",
+  "202:كَ:330",
+  "203:تُ:330",
+  "204:تَ:331",
+  "205:ںںں:331",
+  "206:زِ:331",
+  "207:ۦۦ:331",
+  "208:لَ:331",
+  "209:اا:331",
+  "210:ءَ:332",
+  "211:ل:332",
+  "212:مُ:332",
+  "213:ل:332",
+  "214:كُ:332",
+  "215:يَ:333",
+  "216:و:333",
+  "217:مَ:333",
+  "218:ءِ:333",
+  "219:ذِ:333",
+  "220:نِ:334",
+  "221:ل:334",
+  "222:حَ:334",
+  "223:ققُ:334",
+  "224:لِ:335",
+  "225:ررَ:335",
+  "226:ح:335",
+  "227:مَ:335",
+  "228:اا:335",
+  "229:نِ:335",
+  "J",
+  "230:ءَ:332",
+  "231:ل:332",
+  "232:مُ:332",
+  "233:ل:332",
+  "234:كُ:332",
+  "235:يَ:333",
+  "236:و:333",
+  "237:مَ:333",
+  "238:ءِ:333",
+  "239:ذِ:333",
+  "240:نِ:334",
+  "241:ل:334",
+  "242:حَ:334",
+  "243:ققُ:334",
+  "244:لِ:335",
+  "245:ررَ:335",
+  "246:ح:335",
+  "247:مَ:335",
+  "248:اا:335",
+  "249:نِ:335",
+  "J",
+  "250:ءَ:332",
+  "252:ل:332",
+  "253:مُ:332",
+  "254:ل:332",
+  "255:يَ:333",
+  "256:و:333",
+  "257:مَ:333",
+  "258:ءِ:333",
+  "259:ذِ:333",
+  "260:نِ:334",
+  "261:ل:334",
+  "262:حَ:334",
+  "263:ققُ:334",
+  "264:لِ:335",
+  "265:ررَ:335",
+  "266:ح:335",
+  "267:مَ:335",
+  "268:اا:335",
+  "269:نِ:335",
+  "270:وَ:336",
+  "271:كَ:336",
+  "272:اا:336",
+  "273:نَ:336",
+  "274:يَ:337",
+  "275:و:337",
+  "276:مَ:337",
+  "277:ن:337",
+  "278:عَ:338",
+  "279:لَ:338",
+  "280:ل:339",
+  "281:كَ:339",
+  "282:اا:339",
+  "283:فِ:339",
+  "284:رِ:339",
+  "285:ۦۦ:339",
+  "286:نَ:339",
+  "287:عَ:340",
+  "288:سِ:340",
+  "289:ۦۦ:340",
+  "290:رَ:340",
+  "291:اا:340",
+  "292:يَ:341",
+  "293:و:341",
+  "294:مَ:341",
+  "295:يَ:342",
+  "296:عَ:342",
+  "297:ضضُ:342",
+  "298:ءَ:343",
+  "J",
+  "299:وَ:341",
+  "300:يَ:341",
+  "301:و:341",
+  "302:مَ:341",
+  "303:يَ:342",
+  "304:عَ:342",
+  "305:ضضُ:342",
+  "306:ظظَ:343",
+  "307:اا:343",
+  "308:لِ:343",
+  "309:مُ:343",
+  "310:عَ:344",
+  "311:لَ:344",
+  "312:اا:344",
+  "313:يَ:345",
+  "314:دَ:345",
+  "315:ي:345",
+  "317:هِ:345",
+  "318:يَ:346",
+  "319:قُ:346",
+  "320:ۥۥ:346",
+  "321:لُ:346",
+  "322:يَ:347",
+  "323:اا:347",
+  "324:لَ:347",
+  "325:ي:347",
+  "326:تَ:347",
+  "327:نِ:347",
+  "328:تتَ:348",
+  "329:خَ:348",
+  "330:ذ:348",
+  "331:تُ:348",
+  "332:مَ:349",
+  "333:عَ:349",
+  "334:ررَ:350",
+  "335:سُ:350",
+  "336:ۥۥ:350",
+  "337:لِ:350",
+  "338:سَ:351",
+  "339:بِ:351",
+  "340:ۦۦ:351",
+  "341:لَ:351",
+  "342:اا:351",
+  "J",
+  "343:وَ:341",
+  "344:يَ:341",
+  "345:و:341",
+  "346:مَ:341",
+  "347:يَ:342",
+  "348:عَ:342",
+  "349:ضضُ:342",
+  "350:ظظَ:343",
+  "351:اا:343",
+  "352:لِ:343",
+  "353:مُ:343",
+  "354:عَ:344",
+  "355:لَ:344",
+  "356:اا:344",
+  "357:يَ:345",
+  "358:دَ:345",
+  "361:ي:345",
+  "362:هِ:345",
+  "363:يَ:346",
+  "364:قُ:346",
+  "365:ۥۥ:346",
+  "366:لُ:346",
+  "367:يَ:347",
+  "368:اا:347",
+  "369:لَ:347",
+  "370:ي:347",
+  "371:تَ:347",
+  "372:نِ:347",
+  "373:تتَ:348",
+  "374:خَ:348",
+  "375:ذ:348",
+  "376:تُ:348",
+  "377:مَ:349",
+  "378:عَ:349",
+  "379:ررَ:350",
+  "380:سُ:350",
+  "381:ۥۥ:350",
+  "382:لِ:350",
+  "383:سَ:351",
+  "384:بِ:351",
+  "385:ۦۦ:351",
+  "386:لَ:351",
+  "387:اا:351",
+  "388:يَ:352",
+  "389:اا:352",
+  "390:وَ:352",
+  "391:ي:352",
+  "392:لَ:352",
+  "393:تَ:352",
+  "394:اا:352",
+  "J",
+  "395:يَ:352",
+  "396:اا:352",
+  "397:ي:352",
+  "398:لَ:352",
+  "399:تَ:352",
+  "400:اا:352",
+  "402:لَ:353",
+  "403:ي:353",
+  "404:تَ:353",
+  "405:نِ:353",
+  "406:ۦۦ:353",
+  "407:لَ:354",
+  "408:م:354",
+  "409:ءَ:355",
+  "410:تتَ:355",
+  "411:خِ:355",
+  "412:ذ:355",
+  "413:فُ:356",
+  "414:لَ:356",
+  "415:اا:356",
+  "416:نَ:356",
+  "417:ن:356",
+  "418:خَ:357",
+  "419:لِ:357",
+  "420:ۦۦ:357",
+  "421:لَ:357",
+  "422:اا:357",
+  "423:لَ:358",
+  "424:قَ:358",
+  "425:دڇ:358",
+  "426:ءَ:359",
+  "427:ضَ:359",
+  "428:للَ:359",
+  "429:نِ:359",
+  "430:ۦۦ:359",
+  "431:عَ:360",
+  "432:نِ:360",
+  "433:ذذِ:361",
+  "434:ك:361",
+  "435:رِ:361",
+  "436:بَ:362",
+  "437:ع:362",
+  "438:دَ:362",
+  "439:ءِ:363",
+  "440:ذ:363",
+  "441:جَ:364",
+  "442:اااا:364",
+  "443:ءَ:364",
+  "444:نِ:364",
+  "445:ۦۦ:364",
+  "446:وَ:365",
+  "447:كَ:365",
+  "448:اا:365",
+  "449:نَ:365",
+  "450:ششَ:366",
+  "451:ي:366",
+  "452:طَ:366",
+  "453:اا:366",
+  "454:نُ:366",
+  "455:لِ:367",
+  "456:ل:367",
+  "457:ءِ:367",
+  "458:ںںں:367",
+  "459:سَ:367",
+  "460:اا:367",
+  "461:نِ:367",
+  "462:خَ:368",
+  "463:ذُ:368",
+  "464:ۥۥ:368",
+  "465:لَ:368",
+  "466:اا:368"
+ ]
+}

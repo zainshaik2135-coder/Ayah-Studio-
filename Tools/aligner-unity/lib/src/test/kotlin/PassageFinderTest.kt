@@ -1,0 +1,81 @@
+import com.ayahstudio.aligner.NanoWord
+import com.ayahstudio.aligner.Quran
+import com.ayahstudio.aligner.WordMatcher
+import com.ayahstudio.aligner.unity.AyahRange
+import com.ayahstudio.aligner.unity.PassageFinder
+import org.json.JSONArray
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/** Real words Nano wrote for the user's recordings (nano.json), and short made-up ones. */
+class PassageFinderTest {
+    companion object {
+        val quran = Quran { n: String -> File("src/synced/assets/$n").inputStream() }
+        val finder = PassageFinder(quran)
+        fun said(s: Int, a: Int) = quran.surahs[s - 1].ayahs[a - 1]
+        fun nano(words: List<String>) = words.mapIndexed { i, w -> NanoWord(w, i * 600L, i * 600L + 500) }
+    }
+
+    private fun match(words: List<NanoWord>, ranges: List<AyahRange>): List<String> {
+        val ref = finder.reference(ranges); val m = WordMatcher()
+        val q = LongArray(words.size) { if (it > 0) words[it].startMs - words[it - 1].endMs else 0L }
+        return m.occurrences(m.run(words, ref, q), words, ref, null).map { ref.words[it.word].let { w -> "${w.surah}:${w.ayah}:${w.word}" } + "@${it.startMs}" }
+    }
+
+    @Test fun recordings_find_their_surah_and_match_like_a_given_one() {
+        val all = JSONArray(javaClass.getResource("/nano.json")!!.readText())
+        var bad = 0
+        for (k in 0 until all.length()) {
+            val o = all.getJSONObject(k); val wa = o.getJSONArray("words"); val s = o.getInt("surah")
+            val words = (0 until wa.length()).map { wa.getJSONArray(it).let { w -> NanoWord(w.getString(0), w.getLong(1), w.getLong(2)) } }
+            val t = System.nanoTime(); val got = finder.find(words); val ms = (System.nanoTime() - t) / 1000000
+            val auto = match(words, got); val given = match(words, listOf(AyahRange(s, 1, quran.ayahCount(s))))
+            println("${o.getString("file")} want $s got $got ${ms} ms | words given ${given.size} auto ${auto.size}" +
+                " lost ${given - auto.toSet()} new ${auto - given.toSet()}")
+            if (got.map { it.surah } != listOf(s)) bad++
+        }
+        assertEquals(0, bad)
+    }
+
+    @Test fun short_clips() {
+        assertEquals(listOf(AyahRange(112, 1, 4)), finder.find(nano(said(112, 1) + said(112, 2) + said(112, 3) + said(112, 4))))
+        assertEquals(listOf(112), finder.find(nano(said(112, 1))).map { it.surah })
+        assertEquals(listOf(108), finder.find(nano(PassageFinder.AUDHU + said(1, 1) + said(108, 1) + said(108, 2))).map { it.surah })
+        assertEquals(listOf(2), finder.find(nano(said(2, 255))).map { it.surah })
+        assertEquals(listOf(55), finder.find(nano(said(55, 12) + said(55, 13) + said(55, 14) + said(55, 13))).map { it.surah })
+    }
+
+    @Test fun two_surahs_in_one_recording_stay_in_recited_order() {
+        val w = (1..7).flatMap { said(1, it) } + said(1, 1) + (1..5).flatMap { said(97, it) }
+        assertEquals(listOf(1, 97), finder.find(nano(w)).map { it.surah })
+    }
+
+    @Test fun every_ayah_of_four_words_or_more_alone_never_gives_a_wrong_surah() {
+        var none = 0; var n = 0; val wrong = ArrayList<String>()
+        for (s in quran.surahs) s.ayahs.forEachIndexed { a, words ->
+            if (words.size >= 4) {
+                n++
+                val got = finder.find(nano(words))
+                if (got.isEmpty()) none++ else if (got.none { it.surah == s.number }) wrong.add("${s.number}:${a + 1}->$got")
+            }
+        }
+        println("single ayahs $n, no answer $none, wrong ${wrong.size} ${wrong.take(12)}")
+        assertEquals(emptyList<String>(), wrong)
+        assertTrue(none < n / 20)
+    }
+
+    @Test fun not_quran_gives_nothing() {
+        assertTrue(finder.find(nano("مرحبا بكم في هذا الفيديو الجديد اليوم سوف نتحدث عن السيارات".split(' '))).isEmpty())
+        assertTrue(finder.find(nano(PassageFinder.AUDHU + said(1, 1))).isEmpty())
+        assertTrue(finder.find(emptyList()).isEmpty())
+    }
+
+    @Test fun opener_is_matched_as_its_own_words() {
+        val w = nano(PassageFinder.AUDHU + said(1, 1) + said(69, 30) + said(69, 31))
+        val got = match(w, finder.find(w)).map { it.substringBefore('@') }
+        assertEquals((0..4).map { "0:-1:$it" } + (0..3).map { "69:0:$it" }, got.take(9))
+        assertEquals("69:30:0", got[9])
+    }
+}

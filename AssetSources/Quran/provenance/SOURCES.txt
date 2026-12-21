@@ -1,0 +1,16 @@
+Quran asset staging sources
+Retrieved: 2026-11-16
+
+QUL repository used to identify resource mappings:
+https://github.com/TarteelAI/quranic-universal-library.git
+
+QPC Hafs V22, QPC V1/V2 page fonts, quran-common, and ayah markers:
+https://static-cdn.tarteel.ai
+
+QPC Hafs V18 archive reference (unavailable; HTTP 404 at retrieval time):
+https://download.qurancomplex.gov.sa/resources_dev/UthmanicHafs_v18.zip
+
+Authenticated Quran script exports:
+https://qul.tarteel.ai/resources/quran-script
+
+The MIT license of the QUL application repository does not automatically relicense externally hosted Quran text, font, or image assets. Check the applicable QPC/QUL resource terms before redistribution.

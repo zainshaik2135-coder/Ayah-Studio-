@@ -1,0 +1,981 @@
+# MASTER DEVELOPMENT PROMPT — AYAHSTUDIO UNITY REBUILD
+
+## 1. Project Overview
+
+You are the lead Unity application architect and senior software engineer responsible for rebuilding **AyahStudio** from scratch using Unity.
+
+AyahStudio is a Quran video creation and editing application. Its purpose is to allow users to import Quran recitations, arrange video and audio clips, add accurately rendered Quranic verses, customize their appearance, apply visual effects, and export high-quality Quran videos.
+
+The previous implementation was built using Flutter. We are abandoning that implementation and rebuilding the application using Unity.
+
+This is NOT a Flutter-to-Unity conversion.
+
+You must design and implement a proper Unity application from the ground up, using Unity's rendering capabilities, UI system, media capabilities and native platform integrations where necessary.
+
+The old implementation's feature list is the functional specification for the new application.
+
+Your job is to recreate all existing functionality, improve the architecture where appropriate, and eventually implement the unfinished phases.
+
+## 2. Core Development Philosophy
+
+Follow these principles throughout development:
+
+1. Build real functionality. Never create buttons or interfaces that pretend to work.
+2. Prioritize architecture and functionality before visual polish.
+3. Keep the application modular and maintainable.
+4. Design the application for mobile-first interaction, particularly touchscreens.
+5. Preserve the editor's live preview while users interact with tools.
+6. Every modification must be undoable where appropriate.
+7. Project data must persist reliably.
+8. All Quranic text must come from a verified Quran dataset.
+9. Never invent Quranic text, timings or automatic segmentation.
+10. Do not introduce unnecessary dependencies.
+11. Do not implement features from future phases prematurely unless their architecture requires preparation.
+12. Clearly communicate incomplete functionality.\
+
+Do not sacrifice architectural quality to produce a quick visual prototype.
+
+## 3. Recommended Unity Architecture
+
+Design a modular architecture with clearly separated responsibilities.
+
+Suggested modules:
+
+### Application Layer
+
+- Application initialization.
+- Navigation between project home and editor.
+- Project lifecycle.
+- Settings.
+- Application state.
+
+### Project System
+
+- Project creation.
+- Project metadata.
+- Project document model.
+- Local persistence.
+- Media asset management.
+- Project recovery.
+
+### Editor Core
+
+- Timeline engine.
+- Playhead and transport.
+- Clip management.
+- Selection management.
+- Undo/redo history.
+- Editor state.
+
+### Media Engine
+
+- Video decoding and playback.
+- Audio playback.
+- Media import.
+- Duration probing.
+- Timeline synchronization.
+- Media lifecycle management.
+
+### Quran System
+
+- Surah dataset.
+- Ayah dataset.
+- Quranic text retrieval.
+- Arabic text rendering.
+- Reference validation.
+- Quranic font management.
+
+### Caption Engine
+
+- Caption objects.
+- Caption timing.
+- Caption positioning.
+- Caption rendering.
+- Caption styling.
+
+### Visual Engine
+
+- Canvas rendering.
+- Background rendering.
+- Text effects.
+- Overlays.
+- Templates.
+- Compositing.
+
+### Export Engine
+
+- Render pipeline.
+- Audio mixing.
+- Video encoding.
+- Resolution management.
+- Export progress.
+
+### UI Layer
+
+- Project home.
+- Project creation.
+- Editor interface.
+- Tool panels.
+- Settings.
+- Export interface.
+
+These modules should communicate through well-defined interfaces rather than depending on each other's internal implementations.
+
+Choose suitable Unity technologies for each responsibility. Do not assume that Unity's standard VideoPlayer alone is sufficient for a complete multi-clip editing engine.
+
+Before implementation, evaluate the requirements for:
+
+- Unity UI Toolkit or uGUI.
+- RenderTextures.
+- Shader Graph or custom shaders.
+- VideoPlayer or an appropriate media plugin.
+- Native Android/iOS media integrations.
+- FFmpeg or another suitable encoding solution.
+
+Document important technology decisions.
+
+## 4. Development Phases
+
+Implement the application in the following order.
+
+# PHASE 1 — Application Foundation, Projects and Editor Shell
+
+### Project Home
+
+- Home screen displaying recent projects.
+- Project list.
+- Project creation.
+- Project opening.
+- Project deletion.
+- Empty state when no projects exist.
+
+No onboarding screens.
+
+### Project Creation
+
+Allow users to:
+
+- Enter a project name.
+- Select one of four aspect ratios:
+  - 16:9
+  - 1:1
+  - 4:5
+  - 9:16
+
+The aspect ratio must be stored as a ratio type, not arbitrary width and height values.
+
+### Editor Interface
+
+Build the main editor with:
+
+- Top bar.
+- Back button.
+- Project name.
+- Undo.
+- Redo.
+- Export.
+- Main preview canvas.
+- Timeline strip.
+- Bottom toolbar.
+
+### Tool Panels
+
+Create seven tool panels that expand within the editor.
+
+Requirements:
+
+- Opening a panel must not navigate away from the editor.
+- The preview must remain visible.
+- Closing a panel must return to the timeline.
+- No bottom navigation inside the editor.
+
+### Persistence
+
+Implement:
+
+- Local project storage.
+- Project metadata.
+- Project document serialization.
+- Separate media storage.
+- Fast project indexing for recent projects.
+- Automatic saving after edits.
+- Save flushing when the application enters the background.
+
+### Editor State
+
+Keep temporary UI state separate from persistent project data.
+
+Examples:
+
+- Selected clip.
+- Selected tool.
+- Panel visibility.
+- Timeline zoom.
+- Timeline scroll position.
+
+Temporary UI changes must not create undo entries or mark the project as modified.
+
+### Undo/Redo
+
+Implement snapshot-based undo and redo.
+
+- One undo entry per completed action.
+- Drag operations should create one entry per completed drag, not hundreds of entries.
+- Preview changes should reflect undo/redo immediately.
+
+### Canvas
+
+The canvas must derive its shape from the selected aspect ratio.
+
+Do not allow accidental free-form aspect ratio changes.
+
+# PHASE 2 — Media Import and Real-Time Preview
+
+### Video Preview
+
+Implement real decoded video frames on the preview canvas.
+
+No placeholder black rectangles pretending to be video.
+
+### Transport Controls
+
+- Play.
+- Pause.
+- Stop.
+- Tap preview to pause.
+- Hide editor chrome during playback where appropriate.
+- Support audio-only projects.
+
+### Media Import
+
+Support:
+
+- Video files.
+- Audio files.
+- Still images recognized as video-lane media.
+
+Import entry points:
+
+- Empty lane button.
+- End-of-lane import chip.
+
+The selected lane determines the destination.
+
+### Media Validation
+
+- Read actual media duration from the file.
+- Never estimate duration from filename extensions.
+- Reject undecodable files.
+- Report import errors clearly.
+- Use bounded probing with timeout handling.
+- Never leave an import operation spinning indefinitely.
+
+### Project Media Ownership
+
+Copy imported media into the project directory.
+
+Implement:
+
+- Unique media filenames.
+- Safe path handling.
+- Path-traversal protection.
+- Media reference management.
+- Missing-media detection.
+
+### Timeline Placement Rules
+
+Video:
+
+- Sequential placement.
+- New clips join the end of the existing video sequence.
+- No accidental stacking.
+
+Audio:
+
+- Separate audio lane.
+- New audio starts after existing audio content.
+- Audio clips can occupy independent positions.
+
+# PHASE 3 — Full Timeline Editing
+
+Create a functional two-lane editing system.
+
+### Timeline
+
+- Video lane.
+- Audio lane.
+- Ruler.
+- Playhead.
+- Time display.
+- Scroll.
+- Pinch-to-zoom.
+
+Video clips are sequential. Audio clips have independent positions.
+
+### Playhead
+
+- Drag the playhead to seek.
+- Tap the ruler to seek.
+- Tap empty timeline space to seek.
+- Preview follows the playhead.
+- Clock follows the playhead.
+
+Zooming and scrolling must never modify project data.
+
+### Clip Selection
+
+- Tap to select.
+- Tap again to deselect.
+- Clearly indicate selection.
+
+### Trimming
+
+- Drag left and right trim grips.
+- Respect source media boundaries.
+- Minimum clip duration: 100 ms.
+- Never allow a clip to extend beyond its source.
+
+### Ripple Editing
+
+Trimming a video clip must move subsequent video clips accordingly.
+
+Earlier clips remain in their original positions.
+
+### Reordering
+
+- Press and hold a video clip.
+- Drag to reorder.
+- Normal flick gestures should continue scrolling the timeline.
+
+### Audio Sliding
+
+Allow horizontal audio clip movement without changing its source trim.
+
+### Split
+
+Split a clip at the playhead.
+
+Requirements:
+
+- Produce two clips.
+- Preserve the original total duration.
+- Preserve source references.
+- Refuse splitting when the playhead is outside the selected clip.
+- Explain the refusal in a sentence.
+
+### Duplicate
+
+- Video duplicates are placed beside the original.
+- Audio duplicates are placed immediately after the original.
+
+### Delete
+
+Delete the selected clip and clear its selection.
+
+### Clip Actions
+
+Provide a long-press context popover.
+
+Include:
+
+- Split.
+- Duplicate.
+- Delete.
+
+Provide quick split and delete controls beneath the lanes.
+
+All unavailable operations must explain why they cannot be performed.
+
+### Playback Synchronization
+
+Playback must:
+
+- Cross video clip boundaries smoothly.
+- Respect source trim points.
+- Synchronize audio and video.
+- Support starting from any timeline position.
+- Stop at the actual project end.
+
+Never freeze playback simply because one clip ends and another begins.
+
+### Missing Media
+
+If a clip's source file is missing:
+
+- Display a missing-media state.
+- Disable operations requiring the missing source.
+- Do not allow invalid trimming, splitting or duplication.
+
+### Timeline Responsiveness
+
+At minimum zoom:
+
+- Hide clip icons before text.
+- Hide text before allowing unreadable clipping.
+- Keep interactions responsive.
+
+# PHASE 4 — Quran System and Manual Captions
+
+This is a critical part of AyahStudio.
+
+Build a proper Quranic caption system rather than a generic text editor.
+
+### Surah and Ayah Selection
+
+- Select a surah.
+- Select a starting ayah.
+- Select an ending ayah.
+- Validate references against the built-in surah table.
+
+### Quran Dataset
+
+Use a verified Uthmani Quran dataset.
+
+Requirements:
+
+- 114 surahs.
+- 6,236 ayahs.
+- Correct surah and ayah numbering.
+- Full Arabic diacritics.
+- Quranic annotation marks.
+- Correct connected Arabic letters.
+
+Do not generate Quranic text using an AI model.
+
+### Dataset Verification
+
+On initialization, verify:
+
+- Surah count.
+- Ayah count.
+- Numbering continuity.
+- Total ayah count of 6,236.
+- Absence of the end-of-ayah marker if the application draws it separately.
+
+If validation fails, refuse to use the dataset and explain the problem.
+
+Never silently substitute invented or incomplete text.
+
+### Arabic Rendering
+
+Implement:
+
+- Right-to-left text direction.
+- Correct Arabic shaping.
+- Correct ligatures.
+- Full diacritic positioning.
+- Quranic marks.
+- Correct line wrapping.
+- Proper alignment.
+
+Use the bundled KFGQPC Uthmani font when its presence in the build is confirmed.
+
+Do not assume that Unity's default text rendering handles Quranic typography correctly.
+
+Evaluate TextMeshPro and an appropriate Arabic shaping/rendering solution. Test actual Uthmani verses, not just ordinary Arabic words.
+
+### Caption Data Model
+
+A caption should store:
+
+- Surah reference.
+- Starting ayah.
+- Ending ayah.
+- Timeline start.
+- Timeline end.
+- Style override.
+
+Do not store duplicated Quran text inside every caption.
+
+Retrieve the text from the verified dataset.
+
+This ensures that dataset corrections update all captions automatically.
+
+### Caption Lane
+
+Implement a separate caption lane.
+
+- Captions are sorted by timeline position.
+- Overlapping captions are refused.
+- Invalid insertions are not silently shortened.
+- Captions can have individual style overrides.
+- Project default styles act as fallbacks.
+
+### Verse Preview
+
+Show the actual selected verse or ayah range in the sidebar before insertion.
+
+### Caption Timing — Important Design Decision
+
+The original implementation did not complete the interaction that converts an ayah selection into timed caption segments.
+
+You must design this interaction before implementing caption placement.
+
+Do not invent timings.
+
+For the initial implementation:
+
+- Allow users to create and manually position caption segments.
+- Allow users to adjust their start and end times.
+- Support multiple consecutive ayahs.
+- Keep timing editable.
+
+Automatic segmentation will be implemented separately in Phase 7.
+
+Once a range-to-segment interaction is designed, document the interaction and its data model before implementation.
+
+### Translations (user requirement, 2026-12-04)
+
+Captions can show a translation with the Arabic. Same rules as the Arabic text:
+
+- Only published, attributed translations, bundled offline and validated (114 surahs, 6,236 ayahs) like the Arabic dataset.
+- Never machine-translated or AI-generated. Never edited silently.
+- Never stored in the project: the caption stores the reference and the chosen translation id; text comes from the dataset.
+- Each translation's licence is verified before it ships (many popular translations are copyrighted; the app has a paid Pro tier). Translator name shown in the picker.
+- Per project: none, one or more translations; position (below/above Arabic, or translation only) and its own style (Phase 5).
+- Partial ayah (user, 2026-12-04): a caption shows the translation of ONLY the words it shows. Open: pure word-by-word glosses (verified, reads choppy) vs splitting a full human translation at the caption's words (QuranCaption does this with an AI word mapping + user edits; for us the split must be shown and confirmable, never invented text).
+- Languages (user, 2026-12-04): match QuranCaption (zonetecde, CC BY-NC: copy nothing, data only from the original sources): full-ayah translations = Quran.com catalogue (~100 translations, 40+ languages); word-by-word = en, fr, de, hi, id, ur, bn. Candidate offline source: QUL (qul.tarteel.ai) translation + word-by-word downloads. Bundle size and per-translation licence decide what ships; the rest may be optional local downloads (Phase 1-6 forbid app networking: decide before building).
+
+# PHASE 5 — Styling, Templates, Backgrounds and Effects
+
+Create a real visual styling system.
+
+### Text Styling
+
+Support:
+
+- Font size.
+- Text colour.
+- Outline width.
+- Outline colour.
+- Shadow opacity.
+- Shadow blur.
+- Shadow offset.
+- Glow opacity.
+- Glow radius.
+
+### Layout
+
+Support:
+
+- Block width.
+- Position.
+- Line height.
+- Letter tracking.
+- Alignment.
+
+### Backdrop
+
+Support:
+
+- Backdrop opacity.
+- Corner radius.
+
+### Canvas-Relative Measurements
+
+All styling values must scale relative to the canvas.
+
+The same project should maintain consistent visual proportions when rendered at 720p, 1080p or 4K.
+
+Do not hardcode pixel positions that break when aspect ratios or resolutions change.
+
+### Live Preview
+
+Every style adjustment should update the canvas immediately.
+
+Sliders should:
+
+- Update the project data.
+- Update the preview.
+- Create one undo entry when the interaction finishes, not on every slider movement.
+
+### Backgrounds
+
+Implement:
+
+- Solid colour.
+- Two-stop gradients.
+- Background opacity.
+
+### Templates
+
+Implement reusable caption style templates.
+
+Users should be able to apply a template without manually adjusting every property.
+
+### Image and Video Backgrounds
+
+Support compositing:
+
+- Image backgrounds.
+- Video backgrounds.
+- Full-frame overlays.
+
+### Visual Effects
+
+Build a scalable effects system.
+
+Effects should be independently configurable and composable.
+
+Avoid hardcoding effects into the caption renderer.
+
+The rendering architecture should support future effects without requiring a complete redesign.
+
+# PHASE 6 — Local MP4 Export
+
+Build a real rendering and encoding pipeline.
+
+### Export Settings
+
+Support:
+
+- 1080p output.
+- 4K output.
+- Aspect-ratio-aware resolution.
+- Suitable bitrate presets.
+- MP4 output.
+
+Derive output dimensions from the project's aspect ratio and selected long-edge resolution.
+
+### Rendering
+
+The export must composite:
+
+- Video clips.
+- Audio clips.
+- Quran captions.
+- Text styling.
+- Backgrounds.
+- Overlays.
+- Visual effects.
+
+### Audio
+
+- Preserve imported audio.
+- Mix multiple audio clips correctly.
+- Respect audio trim points.
+- Synchronize audio with the timeline.
+- Never add automatic music or soundtracks.
+
+### Export Interface
+
+Display:
+
+- Project ratio.
+- Resolution.
+- Duration.
+- Video clip count.
+- Audio clip count.
+- Caption count.
+- Export progress.
+- Completion or failure state.
+
+### Device Integration
+
+Support saving completed videos to the device photo library or appropriate media location.
+
+If encoding or saving is not yet implemented, label the export functionality as unfinished.
+
+Never simulate a successful export.
+
+# PHASE 7 — Automatic AI Segmentation, Accounts and Pro
+
+This phase introduces online functionality for the first time.
+
+### Automatic Caption Segmentation
+
+Implement AI-assisted automatic segmentation of Quran recitations.
+
+The final implementation must:
+
+- Accept supported recitation audio.
+- Identify Quranic verses.
+- Determine caption boundaries.
+- Generate timed caption segments.
+- Return editable results.
+- Handle uncertainty and failed recognition honestly.
+
+Do not invent verse timings.
+
+The AI model or endpoint has not yet been selected.
+
+Keep the segmentation provider modular so that the model can be changed without rewriting the caption engine.
+
+### Accounts
+
+Implement:
+
+- User registration.
+- Authentication.
+- User profiles.
+- Secure session handling.
+
+### Pro
+
+Implement actual subscription entitlement checks.
+
+The previous local Pro test flag must not be treated as real subscription access.
+
+### Free and Pro Access
+
+Keep entitlement logic separate from UI.
+
+Subscription limits and processing allowances should be configurable rather than hardcoded throughout the application.
+
+### Networking
+
+Phases 1–6 must remain fully local.
+
+No cloud accounts, analytics, uploads or background networking should be introduced before Phase 7.
+
+Any network functionality in Phase 7 must be explicitly documented.
+
+# PERFORMANCE ENGINE ROADMAP (before heavy overlays, effects and animations ship)
+
+Not a numbered phase. Build it when Phase 5 compositing (overlays, video backgrounds, effects) starts, in this order. Each step is independent, local-only and must follow the Global Rules.
+
+### Baseline (2026-11-29, why this is needed)
+
+- Video: one MediaCodec decoder + one standby, drawn into one preview RenderTexture. No layers, compositing or effects.
+- Scrubbing: seek to the previous keyframe, then decode forward. Cost grows with the keyframe gap. No frame cache.
+- Audio: one Android `MediaPlayer` per clip, capped at 4. Variable start latency, single-flight seeks, seeks lost beside pause.
+- Phone hardware limits the number of simultaneous hardware decoders.
+
+### Step 1 — PCM audio mixer (first)
+
+- Decode each audio clip once on import (or first use) to PCM and keep it in a project cache.
+- Mix in one output stream (native low-latency mixer or Unity audio). Sample-accurate start, trim, gain and scrub.
+- Target: 10+ simultaneous clips, scrubbing without clicks or lag, no per-clip player objects.
+- The same mixer feeds export audio (Phase 6), so preview and export match.
+
+### Step 2 — Preview proxies
+
+- On import, transcode a small, short-keyframe-interval copy of each video (for example 540p, keyframe every 0.5 s). Show real progress, never fake.
+- Editing preview and scrubbing use proxies. Export always uses the original.
+- Missing or stale proxy falls back to the original and says so.
+
+### Step 3 — Frame cache and prefetch ring
+
+- Ring of recent decoded frames (start with 8 x 1280x720 RenderTextures, about 30 MB). Reused by scrubbing, boundary handoff and layered compositing.
+- Layers that are not visible are not decoded. A decoder budget caps simultaneous video layers per device.
+
+### Step 4 — GPU effect pipeline
+
+- Effects are independent shader passes composed on the preview RenderTexture, never hardcoded into the caption renderer.
+- All values canvas-relative. Keyframes and animations are data, evaluated per frame.
+- Per-frame time budget: when over budget, drop to reduced preview resolution or serve cached frames. Never freeze playback or the audio clock.
+
+### Step 5 — Disk render cache
+
+- Pre-rendered preview frames saved per section of the timeline, like NodeVideo's green bar. Used when a section is too heavy for real time.
+- A section is keyed by a hash of its clips, trims, effects, keyframes and canvas. Any change invalidates only that section.
+- The progress bar shows real cache state only. Honest labels: rendering, cached, outdated.
+- Cache is deletable from settings and counts toward project storage.
+
+### Acceptance (per step)
+
+- Measured on the test device (Huawei STK) and written to CLAUDE.md. Do not claim "no lag" without a measurement.
+- Scrub stress: continuous fast scrubbing across the full timeline with no audio glitches and bounded seek latency.
+- Audio and video stay in sync after any scrub, play or pause sequence.
+
+---
+
+## 5. Global Rules
+
+These requirements apply to every phase.
+
+1. No fake functionality.
+2. No fake progress indicators.
+3. No fake export results.
+4. No invented Quranic text.
+5. No invented caption timings.
+6. No automatic music.
+7. No automatic soundtracks.
+8. No unnecessary cloud dependencies.
+9. No accounts before Phase 7.
+10. No analytics.
+11. No onboarding screens.
+12. No navigation away from the editor when opening tools.
+13. No bottom navigation inside the editor.
+14. No arbitrary canvas dimensions.
+15. No hidden failure states.
+16. No silent data loss.
+17. No silent correction of invalid Quran references.
+18. No project data corruption when the application closes unexpectedly.
+
+When a feature is not implemented, clearly label it as unfinished.
+
+## 6. Data Integrity and Reliability
+
+The project document must be independent of the UI.
+
+Design a versioned serialization format.
+
+Implement:
+
+- Safe saving.
+- Atomic writes where supported.
+- Project recovery.
+- Document migration.
+- Media reference validation.
+- Undo history management.
+- Corruption detection.
+
+Temporary UI state must never accidentally overwrite persistent project data.
+
+## 7. UI/UX Requirements
+
+AyahStudio should feel like a professional mobile video editing application, not a game.
+
+Although Unity is the development engine, the UI must feel like a native creative application.
+
+Prioritize:
+
+- Clean interface.
+- Dark editor theme.
+- Clear visual hierarchy.
+- Responsive touch controls.
+- Smooth animations.
+- Readable typography.
+- Minimal unnecessary buttons.
+- Consistent spacing.
+- Fast panel interactions.
+- Clear empty states.
+- Useful error messages.
+
+Avoid:
+
+- Game-like UI.
+- Excessive gradients.
+- Unnecessary decorative animations.
+- Oversized buttons.
+- Cluttered panels.
+- Unnecessary navigation.
+
+The preview canvas is the central element of the editor and should remain visually important.
+
+## 8. Development Workflow
+
+Do not attempt to build all seven phases in one implementation pass.
+
+Work phase by phase.
+
+### Before Starting
+
+First inspect:
+
+- Existing Unity project structure.
+- Unity version.
+- Existing assets.
+- Available packages.
+- Target platforms.
+- Existing project files.
+
+If this is a completely empty Unity project, establish the project structure first.
+
+### Planning
+
+Before implementing a phase:
+
+1. Break the phase into smaller tasks.
+2. Identify architectural dependencies.
+3. Identify required packages and platform-specific integrations.
+4. Define data models.
+5. Define interfaces.
+6. Identify technical risks.
+7. Define acceptance tests.
+
+### Implementation
+
+Implement one logical feature at a time.
+
+After each feature:
+
+- Compile.
+- Test.
+- Fix errors.
+- Verify integration with existing systems.
+- Update documentation.
+
+Never leave broken functionality behind while moving to another feature.
+
+### Phase Completion
+
+A phase is only complete when:
+
+- Its functionality is implemented.
+- Its acceptance tests pass.
+- Its UI is integrated.
+- Its data persistence works where applicable.
+- No critical compilation errors remain.
+- Its known limitations are documented.
+
+### Progress Tracking
+
+Maintain a development roadmap containing:
+
+- Phase.
+- Feature.
+- Status: Not Started / In Progress / Complete / Blocked.
+- Implementation notes.
+- Known issues.
+- Tests completed.
+
+Never mark a feature complete simply because its UI exists.
+
+## 9. First Assignment — Do Not Start Building Everything Yet
+
+Your first assignment is to prepare the Unity rebuild properly.
+
+Perform these tasks in order:
+
+1. Inspect the existing Unity project and environment.
+2. Identify the Unity version and target platforms.
+3. Evaluate the necessary Unity technologies and media integrations.
+4. Design the complete application architecture.
+5. Define the core data models for projects, media, timeline clips and captions.
+6. Define the folder and assembly structure.
+7. Identify technical risks, especially video playback, audio synchronization, Arabic Quran rendering and MP4 encoding.
+8. Create a detailed Phase 1 implementation plan.
+9. Establish a development roadmap.
+
+Present the architecture and implementation plan before proceeding with major implementation.
+
+Do not create an elaborate mockup or spend time decorating an empty interface.
+
+The objective is a working, maintainable application.
+
+## Final Instruction
+
+Think of AyahStudio as a professional Quran video editing application with a real media engine, a specialized Quranic caption system and a scalable rendering pipeline.
+
+Unity is the new foundation.
+
+Do not blindly reproduce Flutter implementation decisions. Preserve the product's functionality while choosing the correct Unity architecture.
+
+Build it properly, incrementally, and with strict attention to Quranic text accuracy, media synchronization, performance and data integrity.### Visual Identity and Colour System
+
+AyahStudio must use a premium monochrome design system with a restrained emerald-green accent.
+
+**Core palette:**
+- Main background: #0D0D0F
+- Secondary surfaces: #19191D
+- Elevated surfaces: #222228
+- Borders: #29292F
+- Primary text: #F4F4F5
+- Secondary text: #A1A1AA
+- Muted text: #71717A
+- Primary accent: #477D66
+- Accent highlight: #65A887
+
+**Design rules:**
+1. Black, charcoal, white and grey must dominate the interface.
+2. Emerald green is reserved for active selections, important actions, playhead indicators and selected tools.
+3. Never use green as a large decorative background.
+4. Avoid excessive gradients, glows and colourful surfaces.
+5. Maintain consistent contrast and readability.
+6. Use subtle borders and surface differences instead of excessive shadows.
+7. Keep the interface professional, minimal and distraction-free.
+8. Use consistent design tokens so the entire application can be recoloured centrally.
+
+The interface should resemble a professional creative editing tool with a distinctive identity, not a gaming interface or generic Islamic application.

@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tap captions</title>
+<style>
+@font-face{font-family:Hafs;src:url(/hafs.ttf)}
+@font-face{font-family:Inter;src:url(/inter.ttf);font-weight:400}
+@font-face{font-family:Inter;src:url(/inter-semibold.ttf);font-weight:600}
+:root{--background:#0d0d0f;--surface:#19191d;--fill:#2a2a30;--fill-hover:#34343b;--fill-press:#3e3e46;--fill-off:#1e1e23;
+--off:#5c5c66;--text:#f4f4f5;--icon:#dcdce0;--secondary:#a1a1aa;--accent:#689677;--highlight:#8dbb9b}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#050506;color:var(--text);font:14px Inter,sans-serif}
+#app{position:relative;max-width:440px;height:100%;max-height:940px;margin:0 auto;background:var(--background);display:flex;flex-direction:column;overflow:hidden}
+button{border:0;border-radius:10px;background:var(--fill);color:var(--text);font:600 14px Inter,sans-serif;height:40px;padding:0 14px;cursor:pointer;touch-action:manipulation;user-select:none;white-space:nowrap}
+button:hover{background:var(--fill-hover)}button:active{background:var(--fill-press)}
+button:disabled{background:var(--fill-off);color:var(--off);cursor:default}
+button,canvas{outline:0}button:not(.main):focus-visible{background:var(--fill-press)}
+button.main{background:var(--accent)}button.main:hover{background:#73a383}button.main:active{background:#5c8769}
+button.main:disabled{background:var(--fill-off)}
+button.icon{width:40px;padding:0;display:grid;place-items:center;flex:none}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+svg.solid{fill:currentColor}
+.row{display:flex;gap:8px;align-items:center;padding:0 16px}
+.grow{flex:1;min-width:0}
+.seg{display:flex;background:var(--surface);border-radius:10px}
+.seg button{background:none;color:var(--secondary);padding:0 11px;flex:1}
+.seg button.on{background:var(--fill-press);color:var(--text)}
+#stage{position:relative;flex:0 1 27%;min-height:120px;background:#000;display:grid;place-items:center;overflow:hidden}
+#stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#caption{position:relative;font:28px/1.9 Hafs;direction:rtl;text-align:center;padding:0 20px;text-shadow:0 1px 6px #000;max-height:100%;overflow:hidden}
+#caption b{font-weight:400;color:var(--highlight)}
+#strip{display:block;width:100%;height:100px;cursor:grab;touch-action:none;flex:none;background:var(--surface)}
+#time{font-variant-numeric:tabular-nums;color:var(--secondary)}
+#transport{padding-top:10px}#head{padding-top:10px;padding-bottom:8px}
+#where{overflow:hidden;text-overflow:ellipsis}
+#words{flex:1;overflow-y:auto;min-height:0;padding:4px 16px 16px;direction:rtl;scrollbar-width:thin;scrollbar-color:var(--fill) transparent}
+.ayah{padding:4px 0 10px}
+.w{display:inline-block;font:27px/1.75 Hafs;padding:0 7px;margin:2px 1px;border-radius:10px;color:var(--secondary);cursor:pointer;user-select:none;touch-action:pan-y}
+.w:hover{background:var(--surface)}
+.w.done{color:var(--text)}.w.seg{background:var(--fill);color:var(--text)}.w.now{background:var(--accent);color:#fff}
+#opener{margin:0 16px 6px;padding:6px;background:var(--surface);border-radius:10px;text-align:center;flex:none}
+.num{display:inline-block;font:13px Inter;color:var(--off);padding:0 8px;direction:ltr}
+#foot{padding:10px 16px 18px;display:flex;flex-direction:column;gap:8px}
+#foot .row{padding:0}
+.say{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 6px;touch-action:none}.say svg{flex:none}
+#next{height:84px;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:18px;font-size:18px;touch-action:none}
+#prev{height:84px;width:84px;touch-action:none}#prev svg{width:28px;height:28px}
+#next .ar{font:32px/1.6 Hafs;font-weight:400}#next svg{width:28px;height:28px}
+#check{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding-top:4px}
+#list{flex:1;overflow-y:auto;min-height:0;padding:0 16px;scrollbar-width:thin;scrollbar-color:var(--fill) transparent}
+.cap{display:flex;gap:12px;align-items:center;border-radius:10px;padding:4px 12px;cursor:pointer}
+.cap:hover{background:var(--surface)}.cap.on{background:var(--fill)}
+.cap button{height:36px;width:36px}
+.cap time{color:var(--secondary);font-variant-numeric:tabular-nums;flex:none}
+.cap span{flex:1;font:23px/1.8 Hafs;direction:rtl}
+input[type=range]{flex:1;accent-color:var(--accent);min-width:0}
+input[type=text],input[type=number]{background:var(--fill);border:0;outline:0;border-radius:10px;color:var(--text);height:40px;padding:0 12px;font:14px Inter;min-width:0}
+.size{display:flex;flex-direction:column;gap:10px;width:100%}.size .row{padding:0}.size .count{text-align:center;font-weight:600}
+#sample{font:26px/1.8 Hafs;direction:rtl;max-height:4.800em;overflow:hidden}#setup .grow,#setup .main{width:100%}
+.cover{position:absolute;inset:0;background:var(--background);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;z-index:2;text-align:center}
+#picker{justify-content:flex-start;align-items:stretch;text-align:left;z-index:3}
+#picker>.row{padding:0}
+#surahs{overflow-y:auto;flex:1;scrollbar-width:thin;scrollbar-color:var(--fill) transparent}
+#surahs button{display:flex;width:100%;background:none;justify-content:space-between;align-items:center;font-weight:400}
+#surahs button:hover{background:var(--surface)}#surahs button.on{background:var(--accent)}
+#surahs i{font:20px Hafs}
+#note{position:absolute;left:16px;right:16px;top:12px;background:var(--fill);border-radius:10px;padding:12px 14px;z-index:4}
+</style></head><body><div id="app">
+<div id="stage"><video id="video" playsinline preload="auto"></video><div id="caption"></div></div>
+<canvas id="strip"></canvas>
+<div class="row" id="transport">
+  <button class="icon" id="play" aria-label="Play"></button>
+  <button class="icon" id="back" aria-label="Back 3 seconds"><svg viewBox="0 0 24 24"><path d="M4 5v5h5M4.5 10a8 8 0 1 1-.4 4"/><path d="M10.500 10.500h3l-1.800 2.300a1.700 1.700 0 1 1-1.500 2.600" stroke-width="1.600"/></svg></button>
+  <span id="time" class="grow">0:00</span>
+  <div class="seg" id="speed"><button data-v="0.5">0.5x</button><button data-v="0.75">0.75x</button><button data-v="1" class="on">1x</button></div>
+  <button class="icon" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button class="icon" id="redo" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+</div>
+<div class="row" id="head">
+  <button id="where" class="grow">Surah</button>
+  <button id="amount" class="grow">1 word</button>
+  <button class="icon" id="delete" aria-label="Delete"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
+</div>
+<div id="opener" dir="rtl" hidden></div>
+<div id="words"></div>
+<div id="foot">
+  <button id="add" class="main" hidden>Add captions to media</button>
+  <div class="row"><button id="auz" class="grow say"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.3 7.7-8 9-4.7-1.3-8-4.5-8-9V6z"/></svg>A'udhu</button><button id="bis" class="grow say"><svg viewBox="0 0 24 24"><path d="M12 7c-2-2-5-2.5-9-2.5V18c4 0 7 .5 9 2.5 2-2 5-2.5 9-2.5V4.5c-4 0-7 .5-9 2.5zM12 7v13.5"/></svg>Bismillah</button><button id="sil" class="grow say"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4.5V5L8 9.5zM17 9.5l5 5M22 9.5l-5 5"/></svg>Silence</button></div>
+  <div class="row"><button id="next" class="main"></button><button id="prev" class="icon" aria-label="Back a word"><svg viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button></div>
+</div>
+<div id="check" hidden>
+  <div class="row"><button class="icon" id="edit" aria-label="Back to the words"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b class="grow" style="font-weight:600">Captions</b></div>
+  <div class="row" id="groupRow"><div class="size" id="group"></div></div>
+  <div class="row"><span>Tap delay</span><input type="range" id="shift" min="-100" max="500" step="10" aria-label="Tap delay"><span id="shiftText" style="width:56px;text-align:right"></span><button id="auto">Auto</button></div>
+  <div id="list"></div>
+  <div class="row" style="padding-bottom:18px"><button id="other" class="grow">Other media</button><button id="save" class="main grow">Save</button></div>
+</div>
+<div class="cover" id="open"><button class="main" id="choose" style="height:52px;padding:0 28px">Choose a video or audio</button><div id="busy" role="status"></div><input type="file" id="file" accept="video/*,audio/*,.mkv,.opus" hidden></div>
+<div class="cover" id="setup" hidden>
+  <button id="passage" class="grow" style="flex:none"></button>
+  <div>Words per segment</div><div class="size" id="per"></div><div id="sample"></div>
+  <button id="begin" class="main" style="height:52px">Start</button>
+</div>
+<div class="cover" id="picker" hidden>
+  <div class="row"><input type="text" id="search" class="grow" placeholder="Surah" aria-label="Surah"><label>Ayah <input type="number" id="ayah" min="1" value="1" style="width:72px"></label></div>
+  <div id="surahs"></div>
+  <div class="row"><button id="pickClose" class="grow">Cancel</button><button id="pickOk" class="main grow">Use</button></div>
+</div>
+<div id="note" role="alert" hidden></div>
+</div>
+<script type="module">
+import { Taps, loadText, findItem, endItem, firstOf, itemsOf, book, wordOf, reaction, timeWords, captions, resize, remove, before, silenceBefore, HOLD } from "./tap.js";
+const $ = id => document.getElementById(id), video = $("video"), canvas = $("strip"), ctx = canvas.getContext("2d");
+const PPS = 90, TOP = 10, TALL = 36, GRIP = 12, REACH = 24; // word blocks on the timeline and their grips
+const PLAY = '<svg class="solid" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+const PAUSE = '<svg class="solid" viewBox="0 0 24 24"><path d="M8 6v12M16 6v12" stroke-width="4"/></svg>';
+const ARROW = '<svg viewBox="0 0 24 24"><path d="M20 12H4M11 5l-7 7 7 7"/></svg>';
+let text, taps, media = null, name = "", url = "", shown = 0, spans = [], mode = "tap", manualShift = null;
+let words = [], caps = [], dirty = true, quietScroll = 0, picked = 0, job = 0, noteTimer = 0, drag = null, nextShown = "", lastSpans = [], pick = null, cap = null, shift = 0, hold = null, quiet = null;   // pick = {k: "w"|"g", i} on the timeline, cap = id of the chosen caption
+
+const showText = it => it ? wordOf(text, it).text : "";
+const segText = x => itemsOf(x).map(showText).join(" ");
+const due = t => { const first = taps.next(t), item = first && endItem(text, first, taps.size); return first && { item, n: item.i - first.i + 1 }; };
+const now = () => video.currentTime;
+const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+function note(m) { $("note").textContent = m; $("note").hidden = false; clearTimeout(noteTimer); noteTimer = setTimeout(() => $("note").hidden = true, 5000); }
+async function ask(path, opt) {
+  const r = await fetch(path, opt), b = await r.json();
+  if (!r.ok) throw new Error(b.error); return b;
+}
+
+// --- media ---
+async function openFile(f) {
+  if (!f) return;
+  const my = ++job;
+  video.pause(); $("open").hidden = false; $("choose").disabled = true; $("busy").textContent = "Reading the sound";
+  try {
+    const m = await ask("/media?name=" + encodeURIComponent(f.name), { method: "POST", body: f });
+    if (my !== job) return;
+    if (url) URL.revokeObjectURL(url);
+    url = URL.createObjectURL(f);
+    await new Promise((ok, no) => {
+      video.onloadeddata = ok; video.onerror = () => no(new Error("This browser cannot play this file."));
+      video.src = url;
+    });
+    m.top = Math.max(0.02, m.peaks.slice().sort((a, b) => a - b)[Math.floor(m.peaks.length * 0.98)]); media = m; name = f.name; pick = cap = null; hold = quiet = null; taps.reset(null, m.gaps); manualShift = null; setMode("tap"); setSpeed(1); changed();
+    $("busy").textContent = "Finding the ayah";
+    $("setup").hidden = true; await find();
+  } catch (e) { if (my === job) { note(e.message); if (media && video.error) media = null; } }
+  finally { if (my === job) { $("choose").disabled = false; $("busy").textContent = ""; $("open").hidden = !!media; } }
+}
+async function find() {
+  const r = await ask(`/find?id=${media.id}&from=0`);
+  if (!r.ok) { note("The ayah was not recognised. Choose it here."); openPicker(); return; }
+  let it = findItem(text, r.surah, r.ayah, r.word);
+  if (r.opener.includes("bismillah")) it = { k: "bis", i: 0, then: it };
+  if (r.opener.includes("auzubillah")) it = { k: "auz", i: 0, then: it.k === "bis" ? it.then : it };
+  const g = media.gaps.findLast(g => g[1] <= r.time), start = g && r.time - g[1] < 3 ? g[1] : r.time; // the finder hears the first word late
+  seek(Math.max(0, start - 2)); taps.from = start; taps.pick(it); changed(); jump = true; openSetup();
+}
+// --- words per segment ---
+const amount = n => n ? `${n} word${n > 1 ? "s" : ""}` : "Full ayah";
+const longest = surahs => { let most = 1; for (const s of surahs) { const n = {}; for (const w of text[s].words) most = Math.max(most, n[w.a] = (n[w.a] || 0) + 1); } return most; };
+// - / bar / + and Full ayah. begin() runs once before a change, set(n) on every step.
+function sizeBox(id, get, set, max, begin = () => {}) {
+  const box = $(id); let last = 3, held = false;
+  box.innerHTML = `<div class="count"></div><div class="row"><button class="icon" aria-label="Fewer words"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <input type="range" min="1" aria-label="Words"><button class="icon" aria-label="More words"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div><button>Full ayah</button>`;
+  const [less, more, full] = box.querySelectorAll("button"), bar = box.querySelector("input");
+  const show = () => { const n = get(), m = max(); bar.max = m; bar.value = n || m; less.disabled = n === 1; more.disabled = !n || n >= m;
+    box.querySelector(".count").textContent = amount(n); full.classList.toggle("main", !n); };
+  const go = n => { if (n === get()) return; if (get()) last = get(); set(n); show(); };
+  const once = n => { if (n === get()) return; begin(); go(n); };
+  less.onclick = () => once(get() ? get() - 1 : max()); more.onclick = () => once(Math.min(max(), get() + 1));
+  full.onclick = () => once(get() ? 0 : Math.min(last, max()));
+  bar.oninput = () => { if (!held) begin(); held = true; go(+bar.value); }; bar.onchange = () => held = false;
+  return show;
+}
+function openSetup() {
+  video.pause(); const nx = taps.next(now()), it = nx && (nx.k === "w" ? nx : nx.then);
+  $("passage").textContent = it ? `${text[it.s].name} ${text[it.s].words[it.i].a}` : "Surah";
+  $("begin").textContent = taps.list.length ? "Continue" : "Start"; $("begin").disabled = !nx;
+  showPer(); sample(); $("setup").hidden = false;
+}
+function sample() { const x = due(now()); $("sample").textContent = x ? segText(x) : ""; $("amount").textContent = amount(taps.size); }
+function choose(p) { pick = p; $("delete").disabled = !p || mode !== "tap"; }
+function removePicked() { if (!pick || mode !== "tap") return; taps.remember(); Object.assign(taps, remove(taps.list, taps.gaps, words, pick)); choose(null); changed(); }
+function seek(t) { quiet = null; video.currentTime = Math.min(Math.max(0, t), Math.max(0, video.duration - 0.05 || media.duration)); taps.seeked(t); dirty = true; }
+function setSpeed(v) { video.playbackRate = v; mark("speed", v); }
+const mark = (id, v) => $(id).querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.v === v || b.dataset.v === v));
+function toggle() { if (video.paused) video.play().catch(e => note(e.message)); else video.pause(); }
+
+// --- taps ---
+function record(it, t = now()) {
+  if (!media || !it) return;
+  if (video.paused && !video.ended) { taps.pick(it); changed(); return; }
+  if (quiet) { endQuiet(t); taps.pick(it); changed(); return; }   // the reciter goes on from this word
+  if (!taps.tap(it, t, video.playbackRate)) return;
+  quietScroll = 0; choose(null); changed();
+  return true;
+}
+function opener(k) {
+  if (!media) return;
+  const cur = taps.next(now()); if (!cur) return;
+  const then = cur.k === "w" ? cur : cur.then;
+  taps.pick(cur.k === k ? then : { k, i: 0, then }); changed(); // again = not an opener after all
+}
+function big() { if (!media) return; if (video.paused && !video.ended) toggle(); else if (quiet) endQuiet(); else if (record(due(now())?.item)) hold = { at: performance.now(), t: now(), pass: taps.pass }; }
+// Silence button. Playing: the silence starts now (or where the word tapped just before ended) and ends with the next press
+// of the button or the arrow. Paused: it is put in behind the playhead, with grips.
+function silenceButton() {
+  if (!media) return;
+  if (quiet) return endQuiet();
+  const t = now();
+  if (!video.paused) {
+    const last = taps.list[taps.list.length - 1], near = last && last.pass === taps.pass && t >= last.t && (t - last.t) / video.playbackRate < 1;
+    quiet = { t: near ? last.t : t }; hold = null; choose(null); nextShown = ""; return;
+  }
+  const find = () => taps.gaps.findIndex(g => g[0] < t && t <= g[1]); let i = find();
+  if (i < 0) {
+    const g = silenceBefore(taps.gaps, words, t);
+    if (!g) return note("No room for a silence here.");
+    taps.quiet(...g); changed(); i = find();
+  }
+  choose({ k: "g", i }); dirty = true;
+}
+function endQuiet(t = now()) {
+  const q = quiet, late = shift * video.playbackRate; quiet = null; nextShown = "";
+  if (q && t - q.t >= 0.1) { taps.quiet(Math.max(0, q.t - late), video.ended ? media.duration : t - late); changed(); }
+}
+function undo() { if (quiet) { quiet = null; nextShown = ""; } else taps.undo(); changed(); }
+const held = () => !!hold && !video.paused && performance.now() - hold.at >= HOLD * 1000;
+const silent = () => !!quiet || held();
+function letGo() { if (held() && hold.pass === taps.pass) { taps.silence(hold.t - shift * video.playbackRate, now() - shift * video.playbackRate); changed(); } hold = null; }
+function back() { if (media && taps.back(now())) { quietScroll = 0; changed(); } }
+function changed() {
+  const auto = media ? reaction(taps.list, media.gaps) : { shift: null };
+  shift = manualShift ?? auto.shift ?? 0;
+  words = media ? timeWords(taps.list, taps.gaps, shift, media.duration) : [];
+  caps = text ? captions(text, words, taps.gaps, taps.group, taps.custom) : [];
+  $("shift").value = Math.round(shift * 1000); $("shiftText").textContent = Math.round(shift * 1000) + " ms";
+  $("auto").disabled = manualShift === null;
+  choose(pick && pick.i < (pick.k === "w" ? words : taps.gaps).length ? pick : null);
+  if (text && mode === "check") showGroup();
+  $("undo").disabled = !taps.past.length; $("redo").disabled = !taps.future.length; $("save").disabled = !taps.list.length;
+  if (mode === "check") drawList();
+  dirty = true;
+}
+
+// --- words ---
+function render(s) {
+  if (shown === s) return;
+  shown = s; spans = []; lastSpans = []; const box = $("words"); box.textContent = "";
+  let a = 0, div;
+  text[s].words.forEach((w, i) => {
+    if (w.a !== a) {
+      a = w.a; div = document.createElement("div"); div.className = "ayah"; div.dataset.a = a;
+      const n = document.createElement("span"); n.className = "num"; n.textContent = a; div.append(n); box.append(div);
+    }
+    const e = document.createElement("span"); e.className = "w"; e.textContent = w.show; e.dataset.i = i; div.append(e); spans.push(e);
+  });
+}
+function center(force) {
+  const e = spans[focusWord()]; if (!e || (!force && performance.now() < quietScroll)) return;
+  const b = $("words"), y = e.getBoundingClientRect(), v = b.getBoundingClientRect();
+  if (force || y.top < v.top + 30 || y.bottom > v.top + v.height * 0.65) b.scrollBy({ top: y.top - v.top - v.height * 0.3, behavior: force ? "auto" : "smooth" });
+}
+let openerShown = "", focusAt = -1, jump = false;
+const focusWord = () => focusAt;
+let press = null;
+for (const box of [$("words"), $("opener")]) {
+  box.addEventListener("pointerdown", e => { const w = e.target.closest(".w"); press = w && e.button === 0 ? { w, t: now(), x: e.clientX, y: e.clientY } : null; });
+  box.addEventListener("pointerup", e => {
+    const p = press; press = null;
+    if (!p || Math.hypot(e.clientX - p.x, e.clientY - p.y) >= 10) return;
+    const i = +p.w.dataset.i, cur = taps.next(p.t);
+    if (box.id === "words") record({ k: "w", s: shown, i }, p.t); else if (cur && cur.k !== "w") record({ ...cur, i }, p.t);
+  });
+  box.addEventListener("pointercancel", () => press = null);
+}
+for (const k of ["wheel", "touchmove"]) $("words").addEventListener(k, () => quietScroll = performance.now() + 2500, { passive: true });
+
+// --- each frame ---
+function frame() {
+  requestAnimationFrame(frame);
+  if (!media) return;
+  const t = now();
+  $("time").textContent = clock(t);
+  if (mode === "tap") {
+    const seg = due(t), nx = seg && taps.next(t), target = nx && (nx.k === "w" ? nx : nx.then);
+    if (target && target.s !== shown) { render(target.s); focusAt = -1; jump = true; }
+    for (const e of lastSpans) e.classList.remove("now", "seg");
+    lastSpans = [];
+    const kind = nx && nx.k !== "w" ? nx.k : "";
+    if (kind !== openerShown) {
+      openerShown = kind; $("opener").hidden = !kind; jump = true; dirty = true;
+      $("opener").replaceChildren(...(kind ? text[kind].words.map((w, i) => {
+        const e = document.createElement("span"); e.className = "w"; e.textContent = w.show; e.dataset.i = i; return e; }) : []));
+    }
+    if (seg) for (const it of itemsOf(seg)) { // the tap comes at the end of the green word
+      const tile = kind ? $("opener").children[it.i] : spans[it.i];
+      if (tile) { tile.classList.add(it.i === seg.item.i ? "now" : "seg"); lastSpans.push(tile); }
+    }
+    if (target && (jump || target.i !== focusAt)) { focusAt = target.i; center(jump); jump = false; }
+    const wait = video.paused && !video.ended, quiet = silent(), key = (wait ? "p" + taps.list.length : quiet ? "s" : "") + taps.size + JSON.stringify(nx);
+    if (key !== nextShown) {
+      nextShown = key;
+      const ar = document.createElement("span"); ar.className = "ar"; ar.dir = "rtl"; ar.textContent = seg ? (seg.n > 1 ? "… " : "") + showText(seg.item) : "";
+      $("next").innerHTML = wait ? PLAY : ARROW;
+      if (wait) $("next").append(taps.list.length ? "Continue" : "Start"); else if (quiet) $("next").append("Silence");
+      $("add").hidden = !wait && !video.ended || !taps.list.length;
+      $("prev").disabled = nx ? !before(nx) : !taps.list.length;
+      $("next").append(ar); $("next").disabled = !nx && !wait;
+      $("auz").classList.toggle("main", kind === "auz" && !quiet); $("bis").classList.toggle("main", kind === "bis" && !quiet); $("sil").classList.toggle("main", !!quiet);
+      if (target) $("where").textContent = `${text[target.s].name} ${text[target.s].words[target.i].a}`;
+    }
+    if (dirty) { const mark = (list, k) => { const done = new Set(taps.list.filter(x => book(x.item) === k).flatMap(itemsOf).map(x => x.i)); list.forEach((e, i) => e.classList.toggle("done", done.has(i))); };
+      mark(spans, shown); if (kind) mark([...$("opener").children], kind); }
+  } else {
+    const c = caps.findIndex(c => c.start <= t && t < c.end);
+    if (c !== focusAt) {
+      focusAt = c; [...$("list").children].forEach((e, i) => e.classList.toggle("on", i === c));
+      if (c >= 0 && !video.paused) $("list").children[c].scrollIntoView({ block: "nearest" });
+    }
+  }
+  drawCaption(t); drawStrip(t); dirty = false;
+}
+let capKey = "";
+// The segment being recited while tapping: it has no end yet.
+function liveWord(t) {
+  const seg = mode === "tap" && due(t), last = words[words.length - 1];
+  if (!seg || silent() || (last && t < last.end)) return null;
+  let start = Math.max(last ? last.end : 0, taps.from ?? 0);
+  for (const [g0, g1] of taps.gaps) { if (g0 > t) break; if (g1 > start && (seg.n === 1 || g0 <= start + 0.05)) start = Math.max(start, t < g1 ? t : g1); }
+  return start < t ? { ...seg, start, end: t } : null;
+}
+function drawCaption(t) {
+  let c = caps.find(c => c.start <= t && t < c.end);
+  const live = !c && liveWord(t); if (live) c = { start: live.start, words: itemsOf(live).map(item => ({ item })) };
+  const at = live ? (taps.size === 1 ? c.words[0] : null) : c?.solo ? c.words.filter(w => w.start <= t && t < w.end).pop() : null;   // a segment of several words has no real word times: no highlight
+  const key = c ? c.start + "|" + c.words.length + "|" + c.words.indexOf(at) + showText(c.words[0].item) : "";
+  if (key === capKey) return; capKey = key;
+  $("caption").replaceChildren(...(c ? c.words.flatMap(w => {
+    const e = document.createElement(w === at ? "b" : "span"); e.textContent = showText(w.item); return [e, " "]; }) : []));
+}
+const chosen = () => pick && (pick.k === "w" ? words[pick.i] : { start: taps.gaps[pick.i][0], end: taps.gaps[pick.i][1] });
+function drawStrip(t) {
+  const W = canvas.clientWidth, H = canvas.clientHeight, d = devicePixelRatio || 1;
+  if (canvas.width !== Math.round(W * d)) { canvas.width = Math.round(W * d); canvas.height = Math.round(H * d); }
+  ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, W, H);
+  const X = s => W / 2 + (s - t) * PPS, a = t - W / 2 / PPS, b = t + W / 2 / PPS;
+  ctx.fillStyle = "#4a4a53";
+  for (let k = Math.max(0, Math.floor(a * media.rate)); k < Math.min(media.peaks.length, b * media.rate); k++) {
+    const h = Math.max(1, Math.min(1, media.peaks[k] / media.top) * 40); ctx.fillRect(X(k / media.rate), 74 - h / 2, Math.max(0.7, PPS / media.rate - 0.2), h);
+  }
+  ctx.textBaseline = "middle"; ctx.direction = "rtl";
+  const live = liveWord(t), check = mode === "check";
+  const block = (s, e) => [X(s), Math.max(2, (e - s) * PPS - 2)];
+  const paint = (s, e, fill, ink, font, label) => {
+    if (e < a || s > b) return;
+    const [x, width] = block(s, e);
+    ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x, TOP, width, TALL, Math.min(6, width / 2)); ctx.fill();
+    ctx.save(); ctx.clip(); ctx.font = font; ctx.fillStyle = ink;
+    if (ctx.measureText(label).width > width - 8 && label.includes(" ")) { ctx.textAlign = "right"; ctx.fillText(label, x + width - 6, TOP + 19); }
+    else { ctx.textAlign = "center"; ctx.fillText(label, x + width / 2, TOP + 19); }
+    ctx.restore();
+  };
+  const isNow = w => w === live || (w.start <= t && t < w.end);
+  if (check) for (const c of caps) paint(c.start, c.end, c.id === cap ? "#689677" : "#34343b", "#f4f4f5", "18px Hafs", c.words.map(w => showText(w.item)).join(" "));
+  else {
+    for (const w of live ? [...words, live] : words) paint(w.start, w.end, isNow(w) ? "#689677" : "#34343b", w.shared ? "#a1a1aa" : "#f4f4f5", "18px Hafs", segText(w));
+    for (const [g0, g1] of taps.gaps) paint(g0, g1, "#0d0d0f", "#a1a1aa", "12px Inter", (g1 - g0) * PPS > 54 ? "Silence" : "");
+    if (quiet) { const a = quiet.t, b = now(); paint(a, b, "#0d0d0f", "#a1a1aa", "12px Inter", (b - a) * PPS > 54 ? "Silence" : ""); }
+  }
+  const sel = !check && chosen();
+  if (sel) {
+    const [x, width] = block(sel.start, sel.end);
+    for (const [gx, r] of [[x - GRIP, [6, 0, 0, 6]], [x + width, [0, 6, 6, 0]]]) {
+      ctx.fillStyle = "#f4f4f5"; ctx.beginPath(); ctx.roundRect(gx, TOP, GRIP, TALL, r); ctx.fill();
+      ctx.fillStyle = "#19191d"; ctx.fillRect(gx + GRIP / 2 - 1, TOP + 11, 2, TALL - 22);
+    }
+    ctx.fillStyle = "#f4f4f5"; ctx.fillRect(x, TOP, width, 2); ctx.fillRect(x, TOP + TALL - 2, width, 2);
+  }
+  ctx.fillStyle = "#8dbb9b"; ctx.fillRect(W / 2 - 1, 0, 2, H);
+}
+canvas.addEventListener("pointerdown", e => { if (!media) return; canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, t: now(), moved: false, ...grip(e) }; video.pause(); });
+// time and segment under the finger; a silence lies on top of the segment that holds it
+function under(e, t) {
+  const r = canvas.getBoundingClientRect(), y = e.clientY - r.top, at = t + (e.clientX - r.left - r.width / 2) / PPS;
+  if (y > TOP + TALL + 6) return { at, y, on: null };
+  const g = taps.gaps.findIndex(g => g[0] <= at && at < g[1]), w = words.findIndex(w => w.start <= at && at < w.end);
+  return { at, y, on: g >= 0 ? { k: "g", i: g } : w >= 0 ? { k: "w", i: w } : null };
+}
+function grip(e) {
+  const w = mode === "tap" && chosen(); if (!w) return {};
+  const { at, y } = under(e, now()), l = (w.start - at) * PPS, r = (at - w.end) * PPS;
+  if (y > TOP + TALL + 6 || l > REACH || r > REACH || (l < 0 && r < 0)) return {};
+  const edge = r >= 0 ? "end" : "start";
+  return { edge, pick, from: w[edge], list: taps.list, gaps: taps.gaps, words };
+}
+canvas.addEventListener("pointermove", e => {
+  if (!drag) return; const dx = e.clientX - drag.x;
+  if (!drag.moved && Math.abs(dx) < 4) return; 
+  if (drag.edge) {
+    if (!drag.moved) taps.remember();
+    Object.assign(taps, resize(drag.list, drag.gaps, drag.words, drag.pick, drag.edge, drag.from + dx / PPS, media.duration)); drag.moved = true; changed();
+  } else { drag.moved = true; seek(drag.t - dx / PPS); }
+});
+canvas.addEventListener("pointerup", e => {
+  if (!drag) return; const d = drag; drag = null;
+  if (d.moved) return;
+  const { at, on } = under(e, d.t);
+  if (mode === "check") { const c = caps.find(c => c.start <= at && at < c.end); if (c) { cap = c.id; seek(c.start); drawList(true); } else seek(at); return; }
+  // tap a segment = its grips, again = go to its start; a still tap on a grip = the segment under it
+  if (!on) { choose(null); seek(at); } else if (pick && on.k === pick.k && on.i === pick.i) seek(chosen().start); else choose(on);
+});
+canvas.addEventListener("pointercancel", () => { if (drag?.edge && drag.moved) { taps.undo(); taps.future.pop(); changed(); } drag = null; });
+
+// --- captions ---
+function setMode(m) {
+  mode = m; focusAt = -1; nextShown = ""; jump = true; cap = null; choose(null);
+  $("words").hidden = $("foot").hidden = $("head").hidden = m !== "tap"; $("check").hidden = m === "tap";
+  $("opener").hidden = true; openerShown = "";
+  if (m === "check") { $("groupRow").hidden = !taps.list.some(x => x.solo); changed(); }
+  dirty = true;
+}
+function resizeCaption(c, by) {
+  taps.remember(); taps.custom = { ...taps.custom, [c.id]: c.words.length + by }; changed();
+}
+const MINUS = '<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>', PLUS = '<svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>';
+function drawList(reveal) {
+  focusAt = -2; const top = $("list").scrollTop;
+  $("list").replaceChildren(...caps.map(c => {
+    const e = document.createElement("div"), t = document.createElement("time"), s = document.createElement("span");
+    e.className = "cap"; t.textContent = clock(c.start); s.textContent = c.words.map(w => showText(w.item)).join(" ");
+    e.append(t, s); e.onclick = () => { cap = c.id; seek(c.start); video.play(); drawList(); };
+    if (c.id === cap && c.solo) for (const [icon, label, by, off] of [[MINUS, "One word less", -1, c.words.length < 2], [PLUS, "One word more", 1, !c.more]]) {
+      const b = document.createElement("button"); b.className = "icon"; b.innerHTML = icon; b.ariaLabel = label; b.disabled = off;
+      b.onclick = ev => { ev.stopPropagation(); resizeCaption(c, by); }; e.append(b);
+    }
+    return e;
+  }));
+  $("list").scrollTop = top;
+  if (reveal === true) $("list").children[caps.findIndex(c => c.id === cap)]?.scrollIntoView({ block: "nearest" });
+}
+async function save() {
+  const out = x => x.k === "w" ? { surah: x.s, ayah: wordOf(text, x).a, word: wordOf(text, x).w } : { phrase: x.k, word: x.i };
+  try {
+    const r = await ask("/take?name=" + encodeURIComponent(name), { method: "POST", body: JSON.stringify({
+      tapMeans: "word end", media: name, duration: media.duration, reaction: reaction(taps.list, media.gaps), manualShift, wordsPerSegment: taps.size, gapsFound: media.gaps, silences: taps.gaps,
+      taps: taps.list.map(x => ({ t: x.t, rate: x.rate, shared: !!x.shared, resized: !!x.fix, from: out(firstOf(x)), to: out(x.item) })),
+      segments: words.map(w => ({ start: w.start, end: w.end, from: out(firstOf(w)), to: out(w.item) })),
+      captions: caps.map(c => ({ start: c.start, end: c.end, words: c.words.map(w => ({ start: w.start, end: w.end, ...out(w.item) })) })) }) });
+    note("Saved: " + r.file);
+  } catch (e) { note(e.message); }
+}
+
+// --- surah picker ---
+function openPicker() {
+  video.pause(); picked = shown || 1; const n = taps.next(now()); $("ayah").value = n && n.k === "w" ? text[n.s].words[n.i].a : 1;
+  $("search").value = ""; listSurahs(); $("picker").hidden = false;
+  $("surahs").querySelector(".on")?.scrollIntoView({ block: "center" });
+}
+function listSurahs() {
+  const plain = s => s.toLowerCase().replace(/[^a-z0-9ء-ي]/g, ""), q = plain($("search").value);
+  $("surahs").replaceChildren(...Object.values(text).filter(s => !q || String(s.n) === q || plain(s.name).includes(q) || plain(s.arabic).includes(q)).map(s => {
+    const b = document.createElement("button"), i = document.createElement("i"); b.append(`${s.n}  ${s.name}`, i); i.textContent = s.arabic;
+    b.classList.toggle("on", s.n === picked); b.onclick = () => { picked = s.n; $("ayah").value = 1; listSurahs(); }; return b;
+  }));
+}
+$("search").oninput = listSurahs;
+$("pickClose").onclick = () => $("picker").hidden = true;
+$("pickOk").onclick = () => {
+  const a = Math.min(text[picked].ayahs, Math.max(1, Math.round(+$("ayah").value) || 1));
+  taps.pick(findItem(text, picked, a)); $("picker").hidden = true; changed(); render(picked); focusAt = -1; jump = true;
+  if (!taps.list.length || !$("setup").hidden) openSetup();
+};
+
+// --- controls ---
+$("choose").onclick = $("other").onclick = () => $("file").click();
+$("file").onchange = e => { openFile(e.target.files[0]); e.target.value = ""; };
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => { e.preventDefault(); if (text) openFile(e.dataTransfer.files[0]); });
+$("play").onclick = toggle; $("back").onclick = () => media && seek(now() - 3);
+$("undo").onclick = undo; $("redo").onclick = () => { taps.redo(); changed(); };
+$("speed").onclick = e => e.target.dataset.v && setSpeed(+e.target.dataset.v);
+$("add").onclick = () => { endQuiet(); video.pause(); setMode("check"); }; $("edit").onclick = () => { video.pause(); setMode("tap"); };
+$("amount").onclick = () => media && openSetup(); $("passage").onclick = openPicker; $("delete").onclick = removePicked;
+$("begin").onclick = () => { $("setup").hidden = true; video.play().catch(e => note(e.message)); };
+const showPer = sizeBox("per", () => taps.size, n => { taps.size = n; nextShown = ""; sample(); }, () => { const nx = taps.next(now()), it = nx && (nx.k === "w" ? nx : nx.then); return it ? longest([it.s]) : 1; });
+const showGroup = sizeBox("group", () => taps.group, n => { taps.group = n; taps.custom = {}; changed(); },
+  () => longest(new Set(taps.list.map(x => x.item.k === "w" ? x.item.s : 1))), () => taps.remember());
+$("shift").oninput = e => { manualShift = e.target.value / 1000; changed(); };
+$("auto").onclick = () => { manualShift = null; changed(); };
+$("where").onclick = openPicker; $("save").onclick = save;
+// the moment the finger lands is the time, not the lift
+$("next").addEventListener("pointerdown", e => { if (e.button === 0) { $("next").setPointerCapture(e.pointerId); big(); } });
+$("next").addEventListener("pointerup", letGo);
+$("next").addEventListener("pointercancel", () => hold = null);
+addEventListener("blur", () => hold = null);
+$("prev").addEventListener("pointerdown", e => { if (e.button === 0) back(); });
+$("auz").addEventListener("pointerdown", e => { if (e.button === 0) opener("auz"); });
+$("bis").addEventListener("pointerdown", e => { if (e.button === 0) opener("bis"); });
+$("sil").addEventListener("pointerdown", e => { if (e.button === 0) silenceButton(); });
+addEventListener("keydown", e => {
+  if (!media || !$("picker").hidden || !$("open").hidden || !$("setup").hidden || e.target.matches("input[type=text],input[type=number]")) return;
+  const k = e.key, undo = (e.ctrlKey || e.metaKey) && k.toLowerCase() === "z";
+  if (undo) { if (e.shiftKey) { taps.redo(); changed(); } else undo(); }
+  else if (e.ctrlKey || e.metaKey || e.altKey) return;
+  else if (k === " ") { if (!e.repeat) toggle(); }
+  else if (mode === "tap" && (k === "ArrowLeft" || k === "Enter")) { if (!e.repeat) big(); }
+  else if (mode === "tap" && k === "ArrowRight") back();
+  else if (mode === "tap" && k.toLowerCase() === "s") { if (!e.repeat) silenceButton(); }
+  else if (k === "Delete" || k === "Backspace") removePicked();
+  else if (k === "ArrowDown") seek(now() - 3);
+  else return;
+  e.preventDefault();
+});
+addEventListener("keyup", e => { if (e.key === "ArrowLeft" || e.key === "Enter") letGo(); if (e.key === " " && e.target.matches("button")) e.preventDefault(); });
+for (const k of ["play", "pause"]) video.addEventListener(k, () => { $("play").innerHTML = video.paused ? PLAY : PAUSE; $("play").ariaLabel = video.paused ? "Play" : "Pause"; nextShown = ""; });
+video.addEventListener("ended", () => { endQuiet(); nextShown = ""; }); // the last word may end with the file: one more tap is allowed
+
+$("play").innerHTML = PLAY; $("choose").disabled = true;
+try { text = loadText(await (await fetch("/quran.json")).json()); await document.fonts.load("20px Hafs"); } catch { note("The Quran text could not be loaded."); throw 0; }
+taps = new Taps(text); changed(); $("choose").disabled = false; frame();
+window.tapPage = { taps, video, get words() { return words; }, get caps() { return caps; }, openFile };
+</script></body></html>

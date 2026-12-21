@@ -1,0 +1,17 @@
+{
+    "name": "AyahStudio.Editor",
+    "rootNamespace": "AyahStudio.Editor",
+    "references": [
+        "AyahStudio.Core",
+        "AyahStudio.Projects"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

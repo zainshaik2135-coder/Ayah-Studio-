@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Manifest packaged inside AyahDecoder.aar; AGP merges it into the app.
+     The package attribute is required: Unity consumes this AAR via flatDir, which
+     carries no namespace metadata, and the manifest merger fails without it.
+     No permissions and no activity: the decoder runs in the Unity process on
+     files already copied into app-private storage by the picker. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.ayahstudio.decoder">
+    <application />
+</manifest>

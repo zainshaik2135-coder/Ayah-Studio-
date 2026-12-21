@@ -1,0 +1,20 @@
+{
+    "name": "AyahStudio.UI",
+    "rootNamespace": "AyahStudio.UI",
+    "references": [
+        "AyahStudio.Core",
+        "AyahStudio.Projects",
+        "AyahStudio.Editor",
+        "AyahStudio.Media",
+        "AyahStudio.Quran"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,92 @@
+# Tajweed-v2 fine-tune: continue HisnLabs Tajweed-v2 (Apache-2.0) on the cases it never heard in training (stops,
+# going back, repeats, joined ayahs; hall reverb, PA echo, crowd, music), labels = the sounds of the words said.
+# Recordings, compositions and degradations are AYS-2.0's (ays2/config.yaml); paths relative to the run folder.
+
+paths:
+  init_onnx: tajweed-v2.fp32.onnx    # the start point (and the frozen reference on clean clips)
+  ref_bin: v3_ref.bin                 # sound units per Quran word (Tools/aligner/v3/build_wordmap.py)
+  tokens: tokens.txt                  # the 250 units; each splits into Tajweed-v2 symbols
+  data_dir: data
+  state_dir: state
+
+data:
+  base_url: https://everyayah.com/data
+  reciters:                           # same as ays2 / the fine-tuning line (never the aligner's test reciters)
+    - Alafasy_64kbps
+    - Husary_64kbps
+    - Husary_Mujawwad_64kbps
+    - Minshawy_Mujawwad_64kbps
+    - Abdul_Basit_Mujawwad_128kbps
+    - Abdurrahmaan_As-Sudais_64kbps
+    - Saood_ash-Shuraym_64kbps
+    - Maher_AlMuaiqly_64kbps
+    - Abu_Bakr_Ash-Shaatree_64kbps
+    - Muhammad_Ayyoub_64kbps
+    - Ghamadi_40kbps
+    - Yasser_Ad-Dussary_128kbps
+    - Nasser_Alqatami_128kbps
+    - Fares_Abbad_64kbps
+    - Muhammad_Jibreel_64kbps
+  hours_per_reciter: 14
+  surahs: all
+  max_seconds: 25                    # Whisper hears at most 30 s: 25 s / speed 0.9 + 0.8 s lead stays under
+  min_fit: 0.35
+  valid_fraction: 0.01
+  download_workers: 24
+
+compose:
+  weights: {plain: 0.35, multi: 0.15, back: 0.3, repeat: 0.1, restart: 0.1}
+  no_pause_prob: 0.3
+  max_back_words: 4
+  max_seconds: 26
+
+augment:
+  prob: 0.5
+  speeds: [0.9, 1.0, 1.1]
+  speed_prob: 0.3
+  gain_db: [-12, 6]
+  noise_prob: 0.5
+  noise_snr_db: [5, 35]
+  reverb_prob: 0.4
+  reverb_rt60: [0.15, 0.8]
+  lowpass_prob: 0.4
+  lowpass_hz: [3400, 7500]
+
+hard:
+  prob: 0.5
+  hall_prob: 0.6
+  hall_rt60: [0.8, 3.0]
+  hall_dry: [0.15, 0.7]
+  slap_prob: 0.35
+  pa_prob: 0.3
+  crowd_prob: 0.35
+  crowd_snr_db: [0, 15]
+  music_prob: 0.25
+  music_snr_db: [3, 18]
+
+spec_augment:
+  freq_masks: 2
+  freq_mask_max: 15
+  time_masks: 4
+  time_mask_max: 25
+
+loss:
+  ctc: 1.0                           # the sounds of the words actually said
+  keep: 0.3                          # KL(original Tajweed-v2 on the CLEAN clip || new model on the degraded clip):
+                                     # keeps what it already hears well (clean audio is at ASR-2.0's level)
+
+train:
+  lr_encoder: 3.0e-5                 # HisnLabs trained with 5e-5 encoder / 1e-3 heads
+  lr_head: 3.0e-4
+  warmup_steps: 300
+  min_lr_fraction: 0.1               # cosine over this run's time budget down to this share
+  weight_decay: 0.01
+  grad_clip: 1.0
+  max_batch_seconds: 200             # audio per GPU per step (T4 15 GB; the asr-tiny line OOMed at 9.9 h)
+  num_workers: 3
+  fp16: true
+  hours: 10.5                        # kaggle/run.py replaces this with the session time left
+  checkpoint_minutes: 20
+  log_every_steps: 50
+  eval_every_steps: 1000
+  seed: 23

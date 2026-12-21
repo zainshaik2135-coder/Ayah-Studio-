@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Own process: the speech model needs ~900 MB. If the phone kills it, only AI Captions fails, never the editor. -->
+    <application android:largeHeap="true">
+        <service android:name="com.ayahstudio.aligner.unity.AlignService" android:exported="false" android:process=":aligner" />
+    </application>
+</manifest>

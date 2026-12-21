@@ -1,0 +1,14 @@
+This app uses FFmpeg 7.1.1 (https://ffmpeg.org), licensed under the GNU Lesser General Public License
+version 2.1 or later (see FFmpeg-LGPL-2.1.txt). FFmpeg is not modified. It is built without any GPL or
+non-free components and is shipped as separate shared libraries (libavutil, libswresample, libswscale,
+libavcodec, libavformat), which may be replaced.
+
+Source: the unmodified release https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz, configured with:
+--target-os=android --arch=aarch64 --enable-cross-compile --disable-gpl --disable-nonfree
+--disable-version3 --enable-shared --disable-static --disable-programs --disable-doc --disable-network
+--disable-avdevice --disable-postproc --disable-avfilter --enable-jni --enable-mediacodec
+--disable-encoders --enable-encoder=aac,pcm_s16le,h264_mediacodec,hevc_mediacodec
+--disable-muxers --enable-muxer=mp4,mov,ipod,adts,wav,matroska
+--disable-protocols --enable-protocol=file,pipe,fd
+A copy of this source and the build script is available on request.
+FFmpeg is a trademark of Fabrice Bellard, originator of the FFmpeg project.

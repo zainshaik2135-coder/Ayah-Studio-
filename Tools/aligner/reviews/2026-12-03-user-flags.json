@@ -1,0 +1,27 @@
+{
+ "about": "User's first listening review (preview page v1). Recovered from browser storage, where a page bug had saved the same flags under two recordings; sorted here by the caption each flag names and by time. Times are in the recording. 'expect' = what the user heard.",
+ "recordings": [
+  {
+   "media": "WhatsApp Audio 2026-11-03 at 9.37.02 PM.aac",
+   "content": "As-Sajdah 32:21-22",
+   "flags": [
+    {"time": 25.52, "caption": "32:22", "note": "inna word coming late", "expect": "word 'إِنَّا' starts earlier than shown"}
+   ]
+  },
+  {
+   "media": "今夜、Vは「Vogue World- Hollywood」の会場に姿を現し、ライブパフォーマンスレを楽しみました。自身も際立ったファッションセンスで知られる彼は、ランウェイにふさわしい装いで、.mp4",
+   "content": "Luqman 31:33 with go-backs",
+   "flags": [
+    {"time": 8.17, "caption": "31:33 w0-24", "note": "wakhshaw yawma didnt appear on the screen which the qari read, but when he continued from wakhshaw yawma la yajzi walidun after stopping then that words came on screen", "expect": "a first reading of 'وَٱخۡشَوۡاْ يَوۡمٗا' (~6.3-8.6 s), then a go-back"},
+    {"time": 22.46, "caption": "31:33 w0-24", "note": "Inna when the qari started reading the word appeared on screen a bit late", "expect": "'إِنَّ' starts earlier"},
+    {"time": 35.04, "caption": "31:33 w18-24", "note": "again inna when qari read it came a bit late on screen", "expect": "'إِنَّ' starts earlier"},
+    {"time": 41.9, "caption": "", "note": "the ayah was supposed to end here; the last word was stretched till here in video but ended way before", "expect": "'ٱلۡحَيَوٰةُ' (run ending ~39.8 s) lasts until ~41.9 s"}
+   ]
+  },
+  {
+   "media": "的现场表演。以独特时尚造型而闻名的他,这次依旧保持一贯的高级感,以一身宛如T台造型般的时尚穿搭,展现出 effortless 的魅力。.mp4",
+   "content": "Al-Ahzab 33:64-68, live",
+   "flags": []
+  }
+ ]
+}

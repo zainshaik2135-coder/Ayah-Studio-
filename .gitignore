@@ -1,0 +1,52 @@
+# local Gradle settings: never commit
+local.properties
+*.local.properties
+
+
+# --- Unity ---
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+*.csproj
+*.sln
+*.user
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# --- OS / tooling ---
+.DS_Store
+Thumbs.db
+.vs/
+.idea/
+
+# --- Local only: caches, test output ---
+.utmp/
+.qoder/
+__pycache__/
+UiTestArtifacts/
+/*.log
+/*.xml
+/AssetSources/translations/raw/
+
+# --- Signing keys: never commit ---
+*.keystore
+*.jks
+
+# --- AI models: only the ones the apps use are backed up (Git LFS); the rest are downloads or our own exports ---
+/AssetSources/models/cohere-transcribe-2.0-nano/*
+!/AssetSources/models/cohere-transcribe-2.0-nano/phone/
+!/AssetSources/models/cohere-transcribe-2.0-nano/LICENSE*
+!/AssetSources/models/cohere-transcribe-2.0-nano/README*
+/AssetSources/models/cleanup/
+/AssetSources/models/mfa-quran-hafs/*
+!/AssetSources/models/mfa-quran-hafs/phone/
+/AssetSources/models/hisnlabs-tajweed-v2/onnx/model-fp32.onnx

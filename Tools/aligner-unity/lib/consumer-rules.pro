@@ -1,0 +1,2 @@
+-keep class com.ayahstudio.aligner.** { *; }
+-keep class ai.onnxruntime.** { *; }

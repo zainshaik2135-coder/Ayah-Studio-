@@ -1,0 +1,904 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+using AyahStudio.Core;
+using AyahStudio.Editor;
+using AyahStudio.Media;
+using AyahStudio.Projects;
+
+namespace AyahStudio.UI
+{
+    public sealed class EditorView : IDisposable
+    {
+        public VisualElement Root { get; }
+        private readonly AppRoot _app;
+        private ProjectDocument _document;
+        private readonly EditorState _state = new EditorState();
+        private readonly UndoRedoStack _history = new UndoRedoStack();
+        private readonly Dictionary<ToolType, Button> _tools = new Dictionary<ToolType, Button>();
+        private readonly VisualElement _workspace;
+        private readonly VisualElement _previewPane;
+        private readonly VisualElement _previewViewport;
+        private readonly VisualElement _previewCanvas;
+        private readonly VisualElement _divider;
+        private readonly VisualElement _sectionPane;
+        private readonly VisualElement _timeline;
+        private readonly VisualElement _laneScroll;
+        private readonly VisualElement _laneContent;
+        private readonly VisualElement _rulerTrack;
+        private readonly VisualElement _videoLane;
+        private readonly VisualElement _audioLane;
+        private readonly VisualElement _captionRow;
+        private readonly VisualElement _playhead;
+        private readonly Label _timeBadge;
+        private readonly Label _saveStatus;
+        private readonly Label _splitReadout;
+        private readonly Button _undo;
+        private readonly Button _redo;
+        private Button _playToggle;
+        private Button _addCaption;
+        private VisualElement _previewPlaceholder;
+        private Image _previewFrame;
+        private TimelinePlayer _player;
+        private IMediaFilePicker _picker;
+        private bool _importBusy;
+        private bool _importRunning;
+        private bool _playheadDragging;
+        private IVisualElementScheduledItem _repaint;
+        private IVisualElementScheduledItem _mediaWarning;
+        private int _pointerId = -1;
+        private int _scrubPointerId = -1;
+        private VisualElement _scrubTarget;
+        private float _startPointerY;
+        private float _startSectionHeight;
+        private float _dragHeight;
+        private float _laneViewportWidth;
+        private double _timelineDuration;
+        private bool _dirty;
+        private float _saveCooldown;
+        private const float DividerHeight = 44f;
+        private const float PixelsPerSecond = 16f;
+
+        public EditorView(AppRoot app, ProjectDocument document)
+        {
+            _app = app;
+            _document = document;
+            TimelineLayout.LayoutVideo(_document.videoClips);
+
+            var playerHost = new GameObject("AyahStudio TimelinePlayer");
+            playerHost.transform.SetParent(_app.transform, false);
+            _player = playerHost.AddComponent<TimelinePlayer>();
+            _player.SetProject(_document, _app.Repository);
+            _player.Blocked += OnPlaybackBlocked;
+            _player.Changed += OnTransportChanged;
+            _picker = MediaPickers.CreateForCurrentPlatform();
+
+            Root = UIKit.Element("EditorView", "screen editor");
+
+            var header = UIKit.Element("EditorHeader", "editor-header", Root);
+            header.Add(UIKit.IconButton("Back to projects", "back", _app.ShowHome));
+            var identity = UIKit.Element("ProjectIdentity", "project-identity", header);
+            UIKit.Text(_document.metadata.name, "editor-project-name", identity).tooltip = _document.metadata.name;
+            _saveStatus = UIKit.Text("Saved on this device", "save-status", identity);
+            // Export is a compact square icon pinned to the top-right corner so the preview
+            // can start immediately below it instead of losing a whole button row.
+            var export = UIKit.IconButton("Export video", "export", () => UIKit.Notice(Root,
+                "Export isn't ready yet",
+                "Local MP4 export arrives in Phase 6. No video has been exported."));
+            export.name = "Export";
+            export.AddToClassList("export-icon");
+            header.Add(export);
+
+            _workspace = UIKit.Element("EditorWorkspace", "editor-workspace", Root);
+            _previewPane = UIKit.Element("PreviewPane", "preview-pane", _workspace);
+            _previewViewport = UIKit.Element("PreviewViewport", "preview-viewport", _previewPane);
+            _previewCanvas = UIKit.Element("PreviewCanvas", "preview-canvas", _previewViewport);
+            _previewPlaceholder = UIKit.Element("PreviewEmpty", "preview-empty", _previewCanvas);
+            var previewIcon = UIKit.Element("PreviewIcon", "preview-empty-icon", _previewPlaceholder);
+            previewIcon.Add(UIKit.Icon("media"));
+            UIKit.Text("Your canvas awaits", "preview-empty-title", _previewPlaceholder);
+            UIKit.Text("Import a video or image to see it here", "preview-empty-description", _previewPlaceholder);
+            _previewFrame = new Image { name = "PreviewFrame" };
+            _previewFrame.AddToClassList("preview-frame");
+            _previewFrame.pickingMode = PickingMode.Ignore;
+            _previewCanvas.Add(_previewFrame);
+            _previewViewport.RegisterCallback<GeometryChangedEvent>(OnPreviewGeometryChanged);
+            _previewCanvas.RegisterCallback<PointerDownEvent>(OnPreviewTapped);
+
+            _divider = UIKit.Element("SectionDivider", "section-divider", _workspace);
+            _divider.focusable = true;
+            _divider.tabIndex = 0;
+            _divider.tooltip = "Drag up to enlarge the section, down to enlarge the preview. Arrow keys also resize.";
+            UIKit.Element("GrabHandle", "grab-handle", _divider).pickingMode = PickingMode.Ignore;
+            _splitReadout = UIKit.Text("50 / 50", "split-readout", _divider);
+            _divider.RegisterCallback<PointerDownEvent>(OnPointerDown);
+            _divider.RegisterCallback<PointerMoveEvent>(OnPointerMove);
+            _divider.RegisterCallback<PointerUpEvent>(OnPointerUp);
+            _divider.RegisterCallback<PointerCancelEvent>(OnPointerCancel);
+            _divider.RegisterCallback<PointerCaptureOutEvent>(OnPointerCaptureOut);
+            _divider.RegisterCallback<KeyDownEvent>(OnDividerKeyDown);
+            _divider.RegisterCallback<DetachFromPanelEvent>(OnDetach);
+            _sectionPane = UIKit.Element("SectionPane", "section-pane", _workspace);
+
+            // Timeline: one play toggle, an adaptive ruler, time-proportional lanes and a
+            // draggable playhead. Fixed heights keep it from spilling over the section bar.
+            _timeline = UIKit.Element("Timeline", "timeline", _workspace);
+            var rulerRow = UIKit.Element("TimelineRulerRow", "timeline-ruler-row", _timeline);
+            // Time indicator first (where the play button used to sit), play toggle to its right.
+            _timeBadge = UIKit.Text("0:00", "timeline-time", rulerRow);
+            _timeBadge.name = "TimelineTime";
+            _timeBadge.style.display = DisplayStyle.None;
+            _playToggle = UIKit.IconButton("Play", "play", OnPlayTogglePressed);
+            _playToggle.name = "Transport_Play";
+            _playToggle.AddToClassList("play-toggle");
+            rulerRow.Add(_playToggle);
+            // Undo/redo live on the timeline now (they act on timeline edits) and stay
+            // compact so more transport controls can join them later.
+            _undo = UIKit.IconButton("Undo", "undo", DoUndo);
+            _undo.name = "Undo";
+            _undo.AddToClassList("timeline-action");
+            rulerRow.Add(_undo);
+            _redo = UIKit.IconButton("Redo", "redo", DoRedo);
+            _redo.name = "Redo";
+            _redo.AddToClassList("timeline-action");
+            rulerRow.Add(_redo);
+
+            _laneScroll = UIKit.Scroll("LanesScroll", "lane-scroll", ScrollViewMode.Horizontal);
+            _timeline.Add(_laneScroll);
+            _laneContent = UIKit.Element("LaneContent", "lane-content", _laneScroll.contentContainer);
+            _rulerTrack = UIKit.Element("RulerTrack", "ruler-track", _laneContent);
+            _videoLane = UIKit.Element("VideoLane", "lane-track video-lane", _laneContent);
+            _audioLane = UIKit.Element("AudioLane", "lane-track audio-lane", _laneContent);
+            _captionRow = UIKit.Element("CaptionRow", "caption-row", _laneContent);
+            _playhead = UIKit.Element("Playhead", "playhead", _laneContent);
+            UIKit.Element("PlayheadLine", "playhead-line", _playhead);
+            UIKit.Element("PlayheadGrip", "playhead-grip", _playhead);
+
+            UIKit.Text("VIDEO", "lane-gutter video-gutter", _timeline);
+            UIKit.Text("AUDIO", "lane-gutter audio-gutter", _timeline);
+            var addVideo = UIKit.IconButton("Import a video or image onto the video lane", "plus",
+                () => BeginImport(ClipLane.Video));
+            addVideo.name = "Import_Video";
+            addVideo.AddToClassList("lane-add");
+            addVideo.AddToClassList("lane-add-video");
+            _timeline.Add(addVideo);
+            var addAudio = UIKit.IconButton("Import an audio file onto the audio lane", "plus",
+                () => BeginImport(ClipLane.Audio));
+            addAudio.name = "Import_Audio";
+            addAudio.AddToClassList("lane-add");
+            addAudio.AddToClassList("lane-add-audio");
+            _timeline.Add(addAudio);
+
+            _playhead.RegisterCallback<PointerDownEvent>(OnScrubDown);
+            _playhead.RegisterCallback<PointerMoveEvent>(OnScrubMove);
+            _playhead.RegisterCallback<PointerUpEvent>(OnScrubUp);
+            _playhead.RegisterCallback<PointerCancelEvent>(OnScrubCancel);
+            _playhead.RegisterCallback<PointerCaptureOutEvent>(OnScrubCaptureOut);
+            // Clicking or dragging the ruler seeks too (requirement 5).
+            _rulerTrack.RegisterCallback<PointerDownEvent>(OnScrubDown);
+            _rulerTrack.RegisterCallback<PointerMoveEvent>(OnScrubMove);
+            _rulerTrack.RegisterCallback<PointerUpEvent>(OnScrubUp);
+            _rulerTrack.RegisterCallback<PointerCancelEvent>(OnScrubCancel);
+            _rulerTrack.RegisterCallback<PointerCaptureOutEvent>(OnScrubCaptureOut);
+            _laneScroll.RegisterCallback<GeometryChangedEvent>(OnLaneGeometryChanged);
+
+            var toolbar = UIKit.Scroll("EditingTools", "editing-toolbar", ScrollViewMode.Horizontal);
+            Root.Add(toolbar);
+            foreach (var tool in SectionGate.All)
+            {
+                var selectedTool = tool;
+                var button = UIKit.Button(ToolPanelView.Title(tool), () => ToggleTool(selectedTool),
+                    "tool-button", ToolPanelView.IconName(tool));
+                button.name = "Tool_" + tool;
+                toolbar.Add(button);
+                _tools.Add(tool, button);
+            }
+            _workspace.RegisterCallback<GeometryChangedEvent>(OnWorkspaceGeometryChanged);
+            Root.RegisterCallback<DetachFromPanelEvent>(OnDetach);
+            UpdateReadouts();
+            UpdateUndoRedo();
+            RefreshTimeline();
+            RefreshToolbar();
+            RebuildSection();
+            _repaint = Root.schedule.Execute(() =>
+            {
+                if (_player != null) _previewFrame.image = _player.Output;
+                _previewCanvas.MarkDirtyRepaint();
+            }).Every(33);
+            _repaint.Pause();
+            _mediaWarning?.Pause();
+            _mediaWarning = Root.schedule.Execute(WarnMissingMedia).StartingIn(200);
+        }
+
+        private void ToggleTool(ToolType tool)
+        {
+            // Gating is enforced here as well as visually, so a disabled-but-somehow-clicked
+            // button still cannot open a locked section.
+            var block = SectionGate.BlockReason(tool, _state, _document);
+            if (block != SectionBlock.None)
+            {
+                UIKit.Notice(Root, ToolPanelView.Title(tool) + " is locked", SectionGate.Explain(block));
+                return;
+            }
+
+            CancelResize();
+            _state.TogglePanel(tool);
+            RebuildSection();
+        }
+
+        /// <summary>Refreshes locked/unlocked appearance from the current gate inputs.</summary>
+        private void RefreshToolbar()
+        {
+            bool hasCaptions = _document.captions != null && _document.captions.Count > 0;
+            foreach (var pair in _tools)
+            {
+                var block = SectionGate.BlockReason(pair.Key, _state.HasMediaSelected, hasCaptions);
+                bool locked = block != SectionBlock.None;
+                pair.Value.SetEnabled(!locked);
+                pair.Value.EnableInClassList("locked", locked);
+                pair.Value.tooltip = locked
+                    ? SectionGate.Explain(block)
+                    : "Open " + ToolPanelView.Title(pair.Key);
+            }
+
+            if (_addCaption != null)
+            {
+                _addCaption.SetEnabled(_state.HasMediaSelected);
+                _addCaption.tooltip = _state.HasMediaSelected
+                    ? "Adds one sample caption to test the editor sections."
+                    : "Select a clip on the timeline first.";
+            }
+        }
+
+        /// <summary>
+        /// Toggle selection for a clip. Selecting unlocks the Captions section; tapping the
+        /// same clip again clears the selection and closes any open section.
+        /// </summary>
+        private void SelectClip(string clipId, ClipLane lane)
+        {
+            if (_state.selectedClipId == clipId)
+                _state.ClearSelection();
+            else
+                _state.Select(clipId, lane);
+
+            // A section that is no longer permitted must close rather than linger.
+            if (_state.openPanel != ToolType.None &&
+                !SectionGate.CanOpen(_state.openPanel, _state, _document))
+            {
+                CancelResize();
+                _state.ClosePanel();
+                RebuildSection();
+            }
+
+            RefreshTimeline();
+            RefreshToolbar();
+        }
+
+        /// <summary>Rebuilds ruler, both lanes and the caption row from document data.</summary>
+        private void RefreshTimeline()
+        {
+            TimelineLayout.LayoutVideo(_document.videoClips);
+            _rulerTrack.Clear();
+            _videoLane.Clear();
+            _audioLane.Clear();
+            _captionRow.Clear();
+
+            _timelineDuration = Math.Max(0, TimelineLayout.ProjectDuration(_document));
+            ApplyLaneContentWidth();
+
+            foreach (double tick in TimelineRuler.Ticks(_timelineDuration, PixelsPerSecond))
+                UIKit.Text(TimeFormat.Clock(tick), "ruler-tick", _rulerTrack)
+                    .style.left = (float)(tick * PixelsPerSecond);
+
+            foreach (var clip in _document.videoClips)
+                if (clip != null) _videoLane.Add(TimedClipBlock(clip, ClipLane.Video));
+            foreach (var clip in _document.audioClips)
+                if (clip != null) _audioLane.Add(TimedClipBlock(clip, ClipLane.Audio));
+
+            if (_document.videoClips.Count == 0 && _document.audioClips.Count == 0)
+            {
+                var empty = UIKit.Element("EmptyTrack", "empty-track", _videoLane);
+                UIKit.Text("Tap + on a lane to import video, images or audio.", "small muted", empty);
+            }
+
+            foreach (var caption in _document.captions)
+            {
+                if (caption == null) continue;
+                var chip = UIKit.Element("CaptionChip", "caption-chip caption-timed", _captionRow);
+                chip.style.left = (float)(caption.timelineStart * PixelsPerSecond);
+                chip.style.width = Math.Max(40f, (float)((caption.timelineEnd - caption.timelineStart) * PixelsPerSecond));
+                UIKit.Text($"Surah {caption.surah}, {caption.startAyah}-{caption.endAyah}",
+                    "small", chip);
+            }
+            _captionRow.style.display = _document.captions.Count > 0
+                ? DisplayStyle.Flex : DisplayStyle.None;
+
+            UpdatePlayhead();
+            RefreshPreviewPlaceholder();
+        }
+
+        private void ApplyLaneContentWidth()
+        {
+            float viewport = _laneViewportWidth;
+            if (viewport <= 0 || float.IsNaN(viewport)) viewport = 320f;
+            _laneContent.style.width = Mathf.Max(viewport,
+                (float)(_timelineDuration * PixelsPerSecond) + 24f);
+        }
+
+        private void OnLaneGeometryChanged(GeometryChangedEvent evt)
+        {
+            if (evt.newRect.width == evt.oldRect.width) return;
+            _laneViewportWidth = evt.newRect.width;
+            ApplyLaneContentWidth();
+        }
+
+        private VisualElement TimedClipBlock(TimelineClip clip, ClipLane lane)
+        {
+            float width = (float)(clip.Duration * PixelsPerSecond);
+            var block = UIKit.Button(width >= 64f ? ClipLabel(clip) : string.Empty, null,
+                "clip-timed", lane == ClipLane.Video ? "media" : null);
+            block.name = "Clip_" + clip.id;
+            block.style.left = (float)(clip.timelineStart * PixelsPerSecond);
+            block.style.width = Math.Max(28f, width);
+            block.EnableInClassList("selected", clip.id == _state.selectedClipId);
+            var id = clip.id;
+            block.clicked += () => SelectClip(id, lane);
+            return block;
+        }
+
+        private void RefreshPreviewPlaceholder()
+        {
+            bool hasVisual = _document.videoClips.Count > 0;
+            _previewPlaceholder.style.display = hasVisual ? DisplayStyle.None : DisplayStyle.Flex;
+            _previewFrame.image = _player?.Output;
+            _previewFrame.style.display = hasVisual && _player?.Output != null
+                ? DisplayStyle.Flex : DisplayStyle.None;
+            _previewCanvas.MarkDirtyRepaint();
+        }
+
+        private static string ClipLabel(TimelineClip clip) =>
+            $"{clip.Duration:0.0}s";
+
+        private void OnPlayTogglePressed()
+        {
+            if (_player == null) return;
+            if (_player.IsPlaying)
+            {
+                _player.Pause();
+                return;
+            }
+            if (_player.State == TransportState.Paused) _player.Play(_player.CurrentTime);
+            else _player.Play(_state.playheadSeconds);
+        }
+
+        private void OnTransportChanged()
+        {
+            if (_player == null || _playToggle == null) return;
+            _state.isPlaying = _player.IsPlaying;
+            bool playing = _player.State == TransportState.Playing;
+            _playToggle.Clear();
+            _playToggle.Add(UIKit.Icon(playing ? "pause" : "play"));
+            _playToggle.tooltip = playing ? "Pause" : "Play";
+            if (playing) _repaint?.Resume();
+            else
+            {
+                _repaint?.Pause();
+                if (_player.State == TransportState.Stopped) _state.playheadSeconds = 0;
+                UpdatePlayhead();
+            }
+            _timeBadge.style.display = _player.State == TransportState.Stopped
+                ? DisplayStyle.None : DisplayStyle.Flex;
+            UpdateTimeBadge();
+            _previewCanvas.MarkDirtyRepaint();
+        }
+
+        private void UpdatePlayhead()
+        {
+            if (_playhead != null)
+                _playhead.style.left = (float)(_state.playheadSeconds * PixelsPerSecond);
+        }
+
+        private void UpdateTimeBadge()
+        {
+            if (_timeBadge != null) _timeBadge.text = TimeFormat.Clock(_state.playheadSeconds);
+        }
+
+        // Shared scrubbing for the playhead and the time ruler: pointer down anywhere on
+        // either jumps to that time immediately and captures, so a light drag - not a
+        // hard press - is all it takes.
+        private void OnScrubDown(PointerDownEvent evt)
+        {
+            if (_scrubPointerId != -1 || evt.button != 0) return;
+            _scrubPointerId = evt.pointerId;
+            _scrubTarget = evt.currentTarget as VisualElement ?? _playhead;
+            _playheadDragging = true;
+            _scrubTarget.CapturePointer(_scrubPointerId);
+            _playhead.AddToClassList("dragging");
+            SeekFromPointer(evt.position);
+            evt.StopPropagation();
+        }
+
+        private void OnScrubMove(PointerMoveEvent evt)
+        {
+            if (evt.pointerId != _scrubPointerId) return;
+            SeekFromPointer(evt.position);
+            evt.StopPropagation();
+        }
+
+        private void OnScrubUp(PointerUpEvent evt)
+        {
+            if (evt.pointerId != _scrubPointerId) return;
+            evt.StopPropagation();
+            EndScrub();
+        }
+
+        private void OnScrubCancel(PointerCancelEvent evt)
+        {
+            if (evt.pointerId == _scrubPointerId) EndScrub();
+        }
+
+        private void OnScrubCaptureOut(PointerCaptureOutEvent evt)
+        {
+            if (evt.pointerId == _scrubPointerId) EndScrub();
+        }
+
+        private void EndScrub()
+        {
+            int pointer = _scrubPointerId;
+            _scrubPointerId = -1;
+            _playheadDragging = false;
+            _playhead.RemoveFromClassList("dragging");
+            if (pointer >= 0 && _scrubTarget != null && _scrubTarget.HasPointerCapture(pointer))
+                _scrubTarget.ReleasePointer(pointer);
+            _scrubTarget = null;
+        }
+
+        private void SeekFromPointer(Vector2 worldPosition)
+        {
+            if (_player == null || _timelineDuration <= 0) return;
+            double seconds = Math.Clamp(
+                _laneContent.WorldToLocal(worldPosition).x / PixelsPerSecond, 0, _timelineDuration);
+            _player.Seek(seconds);
+            _state.playheadSeconds = seconds;
+            UpdatePlayhead();
+            UpdateTimeBadge();
+        }
+
+        private void OnPlaybackBlocked(string reason) =>
+            UIKit.Notice(Root, "Playback stopped", reason);
+
+        private void OnPreviewTapped(PointerDownEvent evt)
+        {
+            if (_player == null) return;
+            if (_player.IsPlaying) _player.Pause();
+            else if (_player.State == TransportState.Paused) _player.Play(_player.CurrentTime);
+            else _player.Play(_state.playheadSeconds);
+        }
+
+        private void BeginImport(ClipLane lane)
+        {
+            if (_importBusy) return;
+            if (_picker == null || !_picker.IsSupported)
+            {
+                UIKit.Notice(Root, "Import unavailable",
+                    "Choosing files isn't available on this platform yet. Windows import is live; the Android picker lands with the next media step.");
+                return;
+            }
+
+            // Android devices expose very few hardware decoders; running the import
+            // prober's second VideoPlayer while playback decodes starves the preview.
+            _player?.Stop();
+
+            _importBusy = true;
+            _saveStatus.text = "Importing…";
+            var filter = new PickFilter
+            {
+                AllowVideo = lane == ClipLane.Video,
+                AllowImage = lane == ClipLane.Video,
+                AllowAudio = lane == ClipLane.Audio
+            };
+            _picker.Pick(filter,
+                picked =>
+                {
+                    _importBusy = false; // the picker answered; cancel arrives as null
+                    if (picked == null)
+                    {
+                        UpdateSaveStatus();
+                        return;
+                    }
+                    if (_importRunning) return;
+                    _importRunning = true;
+                    _player.StartCoroutine(MediaImportService.Import(
+                        _player, _document, _app.Repository, picked, lane,
+                        result => FinishImport(result, lane)));
+                },
+                error =>
+                {
+                    _importBusy = false;
+                    UpdateSaveStatus();
+                    UIKit.Notice(Root, "Import unavailable", error);
+                });
+        }
+
+        private void FinishImport(ImportResult result, ClipLane lane)
+        {
+            _importBusy = false;
+            _importRunning = false;
+            if (result == null)
+            {
+                UpdateSaveStatus();
+                return;
+            }
+            if (!result.Success)
+            {
+                UpdateSaveStatus();
+                UIKit.Notice(Root, result.ErrorTitle, result.ErrorMessage);
+                return;
+            }
+
+            RecordUndo();
+            TimelineClip clip;
+            try
+            {
+                clip = MediaImportPlanner.AppendClip(_document, result.Asset, lane);
+            }
+            catch (ArgumentException error)
+            {
+                UIKit.Notice(Root, "Import failed", error.Message);
+                return;
+            }
+
+            ApplyAutoCanvas(result.Asset, lane);
+
+            _state.Select(clip.id, lane);
+            RefreshAfterEdit();
+        }
+
+        /// <summary>
+        /// The canvas follows the user's media instead of a choice made at creation time:
+        /// the FIRST video clip imported sets the project ratio from its real pixel size.
+        /// A later clip of a different shape keeps the canvas and is letterboxed, and the
+        /// user is told so - it is never silently cropped or stretched.
+        /// </summary>
+        private void ApplyAutoCanvas(MediaAsset asset, ClipLane lane)
+        {
+            if (asset == null || lane != ClipLane.Video || !asset.HasPixelSize) return;
+
+            AspectRatio? detected = AspectRatioExtensions.Detect(asset.pixelWidth, asset.pixelHeight);
+            if (detected == null) return;
+
+            bool isFirstVideo = true;
+            foreach (var other in _document.videoClips)
+            {
+                if (other == null || other.mediaAssetId == asset.id) continue;
+                isFirstVideo = false;
+                break;
+            }
+
+            if (isFirstVideo)
+            {
+                if (_document.metadata.aspectRatio != detected.Value)
+                {
+                    _document.metadata.aspectRatio = detected.Value;
+                    _player?.ApplyDocumentCanvas();
+                    MarkDirty();
+                }
+                return;
+            }
+
+            // Not the first clip: keep the established canvas, but say so plainly when this
+            // clip's shape does not match it.
+            AspectRatio canvas = _document.metadata.aspectRatio;
+            if (canvas.Mismatches(asset.pixelWidth, asset.pixelHeight))
+            {
+                UIKit.Notice(Root, "Different shape",
+                    $"This clip is {asset.pixelWidth}×{asset.pixelHeight}, but the project canvas is " +
+                    $"{canvas.DisplayName()} from your first video. It will show with bars so the whole " +
+                    "picture stays visible.");
+            }
+        }
+
+        private void UpdateSaveStatus()
+        {
+            _saveStatus.text = _dirty ? "Unsaved changes" : "Saved on this device";
+        }
+
+        private void WarnMissingMedia()
+        {
+            int missing = 0;
+            foreach (var asset in _document.media)
+                if (asset != null && !_app.Repository.MediaExists(_document.metadata.id, asset)) missing++;
+            if (missing == 0) return;
+            UIKit.Notice(Root, "Missing media",
+                $"{missing} media file{(missing == 1 ? "" : "s")} this project references " +
+                "aren't in its storage folder. Affected clips won't play until the files are restored.");
+        }
+
+        /// <summary>
+        /// Temporary Phase 1 test action. Creates one caption referencing Al-Fatihah 1:1 so the
+        /// gate can be verified. Timing is manual until Phase 4/7 - nothing is inferred.
+        /// </summary>
+        private void AddTestCaption()
+        {
+            if (!_state.HasMediaSelected)
+            {
+                UIKit.Notice(Root, "Select a clip first",
+                    "Captions attach to a clip. Select one on the timeline, then add a caption.");
+                return;
+            }
+
+            RecordUndo();
+
+            var previousEnd = 0.0;
+            foreach (var existing in _document.captions)
+                if (existing != null && existing.timelineEnd > previousEnd) previousEnd = existing.timelineEnd;
+
+            _document.captions.Add(new CaptionSegment
+            {
+                id = Guid.NewGuid().ToString("N"),
+                surah = 1,
+                startAyah = 1,
+                endAyah = 1,
+                timelineStart = previousEnd,
+                timelineEnd = previousEnd + 2.0
+            });
+
+            RefreshAfterEdit();
+        }
+
+        private void CloseSection()
+        {
+            CancelResize();
+            var previous = _state.openPanel;
+            _state.ClosePanel();
+            RebuildSection();
+            if (_tools.TryGetValue(previous, out var button)) button.Focus();
+        }
+
+        private void RebuildSection()
+        {
+            bool opened = _state.openPanel != ToolType.None;
+            _addCaption = null;
+            _sectionPane.Clear();
+            _sectionPane.style.display = opened ? DisplayStyle.Flex : DisplayStyle.None;
+            _divider.style.display = opened ? DisplayStyle.Flex : DisplayStyle.None;
+            _timeline.style.display = opened ? DisplayStyle.None : DisplayStyle.Flex;
+            foreach (var tool in _tools)
+                tool.Value.EnableInClassList("selected", tool.Key == _state.openPanel);
+            if (opened)
+            {
+                var body = _state.openPanel == ToolType.Captions
+                    ? (Func<VisualElement>)BuildCaptionsBody : null;
+                _sectionPane.Add(new ToolPanelView(_state.openPanel, CloseSection, body).Root);
+                RefreshToolbar();
+            }
+            ApplySplit();
+        }
+
+        /// <summary>
+        /// Temporary test affordance inside the Captions section: places one caption so the
+        /// Text and Templates sections can be exercised end to end before Phase 4 lands.
+        /// </summary>
+        private VisualElement BuildCaptionsBody()
+        {
+            var card = UIKit.Element("CaptionTestCard", "feature-status");
+            var icon = UIKit.Element("FeatureIcon", "feature-icon", card);
+            icon.Add(UIKit.Icon("captions"));
+            UIKit.Text("Sample caption", "feature-title", card);
+            UIKit.Text("Adds one test caption so Text and Templates unlock. " +
+                       "Real Quran caption tools arrive in Phase 4.", "body muted centered", card);
+            _addCaption = UIKit.Button("Add caption", AddTestCaption, "primary", "captions");
+            _addCaption.name = "AddCaption";
+            _addCaption.tooltip = "Adds one sample caption to test the editor sections.";
+            card.Add(_addCaption);
+            return card;
+        }
+
+        private float AvailablePaneHeight => Mathf.Max(0, _workspace.contentRect.height - DividerHeight);
+
+        private void ApplySplit()
+        {
+            if (_state.openPanel == ToolType.None)
+            {
+                _previewPane.style.height = StyleKeyword.Auto;
+                _previewPane.style.flexGrow = 1;
+                _previewPane.style.flexBasis = 0;
+                return;
+            }
+            float height = AvailablePaneHeight;
+            if (height <= 0 || float.IsNaN(height)) return;
+            _state.sectionFraction = EditorSplitLayout.ClampFraction(_state.sectionFraction, height);
+            _previewPane.style.flexGrow = 0;
+            _previewPane.style.flexBasis = StyleKeyword.Auto;
+            _previewPane.style.height = height * (1f - _state.sectionFraction);
+            _sectionPane.style.height = height * _state.sectionFraction;
+            _splitReadout.text = $"{Mathf.RoundToInt((1f - _state.sectionFraction) * 100)} / {Mathf.RoundToInt(_state.sectionFraction * 100)}";
+        }
+
+        private void OnWorkspaceGeometryChanged(GeometryChangedEvent evt)
+        {
+            if (evt.newRect.size == evt.oldRect.size) return;
+            CancelResize();
+            ApplySplit();
+        }
+
+        private void OnPreviewGeometryChanged(GeometryChangedEvent evt)
+        {
+            Vector2 size = EditorSplitLayout.FitPreview(_previewViewport.contentRect.width,
+                _previewViewport.contentRect.height, _document.metadata.aspectRatio.WidthOverHeight());
+            _previewCanvas.style.width = size.x;
+            _previewCanvas.style.height = size.y;
+            _previewCanvas.EnableInClassList("preview-small", size.x < 250 || size.y < 180);
+            _previewCanvas.EnableInClassList("preview-tiny", size.x < 130 || size.y < 90);
+        }
+
+        private void OnPointerDown(PointerDownEvent evt)
+        {
+            if (_pointerId != -1 || evt.button != 0 || _state.openPanel == ToolType.None) return;
+            float height = AvailablePaneHeight;
+            if (height <= 0) return;
+            _pointerId = evt.pointerId;
+            _dragHeight = height;
+            _startPointerY = _workspace.WorldToLocal(new Vector2(evt.position.x, evt.position.y)).y;
+            _startSectionHeight = height * _state.sectionFraction;
+            _divider.CapturePointer(_pointerId);
+            _divider.Focus();
+            _divider.AddToClassList("dragging");
+            evt.StopPropagation();
+        }
+
+        private void OnPointerMove(PointerMoveEvent evt)
+        {
+            if (_pointerId != evt.pointerId) return;
+            float y = _workspace.WorldToLocal(new Vector2(evt.position.x, evt.position.y)).y;
+            _state.sectionFraction = EditorSplitLayout.DragFraction(_startSectionHeight, y - _startPointerY, _dragHeight);
+            ApplySplit();
+            evt.StopPropagation();
+        }
+
+        private void OnPointerUp(PointerUpEvent evt)
+        {
+            if (evt.pointerId != _pointerId) return;
+            CancelResize();
+            evt.StopPropagation();
+        }
+
+        private void OnPointerCancel(PointerCancelEvent evt)
+        {
+            if (evt.pointerId == _pointerId) CancelResize();
+        }
+
+        private void OnPointerCaptureOut(PointerCaptureOutEvent evt)
+        {
+            if (evt.pointerId == _pointerId) CancelResize();
+        }
+
+        private void OnDetach(DetachFromPanelEvent evt) => CancelResize();
+
+        private void OnDividerKeyDown(KeyDownEvent evt)
+        {
+            if (evt.keyCode != KeyCode.UpArrow && evt.keyCode != KeyCode.DownArrow) return;
+            float height = AvailablePaneHeight;
+            float delta = evt.keyCode == KeyCode.UpArrow ? -16f : 16f;
+            _state.sectionFraction = EditorSplitLayout.DragFraction(height * _state.sectionFraction, delta, height);
+            ApplySplit();
+            evt.StopPropagation();
+        }
+
+        public void CancelResize()
+        {
+            int pointer = _pointerId;
+            _pointerId = -1;
+            _divider.RemoveFromClassList("dragging");
+            if (pointer >= 0 && _divider.HasPointerCapture(pointer)) _divider.ReleasePointer(pointer);
+        }
+
+        private void UpdateReadouts()
+        {
+            UpdateTimeBadge();
+        }
+
+        private void UpdateUndoRedo()
+        {
+            _undo.SetEnabled(_history.CanUndo);
+            _redo.SetEnabled(_history.CanRedo);
+        }
+
+        private void DoUndo()
+        {
+            var previous = _history.Undo(_document);
+            if (previous == null) return;
+            _document = previous;
+            RefreshAfterEdit();
+        }
+
+        private void DoRedo()
+        {
+            var next = _history.Redo(_document);
+            if (next == null) return;
+            _document = next;
+            RefreshAfterEdit();
+        }
+
+        private void RefreshAfterEdit()
+        {
+            TimelineLayout.LayoutVideo(_document.videoClips);
+            _player?.RefreshDocument(_document);
+            UpdateReadouts();
+            UpdateUndoRedo();
+            RefreshTimeline();
+            RefreshToolbar();
+            MarkDirty();
+        }
+
+        public void RecordUndo()
+        {
+            _history.PushSnapshot(_document);
+            UpdateUndoRedo();
+        }
+
+        public void MarkDirty()
+        {
+            _dirty = true;
+            _saveCooldown = 1f;
+            _saveStatus.text = "Unsaved changes";
+        }
+
+        public void Tick(float deltaTime)
+        {
+            if (_player != null && _player.IsPlaying)
+            {
+                _state.playheadSeconds = _player.CurrentTime;
+                if (!_playheadDragging) UpdatePlayhead();
+                UpdateTimeBadge();
+            }
+
+            if (!_dirty || _saveCooldown < 0) return;
+            _saveCooldown -= deltaTime;
+            if (_saveCooldown > 0) return;
+            try { FlushSave(); }
+            catch (Exception error)
+            {
+                _saveCooldown = -1f;
+                _saveStatus.text = "Save failed — changes remain open";
+                Debug.LogError($"[App] Save failed: {error.Message}");
+            }
+        }
+
+        public void FlushSave()
+        {
+            if (!_dirty) return;
+            _app.SaveProject(_document);
+            _dirty = false;
+            _saveStatus.text = "Saved on this device";
+        }
+
+        public void Dispose()
+        {
+            CancelResize();
+            EndScrub();
+            _repaint?.Pause();
+            _mediaWarning?.Pause();
+            if (_player != null)
+            {
+                _player.Blocked -= OnPlaybackBlocked;
+                _player.Changed -= OnTransportChanged;
+                UnityEngine.Object.Destroy(_player.gameObject);
+                _player = null;
+            }
+            _workspace.UnregisterCallback<GeometryChangedEvent>(OnWorkspaceGeometryChanged);
+            _previewViewport.UnregisterCallback<GeometryChangedEvent>(OnPreviewGeometryChanged);
+            _previewCanvas.UnregisterCallback<PointerDownEvent>(OnPreviewTapped);
+            _divider.UnregisterCallback<PointerDownEvent>(OnPointerDown);
+            _divider.UnregisterCallback<PointerMoveEvent>(OnPointerMove);
+            _divider.UnregisterCallback<PointerUpEvent>(OnPointerUp);
+            _divider.UnregisterCallback<PointerCancelEvent>(OnPointerCancel);
+            _divider.UnregisterCallback<PointerCaptureOutEvent>(OnPointerCaptureOut);
+            _divider.UnregisterCallback<KeyDownEvent>(OnDividerKeyDown);
+            _divider.UnregisterCallback<DetachFromPanelEvent>(OnDetach);
+            Root.UnregisterCallback<DetachFromPanelEvent>(OnDetach);
+            Root.RemoveFromHierarchy();
+        }
+    }
+}

@@ -1,0 +1,16 @@
+Download these ayah-level resources manually from QUL as JSON and place them in this directory:
+
+1. text_qpc_hafs.raw.json
+2. code_v1.raw.json
+3. code_v2.raw.json
+
+Resource directory:
+https://qul.tarteel.ai/resources/quran-script
+
+Expected for each export:
+- 6,236 unique ayahs
+- 114 surahs
+- Keys in surah:ayah format
+- code_v1 and code_v2 records include page_number
+
+Do not place login cookies, access tokens, or credentials in this directory.

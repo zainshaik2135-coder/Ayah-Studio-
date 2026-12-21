@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aligner preview</title>
+<style>
+@font-face { font-family: "Hafs"; src: url(data:font/ttf;base64,__FONT_B64__) format("truetype"); }
+:root {
+  --bg: #0D0D0F; --surface: #19191D; --elevated: #222228; --line: #2E2E36;
+  --text: #F4F4F5; --muted: #A1A1AA; --accent: #477D66; --accent-hi: #65A887;
+  --warn: #D9A441; --bad: #D9534F;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+button, select, input, textarea { font: inherit; color: inherit; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 420px; grid-template-rows: auto minmax(0, 1fr);
+  height: 100%; }
+header { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; padding: 10px 14px;
+  border-bottom: 1px solid var(--line); background: var(--surface); flex-wrap: wrap; }
+header h1 { font-size: 15px; margin: 0 8px 0 0; font-weight: 600; }
+#item { max-width: 380px; }
+.btn { background: var(--elevated); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px;
+  cursor: pointer; white-space: nowrap; }
+.btn:hover { border-color: var(--accent); }
+.btn.on { background: var(--accent); border-color: var(--accent-hi); }
+label.pick { position: relative; overflow: hidden; }
+label.pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.spacer { flex: 1; }
+main { display: flex; flex-direction: column; min-height: 0; padding: 14px; gap: 10px; }
+.stage { position: relative; flex: 1; min-height: 0; background: #000; border-radius: 10px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; }
+video { max-width: 100%; max-height: 100%; display: block; }
+.stage.audio video { width: 100%; height: 60px; position: absolute; bottom: 0; opacity: 0; }
+.overlay { position: absolute; left: 4%; right: 4%; bottom: 8%; text-align: center; pointer-events: none; }
+.overlay .box { display: inline-block; background: rgba(13, 13, 15, .72); border-radius: 12px;
+  padding: 10px 18px 12px; max-width: 100%; }
+.overlay .ar { font-family: "Hafs", "Traditional Arabic", serif; direction: rtl; font-size: 34px;
+  line-height: 1.9; word-spacing: .08em; }
+.overlay .ar span { color: var(--text); }
+.overlay .meta { margin-top: 2px; font-size: 13px; color: var(--muted); direction: ltr; }
+.badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; margin-left: 6px;
+  vertical-align: 1px; }
+.badge.low { background: rgba(217, 164, 65, .18); color: var(--warn); }
+.badge.amb { background: rgba(101, 168, 135, .18); color: var(--accent-hi); }
+.badge.rep { background: var(--elevated); color: var(--muted); }
+.empty-stage { color: var(--muted); text-align: center; padding: 40px; }
+.transport { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.time { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 120px; }
+.lane { position: relative; height: 54px; background: var(--surface); border-radius: 8px; cursor: pointer;
+  overflow: hidden; border: 1px solid var(--line); }
+.lane .seg { position: absolute; top: 6px; height: 26px; background: rgba(71, 125, 102, .55);
+  border: 1px solid var(--accent); border-radius: 4px; font-size: 10px; color: var(--text); overflow: hidden;
+  white-space: nowrap; padding: 0 3px; line-height: 24px; }
+.lane .seg.low { background: rgba(217, 164, 65, .35); border-color: var(--warn); }
+.lane .seg.cur { outline: 2px solid var(--text); }
+.lane .seg.v-bad { background: rgba(217, 83, 79, .45); border-color: var(--bad); }
+.lane .unrec { position: absolute; top: 36px; height: 10px; background: var(--bad); border-radius: 2px; min-width: 3px; }
+.lane .flag { position: absolute; top: 34px; width: 2px; height: 18px; background: var(--warn); }
+.lane .head { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent-hi); pointer-events: none; }
+.legend { color: var(--muted); font-size: 12px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 10px; vertical-align: -1px; }
+aside { border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--surface); }
+.tabs { display: flex; border-bottom: 1px solid var(--line); }
+.tabs button { flex: 1; background: none; border: 0; padding: 10px; cursor: pointer; color: var(--muted);
+  border-bottom: 2px solid transparent; }
+.tabs button.on { color: var(--text); border-bottom-color: var(--accent-hi); }
+.list { flex: 1; overflow: auto; padding: 6px; }
+.row { padding: 8px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: 4px; }
+.row:hover { background: var(--elevated); }
+.row.cur { border-color: var(--accent); background: var(--elevated); }
+.row .top { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 12px; }
+.row .top b { color: var(--text); font-weight: 600; }
+.row .ar { font-family: "Hafs", serif; direction: rtl; font-size: 20px; line-height: 1.8; margin-top: 2px; }
+.row .verdict { margin-left: auto; display: flex; gap: 4px; }
+.row .verdict button { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px;
+  cursor: pointer; font-size: 12px; }
+.row .verdict button.ok.on { background: var(--accent); border-color: var(--accent-hi); }
+.row .verdict button.bad.on { background: var(--bad); border-color: var(--bad); }
+.row textarea { width: 100%; margin-top: 6px; background: var(--bg); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px; resize: vertical; min-height: 34px; }
+.summary { padding: 10px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px;
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.kbd { color: var(--muted); font-size: 12px; }
+.kbd b { background: var(--elevated); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--text);
+  font-weight: 500; }
+.drop { position: fixed; inset: 0; background: rgba(71, 125, 102, .25); border: 3px dashed var(--accent-hi);
+  display: none; align-items: center; justify-content: center; font-size: 20px; z-index: 9; }
+body.dragging .drop { display: flex; }
+</style>
+</head>
+<body>
+<div class="drop">Drop a video/audio file and/or its aligner JSON</div>
+<div class="app">
+  <header>
+    <h1>Aligner preview</h1>
+    <select id="item" class="btn" title="Recording"></select>
+    <label class="btn pick" title="Add a recording">+ Media…<input id="pickMedia" type="file" accept="video/*,audio/*" multiple></label>
+    <label class="btn pick" title="Attach captions to the selected recording">Captions JSON…<input id="pickJson" type="file" accept=".json,application/json"></label>
+    <span class="spacer"></span>
+    <select id="unit" class="btn" title="Caption unit">
+      <option value="ayahs">Captions: ayah pieces</option>
+      <option value="phrases">Captions: phrases (split at pauses)</option>
+      <option value="words">Captions: one word at a time</option>
+    </select>
+    <button class="btn" id="hold" title="Keep the last caption on screen through pauses">Hold in gaps</button>
+    <select id="rate" class="btn" title="Playback speed">
+      <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option>
+      <option value="1.25">1.25×</option>
+    </select>
+  </header>
+  <main>
+    <div class="stage" id="stage">
+      <video id="video" controls playsinline></video>
+      <div class="empty-stage" id="emptyStage">Add a media file (+ Media… or drop it here), then its captions JSON.</div>
+      <div class="overlay" id="overlay"></div>
+    </div>
+    <div class="transport">
+      <button class="btn" id="play">Play</button>
+      <button class="btn" id="prevCap">◀ Caption</button>
+      <button class="btn" id="nextCap">Caption ▶</button>
+      <span class="time" id="time">0:00.00 / 0:00.00</span>
+      <button class="btn" id="flag" title="Note a problem at the current time (F)">⚑ Flag here</button>
+      <span class="spacer"></span>
+      <span class="kbd"><b>Space</b> play <b>←/→</b> 2 s <b>,/.</b> 0.2 s <b>↑/↓</b> caption <b>F</b> flag <b>Y/N</b> mark caption <b>[ ]</b> recording</span>
+    </div>
+    <div class="lane" id="lane"><div class="head" id="head"></div></div>
+    <div class="legend">
+      <i style="background:rgba(71,125,102,.55)"></i>caption <i style="background:rgba(217,164,65,.6)"></i>low confidence
+      <i style="background:var(--bad)"></i>unrecognised speech / marked wrong <i style="background:var(--warn);width:2px"></i>your flag
+    </div>
+  </main>
+  <aside>
+    <div class="tabs">
+      <button class="on" data-tab="captions">Captions</button>
+      <button data-tab="runs">Runs</button>
+      <button data-tab="flags">Flags</button>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="summary">
+      <span id="score"></span><span class="spacer"></span>
+      <button class="btn" id="export">Export review JSON</button>
+    </div>
+  </aside>
+</div>
+<script>
+"use strict";
+// Every recording: { name, url, data }. The page shows one at a time; the switcher picks it.
+const ITEMS = __ITEMS_JSON__;
+let current = -1;
+let DATA = null, MEDIA_NAME = "";
+
+const $ = id => document.getElementById(id);
+const video = $("video");
+const state = { unit: "ayahs", hold: false, tab: "captions", review: { verdicts: {}, notes: {}, flags: [] } };
+
+const fmt = t => {
+  if (!isFinite(t)) t = 0;
+  const m = Math.floor(t / 60), s = t - m * 60;
+  return `${m}:${s.toFixed(2).padStart(5, "0")}`;
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function captions() {
+  if (!DATA) return [];
+  if (state.unit === "words") {
+    return DATA.words.map(w => ({ ...w, firstWord: w.word, lastWord: w.word, _words: [w] }));
+  }
+  return (DATA[state.unit] || []).map(c => ({
+    ...c,
+    _words: DATA.words.filter(w => w.run === c.run && w.kind === c.kind && w.surah === c.surah && w.ayah === c.ayah
+      && w.start >= c.start - 1e-3 && w.end <= c.end + 1e-3),
+  }));
+}
+let CAPS = [];
+const capKey = c => `${state.unit}|${c.run}|${c.kind}|${c.surah}:${c.ayah}|${c.firstWord}-${c.lastWord}|${c.start}`;
+const ref = c => c.kind === "quran" ? `${c.surah}:${c.ayah} · w${c.firstWord}–${c.lastWord}` : c.kind;
+const runOf = c => (DATA.runs || []).find(r => r.run === c.run) || {};
+
+// One review per recording (v2: v1 shared one review between recordings by mistake).
+function storageKey() { return "aligner-review-v2|" + MEDIA_NAME + "|" + (DATA ? DATA.duration : ""); }
+function loadReview() {
+  let r = null;
+  try { r = JSON.parse(localStorage.getItem(storageKey())); } catch (e) { r = null; }
+  state.review = r && typeof r === "object" ? r : { verdicts: {}, notes: {}, flags: [] };  // never carry the previous recording's
+  state.review.verdicts ||= {}; state.review.notes ||= {}; state.review.flags ||= [];
+}
+function saveReview() { localStorage.setItem(storageKey(), JSON.stringify(state.review)); renderScore(); }
+
+function currentIndex(t) {
+  let idx = -1;
+  for (let i = 0; i < CAPS.length; i++) {
+    if (t >= CAPS[i].start && t < CAPS[i].end) return i;
+    if (state.hold && CAPS[i].start <= t) idx = i;
+  }
+  return idx;
+}
+
+let lastIdx = -2, lastWordKey = "";
+function renderOverlay() {
+  const t = video.currentTime;
+  $("time").textContent = `${fmt(t)} / ${fmt(video.duration || (DATA && DATA.duration) || 0)}`;
+  const dur = video.duration || (DATA && DATA.duration) || 1;
+  $("head").style.left = `${(t / dur) * 100}%`;
+  const idx = currentIndex(t);
+  const c = CAPS[idx];
+  const wordKey = c ? c._words.filter(w => t >= w.start).length + "" : "";
+  if (idx === lastIdx && wordKey === lastWordKey) return;
+  if (idx !== lastIdx) highlightRow(idx);
+  lastIdx = idx; lastWordKey = wordKey;
+  if (!c) { $("overlay").innerHTML = ""; return; }
+  // Words appear one by one as they are recited; nothing before the first one.
+  const words = (c._words.length ? c._words : [{ text: c.text, start: c.start, end: c.end }]).filter(w => t >= w.start);
+  if (!words.length) { $("overlay").innerHTML = ""; return; }
+  const ar = words.map(w => `<span>${esc(w.text)}</span>`).join(" ");
+  const run = runOf(c);
+  const badges = (c.low_confidence ? `<span class="badge low">low confidence ${c.confidence.toFixed(2)}</span>` : "")
+    + (run.ambiguous ? `<span class="badge amb">ambiguous: also ${esc(run.alternatives.slice(0, 3).join(", "))}</span>` : "")
+    + (run.move && run.move !== "start" && run.move !== "next" ? `<span class="badge rep">${esc(run.move)}</span>` : "");
+  const name = c.kind === "quran" ? `${esc(c.surahName || "")} ${c.surah}:${c.ayah}` : esc(c.kind);
+  $("overlay").innerHTML = `<div class="box"><div class="ar">${ar}</div>
+    <div class="meta">${name} · words ${c.firstWord}–${c.lastWord} · run ${c.run}${badges}</div></div>`;
+}
+
+function renderLane() {
+  const lane = $("lane");
+  lane.querySelectorAll(".seg,.unrec,.flag").forEach(n => n.remove());
+  if (!DATA) return;
+  const dur = video.duration || DATA.duration || 1;
+  CAPS.forEach((c, i) => {
+    const d = document.createElement("div");
+    const v = state.review.verdicts[capKey(c)];
+    d.className = "seg" + (c.low_confidence ? " low" : "") + (v === "bad" ? " v-bad" : "");
+    d.style.left = `${(c.start / dur) * 100}%`;
+    d.style.width = `${Math.max(0.2, ((c.end - c.start) / dur) * 100)}%`;
+    d.textContent = c.kind === "quran" ? `${c.surah}:${c.ayah}` : c.kind;
+    d.title = `${ref(c)}  ${fmt(c.start)}–${fmt(c.end)}`;
+    d.dataset.i = i;
+    lane.appendChild(d);
+  });
+  (DATA.unrecognised || []).forEach(u => {
+    const d = document.createElement("div");
+    d.className = "unrec";
+    d.style.left = `${(u.start / dur) * 100}%`;
+    d.style.width = `${((u.end - u.start) / dur) * 100}%`;
+    d.title = `unrecognised: ${u.heard}  ${fmt(u.start)}`;
+    lane.appendChild(d);
+  });
+  state.review.flags.forEach(f => {
+    const d = document.createElement("div");
+    d.className = "flag";
+    d.style.left = `${(f.time / dur) * 100}%`;
+    d.title = f.note || "flag";
+    lane.appendChild(d);
+  });
+  lane.querySelectorAll(".seg").forEach(n => n.classList.toggle("cur", +n.dataset.i === lastIdx));
+}
+
+function renderList() {
+  const list = $("list");
+  if (!DATA) { list.innerHTML = `<div class="row">No captions loaded.</div>`; return; }
+  if (state.tab === "captions") {
+    list.innerHTML = CAPS.map((c, i) => {
+      const k = capKey(c), v = state.review.verdicts[k], note = state.review.notes[k] || "";
+      const run = runOf(c);
+      return `<div class="row" data-i="${i}">
+        <div class="top"><b>${fmt(c.start)}–${fmt(c.end)}</b><span>${esc(ref(c))}</span>
+          ${c.low_confidence ? `<span class="badge low">${c.confidence.toFixed(2)}</span>` : `<span>${c.confidence.toFixed(2)}</span>`}
+          ${run.ambiguous ? `<span class="badge amb">ambiguous</span>` : ""}
+          <span class="verdict"><button class="ok ${v === "ok" ? "on" : ""}" data-v="ok" title="Correct (Y)">✓</button>
+          <button class="bad ${v === "bad" ? "on" : ""}" data-v="bad" title="Wrong (N)">✗</button></span></div>
+        <div class="ar">${esc(c.text || c._words.map(w => w.text).join(" "))}</div>
+        ${v === "bad" || note ? `<textarea placeholder="What is wrong? e.g. starts 0.5 s late, should be 33:66, missed a repeat…" data-note="${esc(k)}">${esc(note)}</textarea>` : ""}
+      </div>`;
+    }).join("");
+  } else if (state.tab === "runs") {
+    list.innerHTML = (DATA.runs || []).map(r => `<div class="row" data-t="${r.start}">
+      <div class="top"><b>${fmt(r.start)}–${fmt(r.end)}</b><span>run ${r.run}</span><span class="badge rep">${esc(r.move)}</span>
+      ${r.ambiguous ? `<span class="badge amb">ambiguous</span>` : ""}</div>
+      <div>${esc(r.kind)} ${esc(r.from)} → ${esc(r.to)} (${r.words} words)</div>
+      ${r.alternatives && r.alternatives.length ? `<div class="kbd">same words also at ${esc(r.alternatives.join(", "))}</div>` : ""}
+    </div>`).join("") + (DATA.unrecognised || []).map(u => `<div class="row" data-t="${u.start}">
+      <div class="top"><b>${fmt(u.start)}–${fmt(u.end)}</b><span style="color:var(--bad)">unrecognised</span></div>
+      <div class="ar">${esc(u.heard)}</div></div>`).join("")
+      + `<div class="row"><div class="kbd">cutting: ${esc(DATA.segmentation || "-")} · heard: </div>
+         <div class="ar" style="font-size:16px">${esc(DATA.heard || "")}</div></div>`;
+  } else {
+    list.innerHTML = state.review.flags.length ? state.review.flags.map((f, i) => `<div class="row" data-t="${f.time}">
+      <div class="top"><b>${fmt(f.time)}</b><span>${esc(f.caption || "no caption")}</span>
+      <span class="verdict"><button class="bad" data-del="${i}" title="Delete flag">delete</button></span></div>
+      <textarea placeholder="What is wrong here?" data-flag="${i}">${esc(f.note || "")}</textarea></div>`).join("")
+      : `<div class="row kbd">No flags for this recording yet. Press F (or ⚑ Flag here) while playing to note a problem at that moment.</div>`;
+  }
+  highlightRow(lastIdx, true);
+}
+
+function highlightRow(idx, noScroll) {
+  document.querySelectorAll(".row.cur").forEach(n => n.classList.remove("cur"));
+  document.querySelectorAll(".lane .seg").forEach(n => n.classList.toggle("cur", +n.dataset.i === idx));
+  if (state.tab !== "captions" || idx < 0) return;
+  const row = document.querySelector(`.row[data-i="${idx}"]`);
+  if (row) { row.classList.add("cur"); if (!noScroll) row.scrollIntoView({ block: "nearest" }); }
+}
+
+function renderScore() {
+  const vals = Object.entries(state.review.verdicts).filter(([k]) => k.startsWith(state.unit + "|")).map(([, v]) => v);
+  const ok = vals.filter(v => v === "ok").length, bad = vals.filter(v => v === "bad").length;
+  $("score").textContent = DATA ? `${CAPS.length} captions · marked ✓ ${ok} ✗ ${bad} · flags ${state.review.flags.length}` : "";
+}
+
+function rebuild() {
+  CAPS = captions();
+  lastIdx = -2; lastWordKey = "";
+  renderLane(); renderList(); renderScore(); renderOverlay();
+}
+
+function seek(t) { video.currentTime = Math.max(0, t); renderOverlay(); }
+function jumpCaption(dir) {
+  const t = video.currentTime;
+  let i = currentIndex(t);
+  if (dir > 0) { i = CAPS.findIndex(c => c.start > t + 0.01); }
+  else { const prev = CAPS.map((c, k) => k).filter(k => CAPS[k].start < t - 0.3); i = prev.length ? prev[prev.length - 1] : 0; }
+  if (i >= 0 && CAPS[i]) seek(CAPS[i].start);
+}
+function setVerdict(i, v) {
+  const c = CAPS[i]; if (!c) return;
+  const k = capKey(c);
+  state.review.verdicts[k] = state.review.verdicts[k] === v ? undefined : v;
+  if (!state.review.verdicts[k]) delete state.review.verdicts[k];
+  saveReview(); renderLane(); renderList();
+}
+function addFlag() {
+  const t = video.currentTime, c = CAPS[currentIndex(t)];
+  state.review.flags.push({ time: +t.toFixed(2), caption: c ? ref(c) : "", note: "" });
+  state.review.flags.sort((a, b) => a.time - b.time);
+  saveReview(); renderLane();
+  state.tab = "flags"; syncTabs(); renderList();
+  const ta = [...document.querySelectorAll("textarea[data-flag]")].find(n => state.review.flags[+n.dataset.flag].time === +t.toFixed(2));
+  if (ta) ta.focus();
+}
+function syncTabs() { document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === state.tab)); }
+
+const isAudioName = n => /\.(aac|mp3|m4a|wav|ogg|opus|flac)$/i.test(n || "");
+function renderSwitcher() {
+  $("item").innerHTML = ITEMS.length
+    ? ITEMS.map((it, i) => {
+        const caps = it.data ? it.data.ayahs.map(a => a.kind === "quran" ? `${a.surah}:${a.ayah}` : a.kind) : [];
+        const what = caps.length ? [...new Set(caps)].slice(0, 4).join(", ") + (new Set(caps).size > 4 ? "…" : "") : "no captions yet";
+        return `<option value="${i}">${i + 1}. ${esc(it.name.slice(0, 34))} · ${esc(what)}</option>`;
+      }).join("")
+    : `<option>No recordings yet</option>`;
+  if (current >= 0) $("item").value = current;
+}
+function selectItem(i) {
+  if (i < 0 || i >= ITEMS.length) return;
+  video.pause();
+  current = i;
+  const it = ITEMS[i];
+  DATA = it.data; MEDIA_NAME = it.name;
+  video.src = it.url || "";
+  video.playbackRate = +$("rate").value;
+  $("stage").classList.toggle("audio", isAudioName(it.name));
+  $("emptyStage").style.display = it.url ? "none" : "";
+  $("overlay").innerHTML = "";
+  renderSwitcher(); loadReview(); rebuild();
+}
+function validData(obj) {
+  if (!obj || !Array.isArray(obj.words) || !Array.isArray(obj.ayahs)) { alert("That JSON is not aligner output (needs words and ayahs)."); return false; }
+  if (obj.words.length && obj.words[0].text === undefined) {
+    alert("This JSON has no Uthmani text (made before the preview existed). Re-run preview.py on the media.");
+    return false;
+  }
+  return true;
+}
+function loadFile(f) {
+  if (!f) return;
+  if (/\.json$/i.test(f.name) || f.type === "application/json") {
+    f.text().then(txt => {
+      let obj; try { obj = JSON.parse(txt); } catch (e) { alert("Could not read JSON: " + e.message); return; }
+      if (!validData(obj)) return;
+      if (current < 0) { ITEMS.push({ name: f.name, url: null, data: obj }); selectItem(ITEMS.length - 1); return; }
+      ITEMS[current].data = obj; selectItem(current);
+    });
+  } else {
+    ITEMS.push({ name: f.name, url: URL.createObjectURL(f), data: null });
+    selectItem(ITEMS.length - 1);
+  }
+}
+
+$("pickMedia").onchange = e => [...e.target.files].forEach(loadFile);
+$("pickJson").onchange = e => loadFile(e.target.files[0]);
+$("item").onchange = e => selectItem(+e.target.value);
+$("unit").onchange = e => { state.unit = e.target.value; rebuild(); };
+$("hold").onclick = e => { state.hold = !state.hold; e.target.classList.toggle("on", state.hold); lastIdx = -2; renderOverlay(); };
+$("rate").onchange = e => { video.playbackRate = +e.target.value; };
+$("play").onclick = () => (video.paused ? video.play() : video.pause());
+$("prevCap").onclick = () => jumpCaption(-1);
+$("nextCap").onclick = () => jumpCaption(1);
+$("flag").onclick = addFlag;
+video.addEventListener("play", () => ($("play").textContent = "Pause"));
+video.addEventListener("pause", () => ($("play").textContent = "Play"));
+video.addEventListener("loadedmetadata", () => { renderLane(); renderOverlay(); });
+$("lane").addEventListener("click", e => {
+  const r = $("lane").getBoundingClientRect();
+  const dur = video.duration || (DATA && DATA.duration) || 0;
+  seek(((e.clientX - r.left) / r.width) * dur);
+});
+document.querySelectorAll(".tabs button").forEach(b => (b.onclick = () => { state.tab = b.dataset.tab; syncTabs(); renderList(); }));
+$("list").addEventListener("click", e => {
+  const vb = e.target.closest("button[data-v]");
+  const row = e.target.closest(".row");
+  if (vb && row) { setVerdict(+row.dataset.i, vb.dataset.v); return; }
+  const del = e.target.closest("button[data-del]");
+  if (del) { state.review.flags.splice(+del.dataset.del, 1); saveReview(); renderLane(); renderList(); return; }
+  if (e.target.closest("textarea")) return;
+  if (row && row.dataset.i !== undefined) seek(CAPS[+row.dataset.i].start);
+  else if (row && row.dataset.t !== undefined) seek(+row.dataset.t);
+});
+$("list").addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.note !== undefined) { state.review.notes[t.dataset.note] = t.value; if (!t.value) delete state.review.notes[t.dataset.note]; saveReview(); }
+  if (t.dataset.flag !== undefined) { state.review.flags[+t.dataset.flag].note = t.value; saveReview(); }
+});
+$("export").onclick = () => {
+  const out = {
+    media: MEDIA_NAME, duration: DATA && DATA.duration, unit: state.unit, exported: new Date().toISOString(),
+    captions: CAPS.map(c => ({ start: c.start, end: c.end, kind: c.kind, surah: c.surah, ayah: c.ayah,
+      firstWord: c.firstWord, lastWord: c.lastWord, confidence: c.confidence, low_confidence: !!c.low_confidence,
+      verdict: state.review.verdicts[capKey(c)] || null, note: state.review.notes[capKey(c)] || "" })),
+    flags: state.review.flags,
+  };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: "application/json" }));
+  a.download = (MEDIA_NAME || "recitation").replace(/\.[^.]+$/, "").slice(0, 40) + ".review.json";
+  a.click();
+};
+document.addEventListener("keydown", e => {
+  if (e.target.matches("textarea, input, select")) return;
+  const k = e.key;
+  if (k === " ") { e.preventDefault(); video.paused ? video.play() : video.pause(); }
+  else if (k === "ArrowLeft") seek(video.currentTime - 2);
+  else if (k === "ArrowRight") seek(video.currentTime + 2);
+  else if (k === ",") seek(video.currentTime - 0.2);
+  else if (k === ".") seek(video.currentTime + 0.2);
+  else if (k === "ArrowUp") { e.preventDefault(); jumpCaption(-1); }
+  else if (k === "ArrowDown") { e.preventDefault(); jumpCaption(1); }
+  else if (k === "f" || k === "F") addFlag();
+  else if (k === "PageDown" || k === "]") selectItem(current + 1);
+  else if (k === "PageUp" || k === "[") selectItem(current - 1);
+  else if ((k === "y" || k === "Y") && lastIdx >= 0) setVerdict(lastIdx, "ok");
+  else if ((k === "n" || k === "N") && lastIdx >= 0) setVerdict(lastIdx, "bad");
+});
+["dragenter", "dragover"].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); document.body.classList.add("dragging"); }));
+["dragleave", "drop"].forEach(ev => document.addEventListener(ev, e => {
+  e.preventDefault();
+  if (ev === "dragleave" && e.relatedTarget) return;
+  document.body.classList.remove("dragging");
+  if (ev === "drop") [...e.dataTransfer.files].forEach(loadFile);
+}));
+(function tick() { renderOverlay(); requestAnimationFrame(tick); })();
+
+// page.html#r=2&t=42.5 opens recording 2 at 42.5 s
+const startItem = /[#&]r=(\d+)/.exec(location.hash);
+renderSwitcher();
+if (ITEMS.length) selectItem(startItem ? Math.min(ITEMS.length, +startItem[1]) - 1 : 0); else rebuild();
+const startAt = /[#&]t=([\d.]+)/.exec(location.hash);
+if (startAt) video.addEventListener("loadedmetadata", () => seek(+startAt[1]), { once: true });
+</script>
+</body>
+</html>

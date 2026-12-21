@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "scope": "QPC Hafs Unicode, QPC V1/V2 glyph fonts, and ayah markers for future Unity import",
+  "excluded": [
+    "Imlaei",
+    "Tajweed and QPC V4",
+    "IndoPak and Nastaleeq",
+    "translations and transliterations",
+    "WOFF and WOFF2 duplicates"
+  ],
+  "assets": [
+    {
+      "id": "qpc-hafs-v22",
+      "source": "https://static-cdn.tarteel.ai/qul/fonts/UthmanicHafs_V22.ttf?v=3.4",
+      "destination": "downloads/qpc-hafs/UthmanicHafs_V22.ttf",
+      "format": "ttf",
+      "expectedCount": 1,
+      "authentication": false
+    },
+    {
+      "id": "qpc-hafs-v18-official",
+      "source": "https://download.qurancomplex.gov.sa/resources_dev/UthmanicHafs_v18.zip",
+      "destination": "downloads/qpc-hafs/UthmanicHafs_v18.zip",
+      "format": "zip",
+      "expectedCount": 1,
+      "authentication": false,
+      "status": "unavailable: upstream returned HTTP 404 on 2026-11-16"
+    },
+    {
+      "id": "qpc-v1-page-fonts",
+      "sourceTemplate": "https://static-cdn.tarteel.ai/qul/fonts/quran_fonts/v1-optimized/ttf/p{page}.ttf?v=3.2",
+      "destination": "downloads/page-fonts-v1/p{page}.ttf",
+      "format": "ttf",
+      "pageRange": [1, 604],
+      "expectedCount": 604,
+      "authentication": false
+    },
+    {
+      "id": "qpc-v2-page-fonts",
+      "sourceTemplate": "https://static-cdn.tarteel.ai/qul/fonts/quran_fonts/v2/ttf/p{page}.ttf?v=3.2",
+      "destination": "downloads/page-fonts-v2/p{page}.ttf",
+      "format": "ttf",
+      "pageRange": [1, 604],
+      "expectedCount": 604,
+      "authentication": false
+    },
+    {
+      "id": "quran-common",
+      "source": "https://static-cdn.tarteel.ai/qul/fonts/common/quran-common.ttf?v=3.4",
+      "destination": "downloads/quran-common/quran-common.ttf",
+      "format": "ttf",
+      "expectedCount": 1,
+      "authentication": false
+    },
+    {
+      "id": "ayah-number-markers",
+      "sourceTemplate": "https://static-cdn.tarteel.ai/qul/images/w/common/{ayahNumber}.png",
+      "destination": "downloads/ayah-markers/{ayahNumber}.gif",
+      "format": "gif",
+      "note": "The upstream .png endpoint serves GIF89a content.",
+      "ayahNumberRange": [1, 286],
+      "expectedCount": 286,
+      "authentication": false
+    },
+    {
+      "id": "text-qpc-hafs-export",
+      "source": "https://qul.tarteel.ai/resources/quran-script",
+      "destination": "exports/text_qpc_hafs.raw.json",
+      "format": "json",
+      "expectedAyahs": 6236,
+      "expectedSurahs": 114,
+      "authentication": true,
+      "status": "awaiting manual QUL export"
+    },
+    {
+      "id": "code-v1-export",
+      "source": "https://qul.tarteel.ai/resources/quran-script",
+      "destination": "exports/code_v1.raw.json",
+      "format": "json",
+      "expectedAyahs": 6236,
+      "expectedSurahs": 114,
+      "authentication": true,
+      "status": "awaiting manual QUL export"
+    },
+    {
+      "id": "code-v2-export",
+      "source": "https://qul.tarteel.ai/resources/quran-script",
+      "destination": "exports/code_v2.raw.json",
+      "format": "json",
+      "expectedAyahs": 6236,
+      "expectedSurahs": 114,
+      "authentication": true,
+      "status": "awaiting manual QUL export"
+    }
+  ]
+}

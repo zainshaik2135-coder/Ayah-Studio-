@@ -1,0 +1,52 @@
+{
+ "about": "User's second listening review (browser aligner page, 2026-12-03). Only video 3 (Al-Ahzab 33:64-68, live, echo) was flagged. Times in the recording; notes verbatim.",
+ "recordings": [
+  {
+   "media": "的现场表演。以独特时尚造型而闻名的他,这次依旧保持一贯的高级感,以一身宛如T台造型般的时尚穿搭,展现出 effortless 的魅力。.mp4",
+   "size": 14591338,
+   "content": "Al-Ahzab 33:64-68, live",
+   "flags": [
+    {
+     "time": 14.97,
+     "caption": "33:65 · w0–7",
+     "note": "Khalideena appeared a bit late "
+    },
+    {
+     "time": 36.61,
+     "caption": "33:65 · w6–7",
+     "note": "the word naar at the end of the segment was supposed to end here but it ended way before , and also added wala naseera word here for somereason there is no such word recited here "
+    },
+    {
+     "time": 44.35,
+     "caption": "33:66 · w0–7",
+     "note": "here after yaquluna , there was supposed to be ya laytana after yaquluna the qari stopped there , but it didnt show , but when he again continued yaquluna ya laytana  this time didnt stop but continued the word showed"
+    },
+    {
+     "time": 53.16,
+     "caption": "33:66 · w0–7",
+     "note": "here after ataana , there was supposed to be allah stretched by the reciter but it didnt come "
+    },
+    {
+     "time": 60.62,
+     "caption": "33:66 · w0–10",
+     "note": "here the naar word came too early "
+    },
+    {
+     "time": 64.77,
+     "caption": "33:66 · w0–10",
+     "note": "yalaytana came a bit late here "
+    },
+    {
+     "time": 73.38,
+     "caption": "33:66 · w0–10",
+     "note": "yaquluna yalaytana was repeated but didnt appear for some reason "
+    },
+    {
+     "time": 100.52,
+     "caption": "",
+     "note": "here minal azaab word was supposed to come till but didnt appear for some reason"
+    }
+   ]
+  }
+ ]
+}

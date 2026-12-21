@@ -1,0 +1,18 @@
+{
+    "name": "AyahStudio.Media",
+    "rootNamespace": "AyahStudio.Media",
+    "references": [
+        "AyahStudio.Core",
+        "AyahStudio.Projects",
+        "AyahStudio.Editor"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

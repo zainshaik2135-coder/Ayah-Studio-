@@ -1,0 +1,98 @@
+# AYS-2.0: our own Zipformer2 (ASR-2.0's layout, random start) trained on the fine-tuning line's recordings with
+# ASR-2.0's sound units as labels and ASR-2.0's per-frame predictions on the clean clip as the teacher signal.
+# Paths are relative to the run's working folder (Kaggle: /kaggle/working/state; locally: --set paths.*).
+
+paths:
+  teacher_onnx: asr2.int8.onnx       # ASR-2.0 (the teacher), rebuilt in PyTorch at the start of each run
+  ref_bin: v3_ref.bin                 # units per Quran word (Tools/aligner/v3/build_wordmap.py)
+  tokens: tokens.txt                  # the 250 sound units + blank
+  data_dir: data                      # recordings: <data_dir>/<reciter>/SSSAAA.mp3 (same as the fine-tuning line)
+  state_dir: state                    # manifest, checkpoints, logs, export
+
+data:
+  base_url: https://everyayah.com/data
+  # Professional reciters with varied styles (murattal, mujawwad, fast/slow). Never the aligner's test reciters
+  # (Hani_Rifai, Ibrahim_Akhdar, Menshawi: Tools/aligner/make_testset.py uses them).
+  reciters:
+    - Alafasy_64kbps
+    - Husary_64kbps
+    - Husary_Mujawwad_64kbps
+    - Minshawy_Mujawwad_64kbps
+    - Abdul_Basit_Mujawwad_128kbps
+    - Abdurrahmaan_As-Sudais_64kbps
+    - Saood_ash-Shuraym_64kbps
+    - Maher_AlMuaiqly_64kbps
+    - Abu_Bakr_Ash-Shaatree_64kbps
+    - Muhammad_Ayyoub_64kbps
+    - Ghamadi_40kbps
+    - Yasser_Ad-Dussary_128kbps
+    - Nasser_Alqatami_128kbps
+    - Fares_Abbad_64kbps
+    - Muhammad_Jibreel_64kbps
+  hours_per_reciter: 14              # ~210 h in total: enough to fine-tune, small enough to re-download each run
+  surahs: all                        # or a list, e.g. [1, 67, 112] for a smoke test
+  max_seconds: 40                    # longer ayahs are skipped (compositions stay under compose.max_seconds)
+  min_fit: 0.35                      # alignment quality below this = wrong label (e.g. an extra basmala): dropped
+  valid_fraction: 0.01
+  download_workers: 24
+
+compose:
+  weights: {plain: 0.35, multi: 0.15, back: 0.3, repeat: 0.1, restart: 0.1}
+  no_pause_prob: 0.3                 # stop-and-go-back with no pause at all: the case the shipped model fails
+  max_back_words: 4
+  max_seconds: 30                    # compositions longer than this fall back to the plain ayah
+
+augment:                             # quran_asr/audio.py (original recipe: phone, small rooms, noise)
+  prob: 0.5
+  speeds: [0.9, 1.0, 1.1]
+  speed_prob: 0.3
+  gain_db: [-12, 6]
+  noise_prob: 0.5
+  noise_snr_db: [5, 35]
+  reverb_prob: 0.4
+  reverb_rt60: [0.15, 0.8]
+  lowpass_prob: 0.4
+  lowpass_hz: [3400, 7500]
+
+hard:                                # quran_asr/hard.py (new: halls, PA echoes, crowds, music beds)
+  prob: 0.5
+  hall_prob: 0.6
+  hall_rt60: [0.8, 3.0]
+  hall_dry: [0.15, 0.7]
+  slap_prob: 0.35
+  pa_prob: 0.3
+  crowd_prob: 0.35
+  crowd_snr_db: [0, 15]
+  music_prob: 0.25
+  music_snr_db: [3, 18]
+
+spec_augment:
+  freq_masks: 2
+  freq_mask_max: 20
+  time_masks: 6
+  time_mask_max: 30
+
+model:
+  chunk_sizes: [16, 24, 24, 32]      # 50 Hz frames per chunk, one drawn per batch (exported: 24 = ASR-2.0's 0.48 s)
+  left_frames: [128, 256, 256]       # left context drawn per batch (exported: 256)
+
+loss:
+  ctc: 0.3                           # true labels (the words heard, as sound units)
+  teacher: 1.0                       # KL(ASR-2.0 on the clean clip || AYS-2.0 on the degraded clip), per frame
+
+train:
+  base_lr: 0.045                     # icefall ScaledAdam + Eden (zipformer recipe)
+  lr_batches: 7500                   # Eden, in batches of ref_seconds of audio (icefall's adjusted batch count)
+  lr_epochs: 3.5
+  ref_seconds: 600
+  max_batch_seconds: 300             # audio per GPU per step (padded); the teacher runs on the same GPU
+  num_workers: 3
+  fp16: true
+  hours: 10.5
+  checkpoint_minutes: 20
+  log_every_steps: 50
+  eval_every_steps: 2000
+  seed: 11
+
+export:
+  parity_clips: 20

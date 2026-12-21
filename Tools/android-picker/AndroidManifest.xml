@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Manifest packaged inside AyahMediaPicker.aar; AGP merges it into the app.
+     The package attribute is required: Unity consumes this AAR via flatDir, which
+     carries no namespace metadata, and the manifest merger fails without it.
+     No permissions: SAF grants temporary read access to the picked URI and the
+     copy stays inside the app's own cache directory. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.ayahstudio.picker">
+    <application>
+        <activity
+            android:name="com.ayahstudio.picker.MediaPickerProxyActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|uiMode"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    </application>
+</manifest>
