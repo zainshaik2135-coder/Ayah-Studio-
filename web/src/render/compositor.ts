@@ -446,6 +446,9 @@ export class Compositor {
       else if (f.kind === 'choice') out[name] = f.options.indexOf(e.raw(f.key));
       else if (f.kind === 'color') out[e.def.node ? name + '_rgb' : name] = gamma(e.raw(f.key));
     }
+    // Where it drifts to. Never sin(_direction) times the time in a shader: graphics chips round sin differently from the compiler (export writes settings in), and the time makes that grow.
+    const way = ((out['_direction'] as number | undefined) ?? 0) * (Math.PI / 180);
+    out['_Way'] = [Math.cos(way), Math.sin(way)];
     return out;
   }
   private grains: { noise: WebGLTexture; rain: WebGLTexture } | null = null;

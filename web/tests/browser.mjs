@@ -2,7 +2,7 @@
 // Each part has its own server, browser profile and port, so parts can run at the same time. Needs ffmpeg and Chrome.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -328,6 +328,13 @@ const PARTS = {
     // the grip over the timeline
     let [x, y, w, h] = await box('.divider'); const tall = (await box('.main-pane'))[3];
     await mouse(x + w / 2, y + h / 2, x + w / 2, y + h / 2 - 60); assert.ok(Math.abs((await box('.main-pane'))[3] - tall - 60) < 3, 'timeline taller');
+    // pulled all the way up on the main screens: the video shuts, the tools stay in view; a click opens it
+    for (const at of ['main', 'text']) {
+      await js(`ayah.section('${at}')`); await wait(150); [x, y, w, h] = await box('.divider'); await mouse(x + w / 2, y + h / 2, x + w / 2, 5); await wait(100); await shot('shut-' + at);
+      assert.ok((await box('.stage'))[3] < 5, at + ': video shut'); const [, ty, , th] = await box('.tools'); assert.ok(ty + th <= 769, at + ': tools in view: ' + (ty + th));
+      [x, y, w, h] = await box('.divider'); await mouse(x + w / 2, y + h / 2, x + w / 2, y + h / 2); assert.ok((await box('.stage'))[3] > 200, at + ': video back');
+    }
+    await js(`ayah.section('main')`); await wait(150);
     // a text: on the timeline, moved and shortened there, moved on the picture
     await js(caption + 'ayah.player.seekTo(1);'); await click('Text'); await wait(150); await js(`[...document.querySelectorAll('.adds button')].find(b=>b.textContent==='Text').click()`); await until(`document.querySelector('.frame')`, 'text on the picture'); await wait(250);
     const E = () => js('const e=ayah.doc.elements[0]; return [e.start,e.end,e.x,e.y,e.size]'), at = t => js(`const r=document.querySelector('.main-pane .timeline').getBoundingClientRect(); return [r.x+ayah.timeline.x(${t}), r.y+90+12]`);
@@ -476,11 +483,12 @@ const PARTS = {
     await js('[ayah.gpu.constructor.prototype.render]=window.drawn; ayah.redraw()'); await js(`ayah.pickThing(ayah.doc.elements.find(e=>e.kind==='logo').id)`); await wait(400); await shot('movable-phone');
   },
   // The listening file does not arrive at first: it is asked for again; never there: the message says what is wrong.
-  async unreached({ js, begin, add, cdp, wait, until, click }) {
-    await begin(); await js(`const f=new File([await (await fetch('/c.mp3')).blob()],'c.mp3',{type:'audio/mpeg'}); await ayah.addFiles([f]);`); await cdp('Network.enable'); await cdp('Network.setBlockedURLs', { urls: ['*finder.js*'] });
-    await click('Quran captions'); await until('ayah.captions?.tap.finding', 'starts by itself'); await wait(700); await cdp('Network.setBlockedURLs', { urls: [] });
-    await until('!ayah.captions.tap.finding', 'heard after all', 60000); await wait(100); const said = await js(`return [...document.querySelectorAll('[class*=toast]')].map(e=>e.textContent).join()`); console.log('said:', said); assert.ok(/^Found|not recognised/.test(said), 'it did listen (to a tone): ' + said);
-    await cdp('Page.reload'); await until(`document.querySelector('.project-open')`, 'home'); await js(`document.querySelector('.project-open').click()`); await until('window.ayah', 'open'); await cdp('Network.setBlockedURLs', { urls: ['*finder.js*'] }); await click('Quran captions'); await until('ayah.captions', 'captions'); await until('!ayah.captions.tap.finding', 'gave up', 20000);
+  async unreached({ js, begin, cdp, wait, until, click }) {
+    await begin(); await js(`const f=new File([await (await fetch('/c.mp3')).blob()],'c.mp3',{type:'audio/mpeg'}); await ayah.addFiles([f]);`); const file = join(temp, 'site', 'finder.js'), gone = yes => yes ? renameSync(file, file + '.away') : renameSync(file + '.away', file); // taken from the server: Chrome's own blocking does not reach a worker's file
+    gone(true); await js(`window.asked=0; window.Worker=class extends Worker{constructor(...a){super(...a); window.asked++}}`);
+    await click('Quran captions'); await until('ayah.captions?.tap.finding', 'starts by itself'); await until('window.asked===2', 'asked again'); gone(false);
+    await until('!ayah.captions.tap.finding', 'heard after all', 60000); await wait(100); const said = await js(`return [...document.querySelectorAll('[class*=toast]')].map(e=>e.textContent).join()`); console.log('said:', said); assert.ok(/^Found|not recognised/.test(said), 'it did listen (to a tone): ' + said); assert.ok(await js('return window.asked') >= 3, 'the first two did not arrive');
+    await cdp('Page.reload'); await until(`document.querySelector('.project-open')`, 'home'); await js(`document.querySelector('.project-open').click()`); await until('window.ayah', 'open'); gone(true); await click('Quran captions'); await until('ayah.captions', 'captions'); await until('!ayah.captions.tap.finding', 'gave up', 20000);
     await js(`ayah.captions.ai()`); await until(`/cannot be reached/.test(document.body.textContent)`, 'the reason', 20000);
   },
   // Moving things on the picture is never taken for dropping a file; real files still can be dropped.
@@ -560,7 +568,9 @@ const PARTS = {
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let failed = false;
-const guard = setTimeout(() => { console.error(part + ': took too long'); stop(1); }, 170000);
+let patience = 1; // 4 without a graphics card: everything is drawn by the processor then
+const guarded = () => setTimeout(() => { console.error(part + ': took too long'); stop(1); }, 170000 * patience);
+let guard = guarded();
 function stop(code) { clearTimeout(guard); chrome.kill(); server.kill(); setTimeout(() => { try { rmSync(temp, { recursive: true, force: true, maxRetries: 3 }); } catch { /* Chrome may still hold its profile: it is in the temp folder */ } process.exit(code); }, 600); }
 
 try {
@@ -584,7 +594,7 @@ try {
   const js = async code => { const r = await cdp('Runtime.evaluate', { expression: `(async()=>{${code}})()`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
   const shot = async name => writeFileSync(join(out, name + '.png'), Buffer.from((await cdp('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
   const size = (width, height, mobile) => cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile });
-  const until = async (code, what, ms = 20000) => { for (const end = Date.now() + ms; Date.now() < end; await wait(60)) if (await js('return !!(' + code + ')')) return; throw new Error('never happened: ' + what); };
+  const until = async (code, what, ms = 20000) => { for (const end = Date.now() + ms * patience; Date.now() < end; await wait(60)) if (await js('return !!(' + code + ')')) return; throw new Error('never happened: ' + what); };
   const click = text => js(`const all=[...document.querySelectorAll('dialog button, button')].filter(b=>b.offsetParent!==null||b.closest('dialog'));const b=all.find(b=>b.textContent.trim()===${JSON.stringify(text)}||b.title===${JSON.stringify(text)}); if(!b) throw new Error('no button: '+${JSON.stringify(text)}); b.click();`);
   const add = names => js(`const f=await Promise.all(${JSON.stringify(names)}.map(async n=>new File([await (await fetch('/'+n)).blob()],n,{type:n.endsWith('mp3')?'audio/mpeg':'video/mp4'}))); await ayah.addFiles(f);`);
   await cdp('Runtime.enable'); await cdp('Page.enable'); await cdp('Network.enable');
@@ -592,6 +602,7 @@ try {
   await size(390, 844, true);
   await cdp('Page.navigate', { url: `http://localhost:${port}/` });
   await until(`document.querySelector('.home button')`, 'home screen');
+  if (await js(`const g=new OffscreenCanvas(1,1).getContext('webgl2'), i=g?.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|basic render/i.test(g?.getParameter(i?i.UNMASKED_RENDERER_WEBGL:g.RENDERER)??'')`)) { patience = 4; clearTimeout(guard); guard = guarded(); console.log('no graphics card: time limits x4'); }
   const begin = async () => { await click('New project'); await js(`document.querySelector('dialog input').value='Test video'`); await click('Create project'); await until('window.ayah', 'editor'); };
   // Four captions of al-Fatihah on the first clip, words timed.
   const caption = `const d=ayah.doc, c=d.videoClips[0], cap=(i,ayah,to,a,b)=>({id:'cap'+i,kind:0,mediaId:c.id,surah:1,ayah,startWord:0,endWord:to,phraseKey:'',phraseWords:0,start:a,end:b,hasPlacement:false,placement:null,arabicStyle:{values:[]},translationStyle:{values:[]},overlayStyle:{values:[]},translationText:'',wordCuts:[],wordEnds:[]});

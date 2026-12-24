@@ -124,20 +124,20 @@ void main() {
   c = mix(s, c, _blend); done(vec4(c.rgb, s.a));
 }`,
   // Hot air: two layers of rough noise drift along the direction and push the picture sideways and up.
-  nvHeatWave: VALUE_NOISE + `uniform float _direction, _speed, _offset_x, _offset_y, _scale, _amplitude, _frequency, _octaves, _keep_edge;
+  nvHeatWave: VALUE_NOISE + `uniform vec2 _Way; uniform float _speed, _offset_x, _offset_y, _scale, _amplitude, _frequency, _octaves, _keep_edge;
 float rough(vec2 p) { float s = 0.0, w = 0.5; for (int i = 0; i < 10; i++) { if (i >= int(_octaves)) break; s += w * valueNoise(p); p = p * 2.0 + vec2(-_offset_x, _offset_y); w *= _frequency; } return s; }
 void main() {
-  vec2 view = _Aspect > 1.0 ? vec2(1.0, 1.0 / _Aspect) : vec2(_Aspect, 1.0); float a = radians(_direction - 90.0);
-  vec2 p = uv * view - _T * _speed * vec2(-sin(a), cos(a)).xy;
+  vec2 view = _Aspect > 1.0 ? vec2(1.0, 1.0 / _Aspect) : vec2(_Aspect, 1.0);
+  vec2 p = uv * view - _T * _speed * _Way;
   vec2 push = vec2(rough((p - 0.5) * _scale * 3.0 + 0.5), rough((p + vec2(24.8, 12.4)) * _scale * 3.0 + 0.5)) - 0.5, to = uv + push * _amplitude;
   done(src(_keep_edge > 0.5 ? mirrored(to) : to));
 }`,
   // Water: noise bent by more noise; the picture slides along the diagonal with it.
-  nvWater: `uniform float _direction, _amplitude, _speed, _keep_edge, _octaves, _frequency, _amp_mult;
+  nvWater: `uniform vec2 _Way; uniform float _amplitude, _speed, _keep_edge, _octaves, _frequency, _amp_mult;
 float h(vec2 p) { return fract(sin(dot(p, vec2(17.1, 311.7))) * 4358.5453) * 2.0 - 1.0; }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y); }
 void main() {
-  float a = radians(_direction + 90.0), t = _T * _speed, sum = 0.0; vec2 p = uv * vec2(_Aspect, 1.0) + t * vec2(-sin(a), cos(a));
+  float t = _T * _speed, sum = 0.0; vec2 p = uv * vec2(_Aspect, 1.0) - t * _Way;
   float whole = ceil(_octaves - 1e-4), part = fract(_octaves);
   for (int i = 0; i < 16; i++) { if (float(i) >= whole) break; sum += noise(p + vec2(noise(p), noise(p + t + 0.33))) * pow(_frequency, -_amp_mult * float(i)); p *= _frequency; }
   if (part > 0.0) sum += part * noise(p) * pow(_frequency, -_amp_mult * whole);
