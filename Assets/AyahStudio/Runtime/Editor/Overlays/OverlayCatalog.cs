@@ -50,13 +50,17 @@ namespace AyahStudio.Editor
         // Effect ids and setting keys (stored in projects: never rename). A video effect's keys are its shader's names too.
         public const string Snow = "fxSnow", Rain = "fxRain", Dots = "fxDots", Blur = "fxBlur", BlackWhite = "fxBw",
             Vignette = "fxVignette", Film = "fxFilm", LightLeak = "fxLeak", Glitch = "fxGlitch",
-            TextSweep = "textSweep", TextGold = "textGold", TextGlitch = "textGlitch", Zoom = "fxZoom", Cuts = "fxCuts", Streak = "fxStreak";
+            TextSweep = "textSweep", TextGold = "textGold", TextGlitch = "textGlitch", Zoom = "fxZoom", Cuts = "fxCuts", Streak = "fxStreak",
+            Dim = "fxDim";
         public const string Amount = "amount", Size = "size", Speed = "speed", Shape = "shape", Wind = "wind", Strength = "strength",
             Contrast = "contrast", Brightness = "brightness", Grain = "grain", Often = "often", Split = "split",
             Width = "width", Every = "every", Light = "light", Dark = "dark",
             Cut = "cut", Length = "length", FadeIn = "fadeIn", FadeOut = "fadeOut", Fade = "fade",
-            Tint = "tint", Clips = "clips", AtCaptions = "atCaptions", Threshold = "threshold", Reach = "reach";
-        public const string CameraGroup = "Camera", CutsGroup = "Cuts and fades";
+            Tint = "tint", Clips = "clips", AtCaptions = "atCaptions", Threshold = "threshold", Reach = "reach",
+            Softness = "softness";
+        /// <summary>Dim layer: even, or darkest at one side / the middle and fading out (index = shader's _shape).</summary>
+        public static readonly string[] DimShapes = { "Even", "Bottom", "Top", "Middle", "Left", "Right" };
+        public const string CameraGroup = "Camera", CutsGroup = "Cuts and fades", BasicsGroup = "Basics";
         public static readonly string[] CutKinds = { "None", "Flash", "Dip to black", "Glitch" };
         public static readonly string[] ClipChoices = { "All clips", "First clip only" };
         // Groups follow Node Video's effect menu (UI only, never stored).
@@ -77,6 +81,19 @@ namespace AyahStudio.Editor
         /// <summary>Ours first, then Node Video's (<see cref="NodeEffects"/>).</summary>
         public static readonly IReadOnlyList<OverlayDef> All = Join(new List<OverlayDef>
         {
+            new OverlayDef
+            {
+                // A colour laid over the video (under the captions) so the text reads on any picture.
+                Type = Dim, Label = "Dim layer", Group = BasicsGroup, Slot = 6500, Sample = new[] { Shape, "Bottom" },
+                Fields = new List<StyleField>
+                {
+                    Percent(Amount, "Strength", 50),
+                    Colour("#000000"),
+                    CaptionStyleSchema.Cho(Shape, "Shape", GroupMain, DimShapes, 0),
+                    Percent(Size, "Reach", 75, 5, 100),
+                    Percent(Softness, "Softness", 100),
+                }
+            },
             new OverlayDef
             {
                 Type = TextGlow, Label = "Text glow", Section = EffectSection.Text, Group = LightGroup,

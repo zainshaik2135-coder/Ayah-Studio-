@@ -3,7 +3,7 @@
 import { CapKind, type Caption, type EffectMask, type Placement, type ProjectDocument, type ProjectElement, type Target } from '../model/document.ts';
 import { FIELDS, FONTS, GROUPS, fieldsIn, hasOwn, look, resetStyle, resolveStyle, styleToAll, writeStyle, type Field } from '../rules/style.ts';
 import {
-  EFFECTS, ELEMENT_LABEL, HIGHLIGHTS, NONE, FLOWER, TEMPLATES, TRANSITION, TRANSITIONS, WORDS, applyPreset, applyTemplate, capturePreset, effectDef, newElement, picksTarget, resetEffect,
+  EFFECTS, ELEMENT_LABEL, HIGHLIGHTS, NONE, FLOWER, EARPHONES, PERSON, STICKERS, changePicture, TEMPLATES, TRANSITION, TRANSITIONS, WORDS, applyPreset, applyTemplate, capturePreset, effectDef, newElement, picksTarget, resetEffect,
   TEXT_ONLY, TOGETHER, VIDEO_ONLY, REPLACED, newMask, resolveEffect, setEffect, setLayer, surahOf, usesColour, writeEffect, type Effect, type EffectDef, type Preset,
 } from '../rules/effects.ts';
 import { poseOf, type Part } from '../rules/motion.ts';
@@ -463,8 +463,9 @@ export class TemplatePanel {
 }
 
 // ---------------------------------------------------------------- the Text tool
-export interface ElementHost { doc(): ProjectDocument; edit(key: string, change: () => void): void; time(): number; pickLogo(done: (mediaId: string) => void): void; selected(): string | null; select(id: string | null): void }
-export const elementName = (e: ProjectElement): string => (e.kind === 'text' || e.kind === 'reciter') && e.text.trim() ? e.text.trim().slice(0, 24) : e.mediaAssetId === FLOWER ? 'Flower' : ELEMENT_LABEL[e.kind];
+export interface ElementHost { doc(): ProjectDocument; edit(key: string, change: () => void): void; time(): number; pickLogo(done: (mediaId: string) => void): void;
+  /** The person of a picture alone, as a new picture. `quiet`: says nothing when it is see-through already. */ cutOut(mediaId: string, quiet: boolean, done: (mediaId: string) => void): void; selected(): string | null; select(id: string | null): void }
+export const elementName = (e: ProjectElement): string => (e.kind === 'text' || e.kind === 'reciter') && e.text.trim() ? e.text.trim().slice(0, 24) : e.part === 'person' || e.mediaAssetId === PERSON ? 'Person' : STICKERS.find(s => s.id === e.mediaAssetId)?.name ?? ELEMENT_LABEL[e.kind];
 export class ElementsPanel {
   readonly root = el('div.panel');
   readonly body: HTMLElement;
@@ -477,15 +478,21 @@ export class ElementsPanel {
   select(id: string | null): void { this.h.select(id); this.build(); }
   /** Follows drags on the picture and the timeline; a control under the finger stays. */
   tick(): void { if (this.key() !== this.seen && !this.body.querySelector(':active')) this.build(); }
-  private add(k: ProjectElement['kind'] | 'flower'): void {
-    const kind = k === 'flower' ? 'logo' : k, e = newElement(kind), put = () => { this.h.edit('add' + e.id, () => this.h.doc().elements.push(e)); this.select(e.id); };
-    if (k === 'flower') { Object.assign(e, { mediaAssetId: FLOWER, x: 0.2, y: 0.75, size: 2, spin: 6.5, color: '#5A34D8' }); put(); }
+  /** A picture for the part of the person: its background goes by itself, unless it has none. */
+  private person(e: ProjectElement, placed: () => void): void {
+    const put = (id: string, from = '') => { changePicture(this.h.doc(), e, id); if (from) e.cutFrom = from; else delete e.cutFrom; };
+    this.h.pickLogo(id => { this.h.edit(e.id + 'picture', () => { put(id); placed(); }); this.build(); this.h.cutOut(id, true, cut => { this.h.edit(e.id + 'cut', () => put(cut, id)); this.build(); }); });
+  }
+  private add(kind: ProjectElement['kind'], sticker?: (typeof STICKERS)[number]): void {
+    const e = newElement(kind), put = () => { this.h.edit('add' + e.id, () => this.h.doc().elements.push(e)); this.select(e.id); };
+    if (sticker) { Object.assign(e, sticker.look, { mediaAssetId: sticker.id, start: sticker.id === FLOWER ? 0 : this.h.time() }); if (sticker.id === EARPHONES) e.end = e.start + 4; put(); }
     else if (kind === 'logo') this.h.pickLogo(id => { e.mediaAssetId = id; put(); }); else put();
   }
   build(): void { keepScroll(this.body, () => this.fill()); }
   private fill(): void {
-    const doc = this.h.doc(), e = this.element, kinds = [['surah', 'Surah', 'captions'], ['reciter', 'Reciter', 'style'], ['text', 'Text', 'style'], ['logo', 'Picture', 'image'], ['flower', 'Flower', 'image']] as const;
-    this.body.replaceChildren(el('div.adds', ...kinds.map(([k, label, ic]) => button(label, () => this.add(k), '', ic))));
+    const doc = this.h.doc(), e = this.element, kinds = [['surah', 'Surah', 'captions'], ['reciter', 'Reciter', 'style'], ['text', 'Text', 'style'], ['logo', 'Picture', 'image']] as const;
+    this.body.replaceChildren(el('div.adds', ...kinds.map(([k, label, ic]) => button(label, () => this.add(k), '', ic))),
+      el('h3', 'Stickers'), el('div.adds.stickers', ...STICKERS.map(s => { const b = button(s.name, () => this.add('logo', s)), i = el<'img'>('img'); i.src = `templates/${s.id.slice(8)}.webp`; i.alt = ''; b.prepend(i); return b; })));
     this.seen = this.key();
     if (doc.elements.length) this.body.append(choices(doc.elements.map(x => ({ value: x.id, label: elementName(x) })), () => this.selected ?? '', id => this.select(id), 'chips'));
     if (!e) { if (!doc.elements.length) this.body.append(el('p.muted.center', 'Add the surah name, the reciter, your own text or a logo.')); return; }
@@ -496,10 +503,13 @@ export class ElementsPanel {
     if (e.kind === 'surah') g.append(numberRow('Surah', 0, 114, 1, () => e.surah, set('surah'), v => (v ? name(v) : `Auto (${name(surahOf(doc, { ...e, surah: 0 }))})`), '.long'), toggle('Arabic calligraphy', e.showArabic, set('showArabic')), toggle('Name in English', e.showLatin, set('showLatin')));
     if (e.kind === 'reciter') g.append(textRow('Name', e.text, set('text')), textRow('Name in Arabic', e.arabic, set('arabic')));
     if (e.kind === 'text') g.append(textRow('Text', e.text, set('text'), true));
-    if (e.kind === 'logo') g.append(button('Change image', () => this.h.pickLogo(set('mediaAssetId')), '', 'image'),
+    const picture = (id: string, from = '') => { this.h.edit(e.id + 'picture' + id, () => { changePicture(doc, e, id); if (from) e.cutFrom = from; else delete e.cutFrom; }); this.build(); };
+    if (e.kind === 'logo') g.append(el('div.pills', button(e.mediaAssetId === PERSON ? 'Choose the picture' : 'Change image', () => (e.part === 'person' ? this.person(e, () => {}) : this.h.pickLogo(id => picture(id))), e.mediaAssetId === PERSON ? 'primary' : '', 'image'),
+      ...(e.cutFrom ? [button('Bring background back', () => picture(e.cutFrom!))] : e.mediaAssetId.startsWith('builtin:') ? [] : [button('Remove background', () => this.h.cutOut(e.mediaAssetId, false, id => picture(id, e.mediaAssetId)))])),
       numberRow('Turning', -90, 90, 0.5, () => e.spin ?? 0, v => set('spin')(v), v => (v ? `${v}°/s` : 'Off')), toggle('One colour', !!e.tint, set('tint', true)));
-    g.append(pc('Size', 'size', 20, 400), pc('Opacity', 'opacity', 10, 100), pc('Horizontal position', 'x', 0, 100), pc('Vertical position', 'y', 0, 100));
-    if (e.kind === 'logo' && e.tint) g.append(colourRow('Colour', e.color, set('color')));
+    const s2 = (v: number) => (v ? `${v} s` : 'Off'), fade = (label: string, k: 'fadeIn' | 'fadeOut') => numberRow(label, 0, 3, 0.1, () => e[k] ?? 0, v => set(k)(v), s2);
+    g.append(pc('Size', 'size', 20, 400), pc('Opacity', 'opacity', 10, 100), pc('Horizontal position', 'x', 0, 100), pc('Vertical position', 'y', 0, 100), fade('Fade in', 'fadeIn'), fade('Fade out', 'fadeOut'), numberRow('Glow', 0, 200, 5, () => Math.round((e.glow ?? 0) * 100), v => set('glow')(v / 100), v => (v ? v + '%' : 'Off')));
+    if (e.kind === 'logo' && (e.tint || e.glow)) g.append(colourRow('Colour', e.color, set('color')));
     if (e.kind !== 'logo') g.append(row('Font', choices(FONTS.map(f => ({ value: f as string, label: f })), () => e.font, set('font'))), toggle('Bold', e.bold, set('bold')), toggle('Shadow', e.shadow, set('shadow')), colourRow('Colour', e.color, set('color')));
     const shows = e.start <= 0 && e.end < 0 ? 'Whole video' : e.end < 0 ? 'From ' + clock(e.start) : `${clock(e.start)} to ${clock(e.end)}`, times = (from: number, to: number) => { this.h.edit(e.id + 'time', () => { e.start = from; e.end = to; }); this.build(); };
     g.append(el('div.row', el('div.row-head', el('span.label', 'Shows'), el('span.value', shows)), el('div.pills', button('Whole video', () => times(0, -1)), button('Start here', () => times(this.h.time(), e.end > this.h.time() ? e.end : -1)),

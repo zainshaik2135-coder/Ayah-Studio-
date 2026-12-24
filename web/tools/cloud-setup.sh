@@ -10,8 +10,8 @@ if ! need google-chrome; then # the real one: Chromium cannot write H.264, which
   curl -fsSL -o /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
   $sudo apt-get install -y -qq /tmp/chrome.deb
 fi
-# only the one model the website uses, not the 700 MB of the phone apps
-git lfs pull --include="AssetSources/models/hisnlabs-tajweed-v2/onnx/model-int8.onnx"
+# only the two models the website uses, not the 700 MB of the phone apps
+git lfs pull --include="AssetSources/models/hisnlabs-tajweed-v2/onnx/model-int8.onnx,AssetSources/models/modnet/model_quantized.onnx"
 python3 -m venv "$HOME/.ayah-venv" 2>/dev/null || { $sudo apt-get install -y -qq python3-venv; python3 -m venv "$HOME/.ayah-venv"; }
 "$HOME/.ayah-venv/bin/pip" install -q fonttools brotli numpy onnxruntime
 "$HOME/.ayah-venv/bin/python" web/tools/assets.py

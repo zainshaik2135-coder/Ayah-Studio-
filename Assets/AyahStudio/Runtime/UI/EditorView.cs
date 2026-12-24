@@ -256,6 +256,8 @@ namespace AyahStudio.UI
             AddClipTool(toolbar, "Back", "back", DeselectClip);
             AddClipTool(toolbar, "Split", "split", DoSplit);
             AddClipTool(toolbar, "Duplicate", "duplicate", DoDuplicate);
+            AddClipTool(toolbar, "Volume", "volume", ShowClipVolume);
+            AddClipTool(toolbar, "Transition", "split", ShowClipTransition);
             AddClipTool(toolbar, "Delete", "trash", DoDelete);
             foreach (var tool in SectionGate.All)
             {
@@ -2955,7 +2957,8 @@ namespace AyahStudio.UI
                 if (_state.openPanel == ToolType.Captions)
                     _sectionPane.Add(BuildCaptionSection());
                 else
-                    _sectionPane.Add(new ToolPanelView(_state.openPanel, CloseSection, null).Root);
+                    _sectionPane.Add(new ToolPanelView(_state.openPanel, CloseSection,
+                        _state.openPanel == ToolType.Text ? BuildElementsBody : (Func<VisualElement>)null).Root);
                 RefreshToolbar();
             }
             ApplyCaptionChrome();
@@ -3245,6 +3248,8 @@ namespace AyahStudio.UI
             RefreshTimeline();
             RefreshToolbar();
             if (_state.openPanel == ToolType.Captions) RebuildSection(); // the document may be a new object after undo
+            ElementRules.Changed();
+            if (_state.openPanel == ToolType.Text) FillElements();
             MarkDirty();
         }
 

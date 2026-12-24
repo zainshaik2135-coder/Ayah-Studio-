@@ -247,7 +247,7 @@ namespace AyahStudio.UI
         private static string Describe(ManualCaption c)
         {
             if (c == null) return "one caption";
-            if (c.kind == ManualCaptionKind.Phrase) return c.phraseKey == ManualCaption.PhraseBismillah ? "this Bismillah" : "this A'udhu";
+            if (c.kind == ManualCaptionKind.Phrase) return "this " + (CaptionPhrases.ByKey(c.phraseKey)?.Label ?? "phrase");
             return c.startWord == c.endWord
                 ? string.Format("caption {0}:{1}, word {2}", c.surah, c.ayah, c.startWord + 1)
                 : string.Format("caption {0}:{1}, words {2}-{3}", c.surah, c.ayah, c.startWord + 1, c.endWord + 1);

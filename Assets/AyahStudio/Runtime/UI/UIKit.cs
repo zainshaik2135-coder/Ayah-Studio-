@@ -234,6 +234,7 @@ namespace AyahStudio.UI
                     case "next": Path(9.5f, 5.5f, 16, 12, 9.5f, 18.5f); break;
                     case "minus": Path(5, 12, 19, 12); break;
                     case "swap": Path(4, 8, 19, 8); Path(15, 4, 19, 8, 15, 12); Path(20, 16, 5, 16); Path(9, 12, 5, 16, 9, 20); break;
+                    case "volume": Shape(1, 3, 9, 7, 9, 12.5f, 4.5f, 12.5f, 19.5f, 7, 15, 3, 15); Path(16, 9, 17.5f, 12, 16, 15); Path(19, 6, 21.5f, 12, 19, 18); break;
                     case "mute": Shape(1, 3, 9, 7, 9, 12.5f, 4.5f, 12.5f, 19.5f, 7, 15, 3, 15); Path(16.5f, 9.5f, 21.5f, 14.5f); Path(21.5f, 9.5f, 16.5f, 14.5f); break;
                     case "close": Path(6, 6, 18, 18); Path(18, 6, 6, 18); break;
                     case "undo": Path(9, 4.5f, 4, 9.5f, 9, 14.5f); Bend(5, 4, 9.5f, 20, 9.5f, 20, 19.5f, 12, 19.5f); break;

@@ -80,6 +80,9 @@ namespace AyahStudio.Media.Playback
         /// <summary>Playback speed for frames and the clip's own sound (1 = normal).</summary>
         void SetRate(float rate) { }
 
+        /// <summary>The playing clip's own sound level, 0..1 (clip volume / mute).</summary>
+        void SetVolume(float volume) { }
+
         /// <summary>Current decoded position in seconds (0 when unknown).</summary>
         double PositionSeconds { get; }
 

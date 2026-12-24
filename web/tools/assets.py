@@ -45,6 +45,8 @@ def main():
     jobs += [(ROOT / f'AssetSources/fonts/copper/{f}.ttf', OUT / f'fonts/translation/copper-{w}.woff2') for f, w in (('AyahCopper-Light', 'Regular'), ('CopperplateCC-Bold', 'Bold'))]
     copy(ROOT / 'AssetSources/fonts/copper/OFL.txt', OUT / 'licenses/Copperplate-CC-OFL.txt')
     copy(ROOT / 'AssetSources/templates/purple-flower/flower.webp', OUT / 'templates/flower.webp')  # made from a CC0 photo (tools/flower.py)
+    for f in ('earphones', 'person'): copy(ROOT / f'AssetSources/templates/light-on-black/{f}.webp', OUT / f'templates/{f}.webp')  # ours (tools/stickers.py)
+    copy(ROOT / 'AssetSources/models/modnet/model_quantized.onnx', OUT / 'finder/modnet.bin')  # cuts people out of pictures: MODNet (Apache-2.0)
     for v in ('qpc-v2', 'qpc-v1'):
         jobs.append((RES / f'fonts/{v}/p1.ttf', OUT / f'fonts/pages/{v}/p1.woff2'))
         jobs += [(ROOT / f'AssetSources/page-fonts/{v}/p{n}.ttf', OUT / f'fonts/pages/{v}/p{n}.woff2') for n in range(2, 605)]

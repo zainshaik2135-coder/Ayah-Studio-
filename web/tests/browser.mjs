@@ -118,7 +118,12 @@ const PARTS = {
         for(let y=0;y<6;y++) for(let x=0;x<6;x++) corner=Math.max(corner,at(p,x,y)); for(let y=h*.72|0;y<h*.76;y++) for(let x=w*.3|0;x<w*.7;x++){ dark=Math.min(dark,at(p,x,y)); cutMax=Math.max(cutMax,at(cut,x,y)); }
         const edge=Math.round(h*(1-high/100)/2); for(let y=edge-3;y<edge+3;y++) for(let x=w*.3|0;x<w*.7;x++) moved+=Math.abs(at(p,x,y)-at(later,x,y)); nums.push([n,corner,dark,far,moved,cutMax,A.gl.getError()]);
         const b=new OffscreenCanvas(w,h),x=b.getContext('2d'),d=x.createImageData(w,h); for(let y=0;y<h;y++)d.data.set(p.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4); x.putImageData(d,0,0); const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(b,0,0); out[n]=c.toDataURL('image/png'); A.dispose(); B.dispose(); }
-      return {out,nums};`);
+      // its parts on their own: faded colours, a fade to a colour between clips, the end of the video
+      { const w=320,h=180,A=new G(new OffscreenCanvas(w,h),M.lib.still), clips=M.doc.videoClips.map(c=>({...c,transition:'',transitionLength:1})), bare={...M.doc,elements:[],overlays:[],videoClips:clips}, mean=(d,t)=>{ A.render({doc:d,time:t,...pic,caption:null,local:null}); const p=new Uint8Array(w*h*4); A.gl.readPixels(0,0,w,h,A.gl.RGBA,A.gl.UNSIGNED_BYTE,p); let lo=255,hi=0; for(let i=0;i<p.length;i+=4){ lo=Math.min(lo,p[i]); hi=Math.max(hi,p[i]) } return [lo,hi] };
+        const cut=clips[1].timelineStart, end=clips[1].timelineStart+clips[1].sourceOut-clips[1].sourceIn; M.touchLook();
+        out.parts={plain:mean(bare,2), faded:mean({...bare,overlays:[{type:'fxFaded',enabled:true,values:{values:[]}}]},2), cut:mean({...bare,videoClips:[clips[0],{...clips[1],transition:'colour',transitionColour:'#804020'}]},cut), before:mean({...bare,ends:{fadeIn:1,fadeOut:1,colour:'#804020',textApart:false}},2), start:mean({...bare,ends:{fadeIn:1,fadeOut:1,colour:'#804020',textApart:false}},0), end:mean({...bare,ends:{fadeIn:1,fadeOut:1,colour:'#804020',textApart:false}},end)}; A.dispose(); }
+      const parts=out.parts; delete out.parts; return {out,nums,parts};`);
+    console.log(JSON.stringify(r.parts)); for (const k of ['cut', 'start', 'end']) assert.ok(r.parts[k].every(v => Math.abs(v - 128) <= 1), k + ' is the colour'); assert.deepEqual(r.parts.before, r.parts.plain); assert.ok(r.parts.faded[0] >= 40 && r.parts.faded[1] <= 168, 'faded colours');
     for (const [k, v] of Object.entries(r.out)) writeFileSync(join(out, 'film-' + k + '.png'), Buffer.from(v.split(',')[1], 'base64'));
     console.log(r.nums.map(x => `${x[0]}: corner ${x[1]}, darkest inside ${x[2]}, preview/export ${x[3]}, edge moved ${x[4]}, at a cut ${x[5]}`).join('\n'));
     for (const [n, corner, dark, far, moved, cut, error] of r.nums) { assert.equal(error, 0, n); assert.ok(corner <= 6, n + ': the frame is dark'); assert.ok(dark >= 32, n + ': no black inside'); assert.ok(far <= 2, n + ': the export looks the same'); assert.ok(moved > 0, n + ': the edge shakes'); assert.ok(cut < 65, n + ': faded away at the cut'); }
@@ -349,8 +354,8 @@ const PARTS = {
     const E = () => js('const e=ayah.doc.elements[0]; return [e.start,e.end,e.x,e.y,e.size]'), at = t => js(`const r=document.querySelector('.main-pane .timeline').getBoundingClientRect(); return [r.x+ayah.timeline.x(${t}), r.y+90+12]`);
     await js('ayah.timeline.zoom(60)'); await wait(80);
     let [ex, ey] = await at(6); await mouse(ex + 8, ey, (await at(3))[0] + 8, ey); let e = await E(); assert.ok(Math.abs(e[1] - 3) < 0.1, 'end grip: ' + e);
-    const was = await js('return ayah.player.time'); await mouse((await at(1.5))[0], ey, (await at(2))[0], ey); // dragging over it scrolls, it stays
-    assert.deepEqual((await E()).slice(0, 2), e.slice(0, 2), 'a scroll must not move it'); assert.ok(Math.abs(await js('return ayah.player.time') - was + 0.5) < 0.1, 'scrolled');
+    const was = await js('return ayah.player.time'); await mouse((await at(1.5))[0], ey, (await at(2))[0], ey); // a mouse moves it at once, the playhead stays
+    { const n = await E(); assert.ok(Math.abs(n[0] - e[0] - 0.5) < 0.1 && Math.abs(n[1] - e[1] - 0.5) < 0.1, 'moved half a second: ' + n); } assert.ok(Math.abs(await js('return ayah.player.time') - was) < 0.05, 'did not scroll'); await js('ayah.undo()'); await wait(100);
     await js(`ayah.player.seekTo(${was})`); await wait(80);
     { const m = (type, x) => cdp('Input.dispatchMouseEvent', { type, x, y: ey, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 }), a = (await at(1.5))[0], b = (await at(2))[0]; await m('mousePressed', a); await wait(400); for (let i = 1; i <= 5; i++) { await m('mouseMoved', a + (b - a) * i / 5); await wait(25); } await m('mouseReleased', b); await wait(120); }
     e = await E(); assert.ok(Math.abs(e[0] - 0.5) < 0.1 && Math.abs(e[1] - 3.5) < 0.1, 'moved in time: ' + e);

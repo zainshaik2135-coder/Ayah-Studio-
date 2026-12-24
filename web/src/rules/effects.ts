@@ -7,6 +7,7 @@ import {
 } from '../model/document.ts';
 import { cho, col, look, normalize, num, styleFrom, Values, type Field } from './style.ts';
 import { placeAll } from './captions.ts';
+import { clipEnd, findMedia } from '../model/document.ts';
 import { NODE_EFFECTS } from '../generated/nodeEffects.ts';
 import { NATURE_EFFECTS } from './natureEffects.ts';
 
@@ -47,6 +48,7 @@ const LIST: readonly EffectDef[] = [
     pct('speed', 'Speed', 100, 30, 200), pct('wind', 'Wind', 12, -60, 60), colour('#DCE8F5')),
   video('fxDots', 'Glowing dots', 'Nature', 3200, 10, true, { amount: '60', speed: '250' }, pct('amount', 'Amount', 35), pct('size', 'Size', 100, 30, 300),
     pct('speed', 'Speed', 100, 10, 400), colour('#FFFFFF')),
+  video('fxDust', 'Rising dust', 'Nature', 3300, -1, true, { size: '250' }, pct('amount', 'Amount', 40), pct('size', 'Size', 100, 30, 400), pct('speed', 'Speed', 100, 0, 400), pct('wind', 'Sideways', 8, -100, 100), pct('glow', 'Shine', 100, 0, 200), colour('#FFFFFF')),
   video('fxBw', 'Black and white', 'Colour correction', 2000, 1, false, {}, pct('amount', 'Amount', 100), pct('brightness', 'Brightness', 0, -100), pct('contrast', 'Contrast', 10, -50),
     colour('#FFFFFF', 'Shadow tint', 'tint'), cho('clips', 'Clips', M, ['All clips', 'First clip only'], 0)),
   video('fxVignette', 'Soft vignette', 'Stylize', 2100, 2, false, { amount: '100' }, pct('amount', 'Amount', 75), pct('size', 'Size', 50)),
@@ -56,6 +58,9 @@ const LIST: readonly EffectDef[] = [
   video('fxOldFilm', 'Old film', 'Stylize', 5500, -1, true, {}, pct('wide', 'Window width', 97, 20), pct('high', 'Window height', 88, 20), pct('round', 'Corners', 50), pct('soft', 'Soft edge', 50),
     pct('shake', 'Shake', 50), pct('fade', 'Faded colours', 100), colour('#2D2824', 'Black becomes', 'black'), colour('#A39681', 'White becomes', 'white'), pct('grain', 'Grain', 50), pct('flicker', 'Flicker', 35),
     colour('#030303', 'Frame colour', 'border'), cho('cuts', 'Fade between clips', M, OFF_ON, 1), cho('ending', 'Fade out at end', M, OFF_ON, 1), num('length', 'Fade length', M, 0.6, 0.1, 2, 0.05, ' s')),
+  // The parts of Old film that nothing else gives, on their own.
+  video('fxFilmFrame', 'Film frame', 'Stylize', 5600, -1, true, {}, pct('wide', 'Window width', 97, 20), pct('high', 'Window height', 88, 20), pct('round', 'Corners', 50), pct('soft', 'Soft edge', 50), pct('shake', 'Shake', 50), colour('#030303', 'Frame colour', 'border')),
+  video('fxFaded', 'Faded colours', 'Colour correction', 2200, -1, false, {}, pct('fade', 'Strength', 100), colour('#2D2824', 'Black becomes', 'black'), colour('#A39681', 'White becomes', 'white')),
   video('fxGlitch', 'Glitch', 'Glitch', 6000, 5, true, { often: '100', strength: '100' }, pct('strength', 'Strength', 50), pct('often', 'How often', 60), pct('split', 'Colour split', 50)),
   // Node smears these two on purpose; the switch is ours.
   ...NODE_EFFECTS.map(d => (d.type === 'nvGlitchPrism' || d.type === 'nvGlitchWind' ? { ...d, fields: [...d.fields, cho('blur', 'Blur', M, OFF_ON, 1)] } : d)), ...NATURE_EFFECTS,
@@ -169,12 +174,20 @@ export interface Template {
   effects: [string, Record<string, string>, EffectMask?][];
   /** Where things stand, by the shape of the canvas (16:9, 1:1, 4:5, 9:16). */
   places: readonly TemplatePlace[];
-  elements(p: TemplatePlace): Partial<ProjectElement>[];
+  /** first = when the first caption starts, null = there is none yet. */
+  elements(p: TemplatePlace, first?: number | null): Partial<ProjectElement>[];
+  /** The rows of its effects, 0 = in front; its elements bring their own. */ rows?: Record<string, number>;
 }
 /** Text: centre, width, size; translation: centre height, width. */
-interface TemplatePlace { x: number; y: number; w: number; size: number; trY: number; trW: number; surahY?: number; flower?: [number, number, number]; clear?: [number, number, number, number]; /** Old film: the window's width and height, %. */ film?: [number, number] }
+interface TemplatePlace { /** Arabic and translation as one block around x, y. */ together?: boolean; /** The person: centre, bottom edge, height in short sides. */ person?: [number, number, number]; /** Earphones: height of the picture and its line, size. */ intro?: [number, number, number]; x: number; y: number; w: number; size: number; trY: number; trW: number; surahY?: number; flower?: [number, number, number]; clear?: [number, number, number, number]; /** Old film: the window's width and height, %. */ film?: [number, number] }
 const BOTH = { arabic: 'On', translation: 'On' };
-export const FLOWER = 'builtin:flower';
+export const FLOWER = 'builtin:flower', EARPHONES = 'builtin:earphones', PERSON = 'builtin:person', HINT = 'USE EARPHONES FOR THE BEST EXPERIENCE';
+/** Pictures that come with the app: the Stickers of the Text tool. */
+export const STICKERS: readonly { id: string; name: string; look: Partial<ProjectElement> }[] = [
+  { id: EARPHONES, name: 'Earphones', look: { x: 0.5, y: 0.44, size: 0.7, glow: 1, fadeIn: 0.8, fadeOut: 0.8 } },
+  { id: FLOWER, name: 'Flower', look: { x: 0.2, y: 0.75, size: 2, spin: 6.5, color: '#5A34D8' } },
+];
+const builtIn = (id: string): boolean => id.startsWith('builtin:');
 export const TEMPLATES: readonly Template[] = [
   {
     // From the user's reference video (2026-12-24), measured: the flower turns 6.45 degrees a second, the heat wave moves things 2 px of 720.
@@ -217,13 +230,68 @@ export const TEMPLATES: readonly Template[] = [
       ['transition', { in: 'Fade', inTime: '0.5', out: 'Fade', outTime: '0.5', ...BOTH }],
     ],
   },
+  {
+    // From the user's reference video (2026-12-25, 720 x 404), measured: black, a person cut out in black and white on the right, white text on the
+    // left, everything with the same glow and in one calm heat wave (3.5 px, 2.95 s), dust that rises in front; earphones before the recitation.
+    id: 'light', name: 'Light on black', wantsTranslation: true,
+    arabic: { shadowOn: '0', lineSpacing: '95' }, translation: { size: '92', bold: '1', italic: '1', shadowOn: '0', gap: '2' },
+    places: [
+      { x: 0.313, y: 0.472, w: 0.58, size: 1, trY: 0, trW: 0.5, together: true, person: [0.754, 1.02, 0.86], intro: [0.44, 0.562, 0.64] },
+      { x: 0.5, y: 0.2, w: 0.92, size: 0.95, trY: 0, trW: 0.9, together: true, person: [0.5, 1.02, 0.64], intro: [0.44, 0.555, 0.7] },
+      { x: 0.5, y: 0.2, w: 0.92, size: 1, trY: 0, trW: 0.9, together: true, person: [0.5, 1.016, 0.8], intro: [0.45, 0.55, 0.75] },
+      { x: 0.5, y: 0.26, w: 0.92, size: 1.05, trY: 0, trW: 0.9, together: true, person: [0.5, 1.012, 1], intro: [0.46, 0.53, 0.85] },
+    ],
+    elements: (p, first) => {
+      // The earphones show until the recitation starts; when it starts at once there is no time for them.
+      const till = Math.min(4.6, (first ?? 5) - 0.3), intro = till >= 1.5, [x, bottom, high] = p.person!, [y, lineY, size] = p.intro!;
+      return [
+        { kind: 'logo', part: 'person', mediaAssetId: PERSON, x, y: bottom, size: high, start: intro ? till + 0.2 : 0, tint: true, color: '#FFFFFF', shadow: false, fadeIn: 0.7, fadeOut: 0.7, layer: 4 },
+        ...(intro ? [{ kind: 'logo', part: 'earphones', mediaAssetId: EARPHONES, x: 0.5, y, size, start: Math.min(0.5, till / 6), end: till, shadow: false, fadeIn: 0.9, fadeOut: 0.8, layer: 5 },
+          { kind: 'text', part: 'hint', text: HINT, x: 0.5, y: lineY, size: size * 0.9, opacity: 0.6, start: Math.min(0.5, till / 6), end: till, shadow: false, fadeIn: 0.9, fadeOut: 0.8, layer: 6 }] as const : []),
+      ];
+    },
+    rows: { fxDust: 1, nvHeatWave: 2, nvGlow: 3, nvFillColor: 7 },
+    effects: [
+      ['nvFillColor', { layer: VIDEO_ONLY, fill_color2: '#000000', fill_blend: 'Alpha' }],
+      ['nvGlow', { layer: TOGETHER, scattering: '8', low: '0.25', high: '1', intensity: '1', color: '#FFFFFF' }],
+      ['nvHeatWave', { layer: TOGETHER, form: 'Even', speed: '0.5', scale: '1', amplitude: '0.009' }],
+      ['fxDust', { layer: TOGETHER, amount: '60' }],
+      ['transition', { in: 'Fade', inTime: '0.6', out: 'Fade', outTime: '0.6', ...BOTH }],
+    ],
+  },
 ];
+/** Height of a picture for its width. */
+const tall = (doc: ProjectDocument, id: string): number => { const m = findMedia(doc, id); return m?.pixelWidth ? m.pixelHeight / m.pixelWidth : 1; };
+/** A person stands: as high as asked (in short sides) and with the feet at `bottom`, whatever shape the picture has. */
+function stand(doc: ProjectDocument, e: ProjectElement, high: number, bottom: number): void {
+  const k = tall(doc, e.mediaAssetId), side = Math.min(1, [16 / 9, 1, 0.8, 9 / 16][doc.metadata.aspectRatio] ?? 1); // short side / height
+  e.size = Math.min(4, Math.max(0.2, high / k / 0.22));
+  e.y = bottom - (e.size * 0.22 * k * side) / 2;
+}
+/** Another picture in its place; a person keeps height and feet. */
+export function changePicture(doc: ProjectDocument, e: ProjectElement, id: string): void {
+  if (e.part === 'person') {
+    const side = Math.min(1, [16 / 9, 1, 0.8, 9 / 16][doc.metadata.aspectRatio] ?? 1), high = e.size * 0.22 * tall(doc, e.mediaAssetId), bottom = e.y + (high * side) / 2;
+    e.mediaAssetId = id;
+    stand(doc, e, high, bottom);
+  } else e.mediaAssetId = id;
+}
+/** When the first caption starts on the timeline. */
+export function firstCaption(doc: ProjectDocument): number | null {
+  let first: number | null = null;
+  for (const c of [...doc.videoClips, ...doc.audioClips]) for (const k of doc.manualCaptions) {
+    const t = c.timelineStart + k.start - c.sourceIn;
+    if (k.mediaId === c.id && k.kind !== CapKind.Silence && k.end > c.sourceIn && t < clipEnd(c)) first = Math.min(first ?? Infinity, Math.max(c.timelineStart, t));
+  }
+  return first;
+}
+const madeOwn = (e: ProjectElement): boolean => (e.kind === 'logo' ? !builtIn(e.mediaAssetId) : e.text !== HINT);
 const dropOwnLooks = (doc: ProjectDocument): void => {
   for (const c of doc.manualCaptions) { c.arabicStyle = overrides(); c.translationStyle = overrides(); c.overlayStyle = overrides(); }
 };
 /** Replaces the whole look for every caption. The caller makes it one undo step. */
 export function applyTemplate(doc: ProjectDocument, t: Template, english: number): void {
-  const p = t.places[doc.metadata.aspectRatio] ?? t.places[0]!, things = t.elements(p), before = TEMPLATES.find(x => x.id === doc.templateId);
+  const p = t.places[doc.metadata.aspectRatio] ?? t.places[0]!, things = t.elements(p, firstCaption(doc)), before = TEMPLATES.find(x => x.id === doc.templateId);
   const names = [things, before?.elements(before.places[0]!) ?? []].some(l => l.some(e => e.kind === 'surah')); // a surah name goes only for a new one, or with the template it came from
   doc.captionLook = { arabic: styleFrom(t.arabic, 'arabic'), translation: styleFrom(t.translation, 'translation'), translationId: doc.captionLook.translationId || (t.wantsTranslation ? english : 0) };
   dropOwnLooks(doc);
@@ -234,12 +302,19 @@ export function applyTemplate(doc: ProjectDocument, t: Template, english: number
     for (const [k, v] of Object.entries(values)) writeEffect(doc, type, k, v);
     if (type === 'fxOldFilm' && p.film) { writeEffect(doc, type, 'wide', String(p.film[0])); writeEffect(doc, type, 'high', String(p.film[1])); }
     const o = doc.overlays.find(x => x.type === type);
+    if (o && t.rows?.[type] !== undefined) o.layer = t.rows[type]!;
     if (o && mask) o.mask = { ...mask };
     else if (o && type === 'nvRaindropPro' && p.clear) o.mask = { ...newMask('ellipse'), x: p.clear[0], y: p.clear[1], w: p.clear[2], h: p.clear[3], feather: 0.3, invert: true }; // everywhere but on the words
   }
-  placeAll(doc, { ...doc.captionPlacement, centerX: p.x, centerY: p.y, width: p.w, scale: p.size, trDetached: true, trX: p.x, trY: p.trY, trWidth: p.trW, trScale: p.size });
+  placeAll(doc, { ...doc.captionPlacement, centerX: p.x, centerY: p.y, width: p.w, scale: p.size, trDetached: !p.together, trX: p.x, trY: p.trY, trWidth: p.trW, trScale: p.size });
   const name = doc.elements.find(e => e.kind === 'surah')?.surah ?? 0; // the surah somebody chose stays chosen
-  doc.elements = [...doc.elements.filter(e => !(names && e.kind === 'surah') && e.mediaAssetId !== FLOWER), ...things.map(e => ({ ...newElement(e.kind!), ...e, ...(e.kind === 'surah' ? { surah: name } : {}) }))];
+  const parts = doc.elements.filter(e => e.part), made = things.map(e => { // what the user put into a part of a template stays in it
+    const x: ProjectElement = { ...newElement(e.kind!), ...e, ...(e.kind === 'surah' ? { surah: name } : {}) }, old = parts.find(q => q.part && q.part === x.part && madeOwn(q));
+    if (old) Object.assign(x, { text: old.text, mediaAssetId: old.mediaAssetId, ...(old.cutFrom ? { cutFrom: old.cutFrom } : {}) });
+    if (x.part === 'person') stand(doc, x, x.size, x.y);
+    return x;
+  });
+  doc.elements = [...doc.elements.filter(e => !(names && e.kind === 'surah') && !(e.mediaAssetId === FLOWER && !e.part) && !(e.part && (!madeOwn(e) || things.some(x => x.part === e.part)))), ...made];
   doc.templateId = t.id;
   look.touch();
 }
@@ -250,7 +325,7 @@ export interface Preset {
 }
 export const capturePreset = (doc: ProjectDocument, name: string): Preset => clone({
   id: newId(), name: name.trim().slice(0, 40) || 'My look', captionLook: doc.captionLook, overlays: doc.overlays, captionPlacement: doc.captionPlacement,
-  captionScript: doc.captionScript, elements: doc.elements.filter(e => e.kind !== 'logo' || e.mediaAssetId === FLOWER),
+  captionScript: doc.captionScript, elements: doc.elements.filter(e => e.kind !== 'logo' || builtIn(e.mediaAssetId) || e.part === 'person').map(e => (builtIn(e.mediaAssetId) || e.kind !== 'logo' ? e : { ...e, mediaAssetId: PERSON, cutFrom: '' })),
 });
 export function applyPreset(doc: ProjectDocument, preset: Preset): void {
   const p = clone(preset);
@@ -259,7 +334,9 @@ export function applyPreset(doc: ProjectDocument, preset: Preset): void {
   dropOwnLooks(doc);
   doc.overlays = p.overlays;
   placeAll(doc, p.captionPlacement);
-  doc.elements = [...doc.elements.filter(e => e.kind === 'logo' && e.mediaAssetId !== FLOWER), ...p.elements.map(e => ({ ...e, id: newId() }))];
+  const person = doc.elements.find(e => e.part === 'person' && madeOwn(e)), takes = !!person && p.elements.some(e => e.part === 'person'); // the user's person steps into the preset's place
+  doc.elements = [...doc.elements.filter(e => e.kind === 'logo' && !builtIn(e.mediaAssetId) && !(takes && e === person)), ...p.elements.map(e => ({ ...e, id: newId() }))];
+  if (takes) for (const e of doc.elements) if (e.part === 'person') { changePicture(doc, e, person!.mediaAssetId); if (person!.cutFrom) e.cutFrom = person!.cutFrom; }
   doc.templateId = '';
   look.touch();
 }
@@ -279,4 +356,9 @@ export function newElement(kind: ProjectElement['kind']): ProjectElement {
 /** Its own choice, else the first captioned ayah's surah (0 = none yet). */
 export const surahOf = (doc: ProjectDocument, e: ProjectElement): number =>
   e.surah >= 1 && e.surah <= 114 ? e.surah : doc.manualCaptions.find(c => c.kind === CapKind.Words && c.surah >= 1)?.surah ?? 0;
+/** How much of a thing that comes and goes is there, 0..1. videoEnd = where it stops when it shows to the end. */
+export function elementLight(e: ProjectElement, t: number, videoEnd: number): number {
+  const k = Math.min(1, e.fadeIn ? (t - e.start) / e.fadeIn : 1, e.fadeOut ? ((e.end < 0 ? videoEnd : e.end) - t) / e.fadeOut : 1);
+  return k <= 0 ? 0 : k * k * (3 - 2 * k);
+}
 export const elementShows = (e: ProjectElement, t: number): boolean => t >= e.start && (e.end < 0 || t < e.end);

@@ -24,6 +24,8 @@ final class AudioLane {
     private final String path;
     private volatile int state = STATE_NOT_READY;
     private volatile boolean muted;
+    /** The clip's own sound level 0..1 (clip volume). */
+    private volatile float gain = 1f;
     private volatile boolean prepared;
     private MediaPlayer player;
 
@@ -282,6 +284,11 @@ final class AudioLane {
         applyVolume();
     }
 
+    void setGain(float g) {
+        gain = Math.max(0f, Math.min(1f, g));
+        applyVolume();
+    }
+
     /** Set when a seek request has been issued and has not been confirmed landed. */
     boolean isSeekPending() {
         return seekInFlight || (seekTargetMs >= 0 && !seekLanded(seekTargetMs));
@@ -340,7 +347,7 @@ final class AudioLane {
     private void applyVolume() {
         MediaPlayer mp = player;
         if (mp == null) return;
-        float vol = muted ? 0f : 1f;
+        float vol = muted ? 0f : gain;
         try {
             mp.setVolume(vol, vol);
         } catch (Exception ignored) {

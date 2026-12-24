@@ -744,6 +744,9 @@ Label { margin: 0; padding: 0; }
 .tp-say { flex-grow: 1; flex-basis: 0; height: 36px; margin: 0 3px; }
 .tp-say > .tp-key-text { margin-left: 6px; }
 .tp-say.tp-on { background-color: var(--accent); }
+.tp-phrases { flex-wrap: wrap; }
+.tp-phrase { flex-basis: 30%; margin-bottom: 6px; }
+.tp-phrase > .tp-key-text { margin-left: 0; }
 .tp-next { flex-grow: 1; flex-basis: 0; height: 66px; margin: 0 6px 0 3px; background-color: var(--accent); overflow: hidden; }
 .tp-next > .line-icon { width: 26px; height: 26px; color: var(--text); }
 .tp-next > .tp-key-text { font-size: 16px; margin-left: 12px; }
@@ -786,3 +789,15 @@ Label { margin: 0; padding: 0; }
 .tpl-planned-title { font-size: 11px; color: #A1A1AA; margin-top: 4px; }
 .tpl-planned { font-size: 11px; color: #A1A1AA; white-space: normal; }
 .tpl-on .tpl-planned, .tpl-on .tpl-planned-title { color: var(--text); }
+/* Text tool: surah name, reciter, own text, logo */
+.el-root { padding-top: 8px; }
+.el-add .st-tab { margin: 0 3px; padding: 0 6px; font-size: 13px; }
+.el-add .st-tab > .line-icon { width: 16px; height: 16px; margin-right: 4px; }
+.el-list { margin: 4px 0; }
+.el-chip, .el-option, .el-time { margin: 3px; }
+.el-chip.st-tab-on, .el-option.st-tab-on { background-color: var(--accent); }
+.el-time { flex-grow: 1; padding: 0 8px; }
+.tpl-presets { margin: 0 8px; }
+.tpl-save { align-self: flex-start; margin: 0 4px 6px 4px; }
+.tpl-preset-row { flex-direction: row; align-items: center; }
+.tpl-preset-row > .tpl-card { flex-grow: 1; }

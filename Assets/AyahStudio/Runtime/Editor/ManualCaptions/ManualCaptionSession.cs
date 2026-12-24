@@ -22,7 +22,7 @@ namespace AyahStudio.Editor
     /// </summary>
     public sealed class ManualCaptionSession
     {
-        [Serializable] private class Snap { public List<ManualCaption> caps; public int surah, ayah, a, b; public CaptionPlacement place; public CaptionLook look; public List<OverlayEffect> overlays; public string template; }
+        [Serializable] private class Snap { public List<ManualCaption> caps; public int surah, ayah, a, b; public CaptionPlacement place; public CaptionLook look; public List<OverlayEffect> overlays; public string template; public int script = -1; public List<ProjectElement> elements; }
 
         private readonly ProjectDocument _doc;
         private readonly string _mediaId;
@@ -186,7 +186,7 @@ namespace AyahStudio.Editor
             if (!chain.Ok) return CaptionActionResult.Refuse(chain.Message);
             PushUndo();
             Add(new ManualCaption { kind = ManualCaptionKind.Phrase, phraseKey = key, start = chain.Start, end = t });
-            return CaptionActionResult.Success((key == ManualCaption.PhraseAuzubillah ? "Auzubillah" : "Bismillah") + " inserted");
+            return CaptionActionResult.Success((CaptionPhrases.ByKey(key)?.Label ?? "Phrase") + " inserted");
         }
 
         public CaptionActionResult InsertSilence(double t)
@@ -397,7 +397,9 @@ namespace AyahStudio.Editor
             place = Clone(_doc.captionPlacement),
             look = (_doc.captionLook ?? new CaptionLook()).Clone(),
             overlays = OverlayRules.CloneAll(_doc.overlays),
-            template = _doc.templateId ?? string.Empty
+            template = _doc.templateId ?? string.Empty,
+            script = _doc.captionScript,
+            elements = new List<ProjectElement>(_doc.elements ?? new List<ProjectElement>())
         });
 
         private static CaptionPlacement Clone(CaptionPlacement p) =>
@@ -413,8 +415,11 @@ namespace AyahStudio.Editor
             if (s.look != null) _doc.captionLook = s.look;
             _doc.overlays = s.overlays ?? new List<OverlayEffect>();
             _doc.templateId = s.template ?? string.Empty;
+            if (s.script >= 0) _doc.captionScript = s.script;
+            if (s.elements != null) _doc.elements = s.elements; // a preset replaces text elements
             CaptionStyles.Touch();
             OverlayRules.Touch();
+            ElementRules.Changed();
         }
 
         private void PushUndo() { _undo.Add(Snapshot()); _redo.Clear(); }

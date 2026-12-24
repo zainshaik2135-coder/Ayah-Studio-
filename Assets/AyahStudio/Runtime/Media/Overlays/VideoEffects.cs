@@ -8,7 +8,7 @@ namespace AyahStudio.Media
     public sealed class FxMaterial
     {
         public const int PassFit = 0, PassBw = 1, PassVignette = 2, PassFilm = 3, PassLeak = 4, PassGlitch = 5, PassBlur = 6, PassBlurOver = 7,
-            PassSnow = 8, PassRain = 9, PassDots = 10, PassSample = 11, PassZoom = 12, PassCuts = 13, PassStreak = 14;
+            PassSnow = 8, PassRain = 9, PassDots = 10, PassSample = 11, PassZoom = 12, PassCuts = 13, PassStreak = 14, PassDim = 15;
 
         private readonly string _shaderName;
         private Material _material;

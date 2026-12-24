@@ -1,7 +1,7 @@
 // Video effects, drawn on the video (or the backdrop) under the captions. Our own code.
 // Passes (VideoEffects.cs names them): 0 fit a picture on the canvas  1 black and white  2 vignette  3 film
 // 4 light leak  5 glitch  6 blur: one direction  7 blur: lay it over  8 snow  9 rain  10 glowing dots  11 sample picture
-// 12 slow zoom  13 cuts and ends  14 light streak
+// 12 slow zoom  13 cuts and ends  14 light streak  15 dim layer
 // 8-10 draw a mesh of small quads (vertex z = the particle's number) over a copy of the picture.
 Shader "Hidden/AyahVideoFx"
 {
@@ -24,6 +24,7 @@ Shader "Hidden/AyahVideoFx"
     // Settings, named after their keys in the catalog.
     float _amount, _size, _speed, _shape, _wind, _strength, _contrast, _brightness, _grain, _often, _split;
     float4 _color;
+    float _softness;
 
     struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
     v2f vert(appdata_img v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = v.texcoord; return o; }
@@ -46,6 +47,19 @@ Shader "Hidden/AyahVideoFx"
         float l = dot(c, float3(0.2126, 0.7152, 0.0722));
         c *= lerp(_tint.rgb, 1, smoothstep(0.0, 0.75, l));         // the tint lives in the shadows
         return float4(saturate(c), 1);
+    }
+
+    // Dim layer: the colour over the picture, evenly or darkest at one side / the middle and fading out.
+    // _shape 0 even, 1 bottom, 2 top, 3 middle, 4 left, 5 right; _size = how far it reaches; _softness = fade part.
+    float4 fragDim(v2f i) : SV_Target
+    {
+        float3 c = tex2D(_MainTex, i.uv).rgb;
+        float t = _shape < 1.5 ? i.uv.y : _shape < 2.5 ? 1 - i.uv.y : _shape < 3.5 ? abs(i.uv.y - 0.5) * 2
+                : _shape < 4.5 ? i.uv.x : 1 - i.uv.x;
+        float reach = max(_size, 0.01);
+        float d = _shape < 0.5 ? 1 : 1 - smoothstep(reach * (1 - _softness), reach + 1e-4, t);
+        float n = Hash21(i.pos.xy) - 0.5;                          // no visible steps in the fade
+        return float4(saturate(lerp(c, _color.rgb, d * _amount) + n / 255.0), 1);
     }
 
     float4 fragVignette(v2f i) : SV_Target
@@ -380,6 +394,10 @@ Shader "Hidden/AyahVideoFx"
         Pass { CGPROGRAM
             #pragma vertex vert
             #pragma fragment fragStreak
+            ENDCG }
+        Pass { CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment fragDim
             ENDCG }
     }
     Fallback Off

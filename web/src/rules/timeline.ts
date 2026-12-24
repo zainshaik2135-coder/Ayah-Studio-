@@ -226,15 +226,24 @@ export class Fling {
 }
 
 // ---------------------------------------------------------------- cuts
-export const CLIP_TRANSITIONS: readonly [string, string][] = [['', 'None'], ['flash', 'Flash'], ['dip', 'Dip to black'], ['glitch', 'Glitch']];
+export const CLIP_TRANSITIONS: readonly [string, string][] = [['', 'None'], ['flash', 'Flash'], ['dip', 'Dip to black'], ['glitch', 'Glitch'], ['colour', 'Fade to colour']];
+export const FADE_COLOUR = 4, WARM_GREY = '#2D2824';
 export const transitionKind = (k: string): number => Math.max(0, CLIP_TRANSITIONS.findIndex(x => x[0] === k));
-export function transitionAt(doc: ProjectDocument, t: number): { kind: number; length: number; since: number; until: number; apart: boolean } | null {
-  let best: { kind: number; length: number; since: number; until: number; apart: boolean } | null = null, near = Infinity;
+interface Cut { kind: number; length: number; since: number; until: number; apart: boolean; colour: string }
+/** How much of the picture is left while the whole video fades in or out; null = all of it. */
+export function endsAt(doc: ProjectDocument, t: number): { left: number; colour: string; apart: boolean } | null {
+  const { fadeIn, fadeOut, colour, textApart } = doc.ends;
+  if (fadeIn <= 0 && fadeOut <= 0) return null;
+  const left = Math.min(fadeIn > 0 ? t / fadeIn : 1, fadeOut > 0 ? (projectEnd(doc) - t) / fadeOut : 1);
+  return left >= 1 ? null : { left: Math.max(0, left), colour, apart: textApart };
+}
+export function transitionAt(doc: ProjectDocument, t: number): Cut | null {
+  let best: Cut | null = null, near = Infinity;
   for (const c of doc.videoClips.slice(1)) {
     const kind = transitionKind(c.transition), length = clamp(c.transitionLength, 0.2, 2), d = t - c.timelineStart;
     if (!kind || c.timelineStart <= EPS || Math.abs(d) > length / 2 || Math.abs(d) >= near) continue;
     near = Math.abs(d);
-    best = { kind, length, since: d >= 0 ? d : Infinity, until: d < 0 ? -d : Infinity, apart: !!c.textApart };
+    best = { kind, length, since: d >= 0 ? d : Infinity, until: d < 0 ? -d : Infinity, apart: !!c.textApart, colour: c.transitionColour ?? WARM_GREY };
   }
   return best;
 }
