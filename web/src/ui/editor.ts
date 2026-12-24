@@ -14,7 +14,7 @@ import { Player } from '../media/player.ts';
 import { store } from '../media/store.ts';
 import { defaultEdge, defaultRate, exportSupported, exportVideo, framesAt, type Exported } from '../media/export.ts';
 import { CaptionsScreen } from './captionsScreen.ts';
-import { Modal, button, choices, colourPicker, el, iconButton, modalOpen, notice, numberRow, row, setIcon, setText, show, toast, toggle } from './kit.ts';
+import { Modal, button, choices, colourPicker, colourRow, el, iconButton, modalOpen, notice, numberRow, row, setIcon, setText, show, toast, toggle } from './kit.ts';
 import { EffectsPanel, ElementsPanel, chooseEffect, elementName, independent, type ElementHost, type PanelHost } from './panels.ts';
 import { MainTimeline, THING, rowCount, zoomButtons, type Drag, type Things } from './timelines.ts';
 import { framePose, type Pose } from '../rules/motion.ts';
@@ -172,7 +172,7 @@ export class Editor {
       tool('Split', 'split', () => this.run("Can't split", () => T.split(this.doc, id, this.player.time, has))),
       tool('Duplicate', 'duplicate', () => this.run("Can't duplicate", () => T.duplicate(this.doc, id, has))),
       ...(m && m.kind !== MediaKind.Image ? [tool('Volume', 'volume', () => this.volume(f.clip))] : []),
-      ...(f.lane === 'video' && this.doc.videoClips[0] !== f.clip ? [tool('Transition', 'transition', () => this.transition(f.clip))] : []),
+      ...(f.lane === 'video' ? [tool('Transition', 'transition', () => this.transition(f.clip))] : []),
       tool('Delete', 'trash', () => this.run("Can't delete", () => T.remove(this.doc, id))));
   }
   private select(id: string | null): void { if (id) this.thing = null; this.selected = id; this.timeline.dirty = true; if (!this.captions) this.fillTools(); }
@@ -379,10 +379,19 @@ export class Editor {
     m.onclose = () => { if (this.snap() !== before) { this.remember(before); this.touched(); } };
   }
   private transition(c: TimelineClip): void {
-    const m = new Modal('Transition'), before = this.snap(), change = (f: () => void) => { f(); this.player.seekTo(c.timelineStart); this.touched(); };
-    m.body.append(row('Into this clip', choices(T.CLIP_TRANSITIONS.map(([value, label]) => ({ value, label })), () => c.transition, v => change(() => { c.transition = v; }))), numberRow('Length', 0.2, 2, 0.1, () => c.transitionLength, v => change(() => { c.transitionLength = v; }), v => v.toFixed(1) + ' s'));
+    const m = new Modal('Transition'), before = this.snap(), change = (f: () => void, at = c.timelineStart) => { f(); this.player.seekTo(at); this.touched(); };
+    const apply = (get: () => boolean, set: (v: boolean) => void, name = 'Apply to') => row(name, choices([{ value: false, label: 'Video and text' }, { value: true, label: 'Video only' }], get, set)), time = (v: number) => (v ? v.toFixed(1) + ' s' : 'Off');
+    if (this.doc.videoClips[0] !== c) {
+      const colour = colourRow('Fade colour', c.transitionColour ?? T.WARM_GREY, hex => change(() => { c.transitionColour = hex; })), see = () => show(colour, c.transition === 'colour');
+      m.body.append(row('Into this clip', choices(T.CLIP_TRANSITIONS.map(([value, label]) => ({ value, label })), () => c.transition, v => { change(() => { c.transition = v; }); see(); })), numberRow('Length', 0.2, 2, 0.1, () => c.transitionLength, v => change(() => { c.transitionLength = v; }), time), colour, apply(() => !!c.textApart, v => change(() => { c.textApart = v; })));
+      see();
+    }
+    // How the whole video begins and ends, with its first and last clip.
+    const e = this.doc.ends, first = this.doc.videoClips[0] === c, last = this.doc.videoClips.at(-1) === c, to = last ? () => T.projectEnd(this.doc) - e.fadeOut / 2 : () => e.fadeIn / 2;
+    if (first) m.body.append(numberRow('Fade in at the start', 0, 3, 0.1, () => e.fadeIn, v => change(() => { e.fadeIn = v; }, v / 2), time));
+    if (last) m.body.append(numberRow('Fade out at the end', 0, 3, 0.1, () => e.fadeOut, v => change(() => { e.fadeOut = v; }, T.projectEnd(this.doc) - v / 2), time));
+    if (first || last) m.body.append(colourRow('Colour at start and end', e.colour, hex => change(() => { e.colour = hex; }, to())), apply(() => e.textApart, v => change(() => { e.textApart = v; }, to()), 'Start and end apply to'));
     m.actions.append(button('Done', () => m.close(), 'primary'));
-    m.body.append(row('Apply to', choices([{ value: false, label: 'Video and text' }, { value: true, label: 'Video only' }], () => !!c.textApart, v => change(() => { c.textApart = v; }))));
     m.onclose = () => { if (this.snap() !== before) { this.remember(before); this.touched(); } };
   }
   private background(): void {

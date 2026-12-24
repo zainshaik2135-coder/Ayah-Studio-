@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const part = process.argv[2] ?? 'editor', n = ['effects', 'editor', 'export', 'capture', 'gestures', 'export_old_safari', 'start', 'finder', 'together', 'ai', 'mask', 'drop', 'water', 'scroll', 'sharp', 'template', 'pace', 'same', 'parts', 'layers', 'movable', 'unreached', 'movable_finger', 'compact', 'compact_pc', 'clear', 'film'].indexOf(part), web = fileURLToPath(new URL('..', import.meta.url));
+const part = process.argv[2] ?? 'editor', n = ['effects', 'editor', 'export', 'capture', 'gestures', 'export_old_safari', 'start', 'finder', 'together', 'ai', 'mask', 'drop', 'water', 'scroll', 'sharp', 'template', 'pace', 'same', 'parts', 'layers', 'movable', 'unreached', 'movable_finger', 'compact', 'compact_pc', 'clear', 'film', 'fades'].indexOf(part), web = fileURLToPath(new URL('..', import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), 'ayah-web-')), out = process.env.AYAH_TEST_OUT ?? join(tmpdir(), 'ayah-web-shots'), port = 8800 + n, debug = 9330 + n;
 mkdirSync(out, { recursive: true });
 const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);
@@ -110,18 +110,55 @@ const PARTS = {
   async film({ js, begin, add, caption, until, wait, click, shot }) {
     await begin(); await add(['a.mp4', 'b.mp4']); await js(caption + `d.manualCaptions=[{...d.manualCaptions[0],surah:5,ayah:74,startWord:0,endWord:4,start:0.2,end:5.8}]; ayah.touchLook(); ayah.player.seekTo(2); ayah.pickClip(d.videoClips[0]);`); await until('ayah.captions', 'captions screen');
     await click('Templates and presets'); await click('Old film'); await wait(2500); await shot('film-app');
-    const r = await js(`const M=ayah, out={}, nums=[]; cancelAnimationFrame(M.raf); const pic=M.rawPicture(), G=M.gpu.constructor;
+    const r = await js(`const M=ayah, out={}, nums=[], texts=[]; cancelAnimationFrame(M.raf); const pic=M.rawPicture(), G=M.gpu.constructor;
       const read=(x,w,h,t)=>{ x.render({doc:M.doc,time:t,...pic,caption:M.doc.manualCaptions[0],local:null}); const g=x.gl,p=new Uint8Array(w*h*4); g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,p); return p };
       for(const [a,n,w,h] of [[0,'wide',1280,720],[0,'ref',960,720],[1,'square',720,720],[2,'tall',720,900],[3,'phone',720,1280]]){ M.doc.metadata.aspectRatio=a; M.testTemplate(1); const A=new G(new OffscreenCanvas(w,h),M.lib.still), B=new G(new OffscreenCanvas(w,h),M.lib.still); B.fixed=true;
-        read(A,w,h,3); await new Promise(r=>setTimeout(r,500)); const p=read(A,w,h,3), q=read(B,w,h,3), later=read(A,w,h,3.2), cut=read(A,w,h,6), [wide,high]=M.doc.overlays.find(o=>o.type==='fxOldFilm').values.values.reduce((s,v)=>[v.key==='wide'?+v.value:s[0],v.key==='high'?+v.value:s[1]],[97,88]);
+        read(A,w,h,3); await new Promise(r=>setTimeout(r,500)); const p=read(A,w,h,3), q=read(B,w,h,3), later=read(A,w,h,3.2), cut=read(A,w,h,6), [wide,high]=M.doc.overlays.find(o=>o.type==='fxOldFilm').values.values.reduce((s,v)=>[v.key==='wide'?+v.value:s[0],v.key==='high'?+v.value:s[1]],[98,88]);
         let corner=0, dark=255, far=0, moved=0, cutMax=0; for(let i=0;i<p.length;i++) far=Math.max(far,Math.abs(p[i]-q[i])); const at=(b,x,y)=>b[(y*w+x)*4];
         for(let y=0;y<6;y++) for(let x=0;x<6;x++) corner=Math.max(corner,at(p,x,y)); for(let y=h*.72|0;y<h*.76;y++) for(let x=w*.3|0;x<w*.7;x++){ dark=Math.min(dark,at(p,x,y)); cutMax=Math.max(cutMax,at(cut,x,y)); }
         const edge=Math.round(h*(1-high/100)/2); for(let y=edge-3;y<edge+3;y++) for(let x=w*.3|0;x<w*.7;x++) moved+=Math.abs(at(p,x,y)-at(later,x,y)); nums.push([n,corner,dark,far,moved,cutMax,A.gl.getError()]);
-        const b=new OffscreenCanvas(w,h),x=b.getContext('2d'),d=x.createImageData(w,h); for(let y=0;y<h;y++)d.data.set(p.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4); x.putImageData(d,0,0); const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(b,0,0); out[n]=c.toDataURL('image/png'); A.dispose(); B.dispose(); }
-      return {out,nums};`);
+        const b=new OffscreenCanvas(w,h),x=b.getContext('2d'),d=x.createImageData(w,h); for(let y=0;y<h;y++)d.data.set(p.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4); x.putImageData(d,0,0); const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(b,0,0); out[n]=c.toDataURL('image/png'); 
+        // Captions with a translation of one line, two lines, and long ones: what is drawn of each text, alone on black, lies in the window and not on the other
+        const bare={...M.doc,overlays:[],elements:[]}, tr=M.doc.captionLook.translation.values, hide={key:'show',value:'0'}, bg=new G(new OffscreenCanvas(w,h),M.lib.still);
+        for(const [name,s,ay,to] of [['one',112,1,3],['two',5,74,4],['long',2,255,24]]){ const cap={...M.doc.manualCaptions[0],surah:s,ayah:ay,startWord:0,endWord:to};
+          const ink=async ()=>{ M.touchLook(); let b; for(let k=0;k<2;k++){ bg.render({doc:bare,time:3,picture:null,pictureSize:[1,1],serial:0,back:'#000000',caption:cap,local:null}); await new Promise(r=>setTimeout(r,250)); } bg.render({doc:bare,time:3,picture:null,pictureSize:[1,1],serial:0,back:'#000000',caption:cap,local:null}); b=new Uint8Array(w*h*4); bg.gl.readPixels(0,0,w,h,bg.gl.RGBA,bg.gl.UNSIGNED_BYTE,b); return b };
+          const both=await ink(), rows=new Set(bg.layout.tr.pieces.map(q=>q.line)).size; tr.push(hide); const arabic=await ink(); tr.pop();
+          const box=f=>{ let x0=w,x1=-1,y0=h,y1=-1; for(let y=0;y<h;y++)for(let x=0;x<w;x++) if(f((y*w+x)*4)){ x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,h-1-y); y1=Math.max(y1,h-1-y) } return [x0/w,x1/w,y0/h,y1/h] };
+          texts.push([n,name,rows,box(i=>arabic[i]>60),box(i=>Math.abs(both[i]-arabic[i])>60),wide/100,high/100]); }
+        M.touchLook(); A.dispose(); B.dispose(); bg.dispose(); }
+      // its parts on their own: faded colours, a fade to a colour between clips, the end of the video
+      { const w=320,h=180,A=new G(new OffscreenCanvas(w,h),M.lib.still), clips=M.doc.videoClips.map(c=>({...c,transition:'',transitionLength:1})), bare={...M.doc,elements:[],overlays:[],videoClips:clips}, mean=(d,t)=>{ A.render({doc:d,time:t,...pic,caption:null,local:null}); const p=new Uint8Array(w*h*4); A.gl.readPixels(0,0,w,h,A.gl.RGBA,A.gl.UNSIGNED_BYTE,p); let lo=255,hi=0; for(let i=0;i<p.length;i+=4){ lo=Math.min(lo,p[i]); hi=Math.max(hi,p[i]) } return [lo,hi] };
+        const cut=clips[1].timelineStart, end=clips[1].timelineStart+clips[1].sourceOut-clips[1].sourceIn; M.touchLook();
+        out.parts={plain:mean(bare,2), faded:mean({...bare,overlays:[{type:'fxFaded',enabled:true,values:{values:[]}}]},2), cut:mean({...bare,videoClips:[clips[0],{...clips[1],transition:'colour',transitionColour:'#804020'}]},cut), before:mean({...bare,ends:{fadeIn:1,fadeOut:1,colour:'#804020',textApart:false}},2), start:mean({...bare,ends:{fadeIn:1,fadeOut:1,colour:'#804020',textApart:false}},0), end:mean({...bare,ends:{fadeIn:1,fadeOut:1,colour:'#804020',textApart:false}},end)}; A.dispose(); }
+      { const w=640,h=360, A=new G(new OffscreenCanvas(w,h),M.lib.still), B=new G(new OffscreenCanvas(w,h),M.lib.still); B.fixed=true; const one=(type,v)=>({...M.doc,elements:[],overlays:[{type,enabled:true,values:{values:Object.entries(v).map(([key,value])=>({key,value}))}}]}), get=(x,d)=>{ x.render({doc:d,time:2,...pic,caption:null,local:null}); const p=new Uint8Array(w*h*4); x.gl.readPixels(0,0,w,h,x.gl.RGBA,x.gl.UNSIGNED_BYTE,p); return p }, off=(a,b)=>a.reduce((m,v,i)=>Math.max(m,Math.abs(v-b[i])),0); M.touchLook();
+        const film=get(A,one('fxOldFilm',{fade:'0',grain:'0',flicker:'0',cuts:'Off',ending:'Off'})), frame=get(A,one('fxFilmFrame',{})), plain=get(A,{...M.doc,elements:[],overlays:[]}); out.frame={film:off(film,frame),fast:off(frame,get(B,one('fxFilmFrame',{}))),faded:off(get(A,one('fxFaded',{})),get(B,one('fxFaded',{}))),plain:off(plain,frame)}; A.dispose(); B.dispose(); }
+      const {parts,frame}=out; delete out.parts; delete out.frame; return {out,nums,texts,parts,frame};`);
+    console.log(JSON.stringify(r.parts)); for (const k of ['cut', 'start', 'end']) assert.ok(r.parts[k].every(v => Math.abs(v - 128) <= 1), k + ' is the colour'); assert.deepEqual(r.parts.before, r.parts.plain); assert.ok(r.parts.faded[0] >= 40 && r.parts.faded[1] <= 168, 'faded colours');
+    console.log('film frame:', JSON.stringify(r.frame)); assert.ok(r.frame.film <= 1, 'Film frame = the window of Old film'); assert.ok(r.frame.fast <= 2 && r.frame.faded <= 2, 'the export looks the same'); assert.ok(r.frame.plain > 40);
+    for (const [n, name, rows, a, t, wide, high] of r.texts) {
+      console.log(`${n} ${name}: ${rows} line(s), Arabic x ${a.slice(0, 2).map(v => v.toFixed(3))} y ${a.slice(2).map(v => v.toFixed(3))}, translation x ${t.slice(0, 2).map(v => v.toFixed(3))} y ${t.slice(2).map(v => v.toFixed(3))}`);
+      if (name !== 'long') assert.equal(rows, name === 'one' ? 1 : 2, n + ' ' + name + ': lines');
+      assert.ok(a[3] < t[2], n + ' ' + name + ': the translation lies on the Arabic text');
+      for (const b of [a, t]) assert.ok(b[0] > (1 - wide) / 2 + 0.02 && b[1] < (1 + wide) / 2 - 0.03 && b[2] > (1 - high) / 2 + 0.02 && b[3] < (1 + high) / 2 - 0.02, n + ' ' + name + ': outside the window');
+    }
     for (const [k, v] of Object.entries(r.out)) writeFileSync(join(out, 'film-' + k + '.png'), Buffer.from(v.split(',')[1], 'base64'));
     console.log(r.nums.map(x => `${x[0]}: corner ${x[1]}, darkest inside ${x[2]}, preview/export ${x[3]}, edge moved ${x[4]}, at a cut ${x[5]}`).join('\n'));
     for (const [n, corner, dark, far, moved, cut, error] of r.nums) { assert.equal(error, 0, n); assert.ok(corner <= 6, n + ': the frame is dark'); assert.ok(dark >= 32, n + ': no black inside'); assert.ok(far <= 2, n + ': the export looks the same'); assert.ok(moved > 0, n + ': the edge shakes'); assert.ok(cut < 65, n + ': faded away at the cut'); }
+  },
+  // Transition window: fade to a colour between clips, fade in and out of the whole video; undo, reopening, and what is in the exported file.
+  async fades({ js, begin, add, cdp, until, click, wait, shot }) {
+    await begin(); await add(['a.mp4', 'b.mp4']); await wait(300);
+    const open = async i => { await js(`ayah.select(ayah.doc.videoClips[${i}].id)`); await click('Transition'); await until(`document.querySelector('dialog[open]')`, 'window'); }, done = async () => { await click('Done'); await until(`!document.querySelector('dialog[open]')`, 'closed'); };
+    const names = () => js(`return document.querySelector('dialog[open]').innerText`), set = (name, v) => js(`const r=[...document.querySelectorAll('dialog[open] .row')].find(e=>e.textContent.includes(${JSON.stringify(name)})), i=r.querySelector('input[type=range]'); i.value=${v}; i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true}));`), ends = () => js('return [ayah.doc.ends.fadeIn,ayah.doc.ends.fadeOut,ayah.doc.videoClips[1].transition]');
+    await open(0); const first = await names(); assert.ok(/Fade in at the start/.test(first) && !/Fade out at the end|Into this clip/.test(first), first); await set('Fade in at the start', 1); await shot('fades-first'); await done(); assert.deepEqual(await ends(), [1, 0, '']);
+    await open(1); const last = await names(); assert.ok(/Fade out at the end/.test(last) && /Into this clip/.test(last) && !/Fade in at the start/.test(last), last); await click('Fade to colour'); await set('Length', 1); await set('Fade out at the end', 1); await shot('fades-last'); await done(); assert.deepEqual(await ends(), [1, 1, 'colour']);
+    await js('ayah.undo()'); assert.deepEqual(await ends(), [1, 0, ''], 'undo'); await js('ayah.redo()'); assert.deepEqual(await ends(), [1, 1, 'colour'], 'redo'); await wait(1500);
+    await cdp('Page.reload'); await until(`document.querySelector('.project-open')`, 'home'); await js(`document.querySelector('.project-open').click()`); await until('window.ayah?.doc', 'opened again'); await wait(500); assert.deepEqual(await ends(), [1, 1, 'colour'], 'kept');
+    await js(`window.done=null; ayah.testExport(720,25).then(async r=>{const b=new Uint8Array(await r.blob.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));window.done={data:btoa(s)}},e=>{window.done={error:e.stack||e.message}})`); await until('window.done', 'export', 100000);
+    const r = await js('return window.done'), file = join(out, 'fades.mp4'); assert.ok(!r.error, r.error); writeFileSync(file, Buffer.from(r.data, 'base64'));
+    const all = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-vf', 'scale=32:18', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1e8 }), at = k => { const p = all.subarray(k * 1728, (k + 1) * 1728); return [Math.min(...p), Math.max(...p)]; }, n = all.length / 1728;
+    const see = { start: at(0), middle: at(75), cut: at(150), second: at(180), end: at(n - 1) }; console.log(n + ' pictures', JSON.stringify(see));
+    assert.ok(see.start[1] < 12 && see.end[1] < 24, 'black at both ends'); assert.ok(see.cut[0] > 28 && see.cut[1] < 56, 'warm grey at the cut'); assert.ok(see.middle[1] > 150 && see.second[1] > 150, 'whole in between');
   },
   // The fast way of drawing gives the exported picture of the long way.
   async same({ js, begin, add, caption, until, wait }) {

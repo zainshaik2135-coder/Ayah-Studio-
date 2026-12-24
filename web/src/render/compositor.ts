@@ -11,7 +11,7 @@ import { LOOKS } from './lookFx.ts';
 import { FILMS } from './filmFx.ts';
 import { glowLevels, GLOWS } from './glowFx.ts';
 import { CRACK_H, CRACK_W, cracks, frost, FROST_H, FROST_W, ICE, ice, lightWater, SHAPES3, WATERS } from './waterFx.ts';
-import { shotAt, transitionAt } from '../rules/timeline.ts';
+import { FADE_COLOUR, endsAt, shotAt, transitionAt } from '../rules/timeline.ts';
 import { drawArabic, drawElement, drawTranslation, elementsKey, inColour, layoutCaption, layoutKey, motionKey, motionOf, type Layout, type Pictures, type Rect, turned } from './captionDraw.ts';
 import type { Placement } from '../model/document.ts';
 import type { Pose } from '../rules/motion.ts';
@@ -70,7 +70,10 @@ void main() { float t = 6.0 / _Size.y, a = 0.0; vec2 m = s2.xy;
   o = vec4((a + b * smooth01((_size * 0.5 - 0.05) / 0.55)) * last.w); }`,
   };
 }
-NATURE['faint'] = 'uniform float _Faint; void main() { o = texture(_MainTex, uv) * _Faint; }';
+NATURE['fxFilmFrame'] = FILMS['fxOldFilm']!; // the same step: what it has no setting for is 0 = off
+NATURE['fxFaded'] = 'uniform float _fade; uniform vec4 _black, _white; void main() { vec4 c = texture(_MainTex, uv); o = vec4(mix(c.rgb, mix(_black.rgb, _white.rgb, c.rgb), _fade), c.a); }';
+NATURE['fadeTo'] = 'uniform float _Left; uniform vec4 _To; void main() { vec4 c = texture(_MainTex, uv); o = vec4(mix(_To.rgb, c.rgb, _Left), c.a); }';
+NATURE['faint'] ='uniform float _Faint; void main() { o = texture(_MainTex, uv) * _Faint; }';
 NATURE['merge'] = 'uniform sampler2D _Before, _After; void main() { vec4 c = texture(_MainTex, uv); o = vec4(clamp(c.rgb + texture(_After, uv).rgb - texture(_Before, uv).rgb, 0.0, 1.0), c.a); }';
 const SHADERS = shaderText as Record<string, { f: string; v?: string }>;
 type V = number | readonly number[] | WebGLTexture;
@@ -751,8 +754,10 @@ export class Compositor {
     if (cover >= 0) { frame = this.take(w, h); const gl = this.gl, c = gamma(under[cover]!.raw('fill_color2')); gl.bindFramebuffer(gl.FRAMEBUFFER, frame.fb); gl.clearColor(c[0]!, c[1]!, c[2]!, 1); gl.clear(gl.COLOR_BUFFER_BIT); } // a full colour hides whatever is below it
     else frame = this.fit(input, w, h);
     const s = shotAt(doc, time), t = { _T: time, _Shot: s.sinceShot, _SinceCut: far(s.sinceCut), _UntilCut: far(s.untilCut), _SinceScene: far(s.sinceScene), _UntilScene: far(s.untilScene), _UntilEnd: far(s.untilEnd), _ShotIndex: s.index, _SinceCap: far(s.sinceCaption), _UntilCap: far(s.untilCaption) };
+    const ends = endsAt(doc, time), fade = (left: number, colour: string) => { const next = this.take(w, h), k = left * left * (3 - 2 * left); this.pass('fadeTo', next, { _MainTex: frame.tex, _Left: k, _To: gamma(colour) }); this.free(frame); frame = next; };
     const cut = transitionAt(doc, time), cross = (apart: boolean) => {
       if (!cut || cut.apart !== apart) return;
+      if (cut.kind === FADE_COLOUR) { fade(Math.min(1, Math.min(cut.since, cut.until) / (cut.length / 2)), cut.colour); return; }
       const next = this.take(w, h);
       this.pass('AyahVideoFx.13', next, { _MainTex: frame.tex, _cut: cut.kind, _length: cut.length, _color: [1, 1, 1, 1], _T: time, _SinceCut: far(cut.since), _UntilCut: far(cut.until), _UntilEnd: FAR });
       this.free(frame);
@@ -760,9 +765,10 @@ export class Compositor {
     };
     frame = this.chain(under.slice(cover + 1), frame, t);
     cross(true);
+    if (ends?.apart) fade(ends.left, ends.colour);
     frame = this.steps(order.below, frame, input, t, 0, false);
     frame = this.captions(frame, input);
-    frame = this.steps(order.above, frame, input, t, order.below.length, !input.pose && (!cut || cut.apart)); // an effect here lies on the picture and its text as one
+    frame = this.steps(order.above, frame, input, t, order.below.length, !input.pose && (!cut || cut.apart) && (!ends || ends.apart)); // an effect here lies on the picture and its text as one
     cross(false);
     if (input.pose) {
       const p = input.pose, next = this.take(w, h), k = 0.3 * Math.min(w, h), a = (p.angle * Math.PI) / 180;
@@ -770,6 +776,7 @@ export class Compositor {
       this.free(frame);
       frame = next;
     }
+    if (ends && !ends.apart) fade(ends.left, ends.colour);
     if (frame.fb) this.pass('copy', null, { _MainTex: frame.tex });
     this.free(frame);
     this.trim();
@@ -813,4 +820,4 @@ export const hides = (e: Effect): boolean => e.def.type === 'nvFillColor' && e.r
 const SHARED = EFFECTS.filter(picksTarget).sort((a, b) => a.slot - b.slot);
 /** The picture changes with time though nothing in it was edited. */
 export const movesByItself = (doc: ProjectDocument): boolean =>
-  doc.overlays.some(o => o.enabled && effectDef(o.type)?.moves) || doc.elements.some(e => e.spin) || doc.videoClips.some(c => c.transition) || doc.manualCaptions.some(c => c.overlayStyle.values.some(v => v.value === '1' && v.key.endsWith('/on')));
+  doc.overlays.some(o => o.enabled && effectDef(o.type)?.moves) || doc.elements.some(e => e.spin) || doc.videoClips.some(c => c.transition) || doc.ends.fadeIn > 0 || doc.ends.fadeOut > 0 || doc.manualCaptions.some(c => c.overlayStyle.values.some(v => v.value === '1' && v.key.endsWith('/on')));
