@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const part = process.argv[2] ?? 'editor', n = ['effects', 'editor', 'export', 'capture', 'gestures', 'export_old_safari', 'start', 'finder', 'together', 'ai', 'mask', 'drop', 'water', 'scroll', 'sharp', 'template', 'pace', 'same', 'parts', 'layers', 'movable', 'unreached', 'movable_finger', 'compact', 'compact_pc', 'clear'].indexOf(part), web = fileURLToPath(new URL('..', import.meta.url));
+const part = process.argv[2] ?? 'editor', n = ['effects', 'editor', 'export', 'capture', 'gestures', 'export_old_safari', 'start', 'finder', 'together', 'ai', 'mask', 'drop', 'water', 'scroll', 'sharp', 'template', 'pace', 'same', 'parts', 'layers', 'movable', 'unreached', 'movable_finger', 'compact', 'compact_pc', 'clear', 'film'].indexOf(part), web = fileURLToPath(new URL('..', import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), 'ayah-web-')), out = process.env.AYAH_TEST_OUT ?? join(tmpdir(), 'ayah-web-shots'), port = 8800 + n, debug = 9330 + n;
 mkdirSync(out, { recursive: true });
 const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);
@@ -105,6 +105,23 @@ const PARTS = {
       await at('ref',960,720,3); await at('wide',1280,720,3);
       for(const [a,n,w,h] of [[1,'square',720,720],[2,'tall',720,900],[3,'phone',720,1280]]){ M.doc.metadata.aspectRatio=a; const p=M.testTemplate(); await at(n,w,h,3); } M.doc.metadata.aspectRatio=0; M.testTemplate(); return out;`);
     for (const [k, v] of Object.entries(pics)) writeFileSync(join(out, 'template-' + k + '.png'), Buffer.from(v.split(',')[1], 'base64'));
+  },
+  // Old film: a dark frame, no real black inside it, an edge that shakes, the exported picture = the one in the preview; pictures of every canvas shape.
+  async film({ js, begin, add, caption, until, wait, click, shot }) {
+    await begin(); await add(['a.mp4', 'b.mp4']); await js(caption + `d.manualCaptions=[{...d.manualCaptions[0],surah:5,ayah:74,startWord:0,endWord:4,start:0.2,end:5.8}]; ayah.touchLook(); ayah.player.seekTo(2); ayah.pickClip(d.videoClips[0]);`); await until('ayah.captions', 'captions screen');
+    await click('Templates and presets'); await click('Old film'); await wait(2500); await shot('film-app');
+    const r = await js(`const M=ayah, out={}, nums=[]; cancelAnimationFrame(M.raf); const pic=M.rawPicture(), G=M.gpu.constructor;
+      const read=(x,w,h,t)=>{ x.render({doc:M.doc,time:t,...pic,caption:M.doc.manualCaptions[0],local:null}); const g=x.gl,p=new Uint8Array(w*h*4); g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,p); return p };
+      for(const [a,n,w,h] of [[0,'wide',1280,720],[0,'ref',960,720],[1,'square',720,720],[2,'tall',720,900],[3,'phone',720,1280]]){ M.doc.metadata.aspectRatio=a; M.testTemplate(1); const A=new G(new OffscreenCanvas(w,h),M.lib.still), B=new G(new OffscreenCanvas(w,h),M.lib.still); B.fixed=true;
+        read(A,w,h,3); await new Promise(r=>setTimeout(r,500)); const p=read(A,w,h,3), q=read(B,w,h,3), later=read(A,w,h,3.2), cut=read(A,w,h,6), [wide,high]=M.doc.overlays.find(o=>o.type==='fxOldFilm').values.values.reduce((s,v)=>[v.key==='wide'?+v.value:s[0],v.key==='high'?+v.value:s[1]],[97,88]);
+        let corner=0, dark=255, far=0, moved=0, cutMax=0; for(let i=0;i<p.length;i++) far=Math.max(far,Math.abs(p[i]-q[i])); const at=(b,x,y)=>b[(y*w+x)*4];
+        for(let y=0;y<6;y++) for(let x=0;x<6;x++) corner=Math.max(corner,at(p,x,y)); for(let y=h*.72|0;y<h*.76;y++) for(let x=w*.3|0;x<w*.7;x++){ dark=Math.min(dark,at(p,x,y)); cutMax=Math.max(cutMax,at(cut,x,y)); }
+        const edge=Math.round(h*(1-high/100)/2); for(let y=edge-3;y<edge+3;y++) for(let x=w*.3|0;x<w*.7;x++) moved+=Math.abs(at(p,x,y)-at(later,x,y)); nums.push([n,corner,dark,far,moved,cutMax,A.gl.getError()]);
+        const b=new OffscreenCanvas(w,h),x=b.getContext('2d'),d=x.createImageData(w,h); for(let y=0;y<h;y++)d.data.set(p.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4); x.putImageData(d,0,0); const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(b,0,0); out[n]=c.toDataURL('image/png'); A.dispose(); B.dispose(); }
+      return {out,nums};`);
+    for (const [k, v] of Object.entries(r.out)) writeFileSync(join(out, 'film-' + k + '.png'), Buffer.from(v.split(',')[1], 'base64'));
+    console.log(r.nums.map(x => `${x[0]}: corner ${x[1]}, darkest inside ${x[2]}, preview/export ${x[3]}, edge moved ${x[4]}, at a cut ${x[5]}`).join('\n'));
+    for (const [n, corner, dark, far, moved, cut, error] of r.nums) { assert.equal(error, 0, n); assert.ok(corner <= 6, n + ': the frame is dark'); assert.ok(dark >= 32, n + ': no black inside'); assert.ok(far <= 2, n + ': the export looks the same'); assert.ok(moved > 0, n + ': the edge shakes'); assert.ok(cut < 65, n + ': faded away at the cut'); }
   },
   // The fast way of drawing gives the exported picture of the long way.
   async same({ js, begin, add, caption, until, wait }) {
@@ -265,8 +282,7 @@ const PARTS = {
     assert.deepEqual(await js('return ayah.doc.videoClips.map(c=>[+(c.sourceOut-c.sourceIn).toFixed(1),+c.timelineStart.toFixed(1)])'), [[4, 0], [3, 4]]);
     await js(`ayah.undo()`); assert.equal(await js('return ayah.doc.videoClips[1].timelineStart'), 6);
     await js(`ayah.select(null)`);
-    { const t = await js('return ayah.player.time'); await mouse(await at(1), lane, await at(1) + 40, lane); assert.deepEqual(await js('return ayah.doc.videoClips.map(c=>+(c.sourceOut-c.sourceIn).toFixed(1))'), [6, 3], 'without a hold it scrolls'); await js(`ayah.player.seekTo(${t}); ayah.select(null)`); await wait(80); }
-    await mouse(await at(1), lane, mid + 25, lane, 400);                                  // hold, then drag the first clip behind the second
+    await mouse(await at(1), lane, mid + 25, lane);                                       // a mouse needs no hold: the first clip behind the second
     assert.deepEqual(await js('return ayah.doc.videoClips.map(c=>+(c.sourceOut-c.sourceIn).toFixed(1))'), [3, 6]);
     await js(`ayah.undo(); ayah.select(null)`);
     await mouse(await at(1), ty + 110, await at(3), ty + 110, 400);                            // slide the sound 2 s
@@ -428,8 +444,7 @@ const PARTS = {
     // its row is its layer: held and pulled above the effect, the text is no longer grey
     await js(`ayah.doc.elements[0].color='#FF2020'; ayah.doc.elements[0].size=3; ayah.redraw(); ayah.timeline.zoom(80)`); await wait(200); const red = () => js(`ayah.draw(); const g=ayah.gpu.gl,c=ayah.canvas,p=new Uint8Array(c.width*c.height*4); g.bindFramebuffer(g.FRAMEBUFFER,null); g.readPixels(0,0,c.width,c.height,g.RGBA,g.UNSIGNED_BYTE,p); let n=0; for(let i=0;i<p.length;i+=4) if(p[i]-p[i+1]>120) n++; return n`);
     const T = (t, row) => js(`const r=document.querySelector('.main-pane .timeline').getBoundingClientRect(), k=ayah.timeline.k; return [r.x+ayah.timeline.x(${t}), r.y+(90+28*${row}+13)*k]`), r0 = await rows(); assert.deepEqual([r0['fx:fxBw'], r0[id]], [0, 1]); assert.equal(await red(), 0, 'under the effect: grey');
-    await drag(...await T(1, 1), ...await T(1, -0.8)); assert.deepEqual(await rows(), r0, 'without a hold it only scrolls'); await js('ayah.player.seekTo(1)'); await wait(100);
-    { const [a, b] = await T(1, 1), [c, d] = await T(1, -0.8); await m('mousePressed', a, b); await wait(400); for (let i = 1; i <= 8; i++) { await m('mouseMoved', a + (c - a) * i / 8, b + (d - b) * i / 8); await wait(20); } await wait(60); await shot('layers-ghost'); await m('mouseReleased', c, d); await wait(200); }
+    { const [a, b] = await T(1, 1), [c, d] = await T(1, -0.8); await m('mousePressed', a, b); for (let i = 1; i <= 8; i++) { await m('mouseMoved', a + (c - a) * i / 8, b + (d - b) * i / 8); await wait(20); } await wait(60); await shot('layers-ghost'); await m('mouseReleased', c, d); await wait(200); }
     let r = await rows(); assert.deepEqual([r[id], r['fx:fxBw']], [0, 1], 'the text is in front'); assert.ok(await red() > 500, 'and not grey any more'); await js('ayah.undo()'); await wait(100); assert.deepEqual(await rows(), r0, 'one undo step'); assert.equal(await red(), 0); await js('ayah.redo()'); await wait(100);
     // sideways and down in one go; two that do not meet share a row
     await js(`const e=ayah.doc.elements[0]; e.start=0; e.end=1; const o=ayah.doc.overlays[0]; o.start=0; o.end=1; ayah.touched(); ayah.player.seekTo(1)`); await wait(150); r = await rows();

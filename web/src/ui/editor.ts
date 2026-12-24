@@ -82,7 +82,7 @@ export class Editor {
     things: () => { const { rows } = thingLayers(this.doc), row = (id: string) => rows.get(id) ?? 0; return [...this.doc.elements.map(e => ({ row: row(e.id), id: e.id, start: e.start, end: e.end, name: elementName(e), icon: e.kind === 'logo' ? 'image' as const : 'style' as const, effect: false })),
       ...placedEffects(this.doc).map(o => ({ row: row(FX + o.type), id: FX + o.type, start: o.start ?? 0, end: o.end ?? -1, name: effectDef(o.type)!.label, icon: 'effects' as const, effect: true }))]; },
     last: () => this.player.end, thing: () => this.thing, pickThing: id => this.pickThing(id), trimThing: (id, edge) => this.trimThing(id, edge),
-    holdThing: id => { this.player.pause(); this.selected = null; if (id.startsWith(FX)) chooseEffect(id.slice(FX.length)); this.thingHost.select(id); }, moveThing: (id, start, end, row) => this.moveThing(id, start, end, row),
+    holdThing: id => { this.player.pause(); this.selected = null; if (id.startsWith(FX)) chooseEffect(id.slice(FX.length)); this.thingHost.select(id); }, moveThing: (id, start, end, row, fresh) => this.moveThing(id, start, end, row, fresh),
   };
   readonly thingHost: ElementHost = {
     doc: () => this.doc, edit: (k, f) => this.editThing(k, f), time: () => this.player.time, pickLogo: d => this.pickLogo(d), selected: () => this.thing,
@@ -108,7 +108,7 @@ export class Editor {
     this.timeline = new MainTimeline({
       time: () => this.player.time, from: () => 0, to: () => this.player.end, begin: () => this.beginScrub(), scrub: t => this.scrubTo(t), done: () => this.endScrub(),
       ...this.things, doc: () => doc, lib, selected: () => this.selected, select: id => this.select(id), picking: () => this.picking, pick: c => this.pickClip(c),
-      trim: (id, edge) => this.trim(id, edge), reorder: (id, to) => this.run('Move clip', () => T.reorder(doc, id, to)), moveAudio: (id, start, layer) => this.run('Move clip', () => T.moveAudio(doc, id, start, layer)),
+      trim: (id, edge) => this.trim(id, edge), reorder: (id, to) => this.run('Move clip', () => T.reorder(doc, id, to)), moveAudio: (id, start, layer, fresh) => this.run('Move clip', () => T.moveAudio(doc, id, start, layer, fresh)),
     });
     this.stage.append(this.canvas, this.frame.root, this.empty);
     const add = button('Add media', () => this.import(), 'add', 'plus');
@@ -548,7 +548,7 @@ export class Editor {
   // For tests/browser.mjs.
   testEffects(): unknown { return EFFECTS.map(d => ({ type: d.type, sample: d.sample })); }
   touchLook(): void { look.touch(); }
-  testTemplate(): void { applyTemplate(this.doc, TEMPLATES[0]!, 20); }
+  testTemplate(n = 0): void { applyTemplate(this.doc, TEMPLATES[n]!, 20); }
   testFrames(c: TimelineClip, at: number[]): Promise<number[]> { return framesAt(c, this.lib.blob(c.mediaAssetId)!, at); }
   testExport(edge: 720 | 1080, rate: number): Promise<Exported> { return exportVideo(this.doc, this.lib, { edge, rate, signal: new AbortController().signal, progress: () => {} }); }
 
@@ -578,13 +578,13 @@ export class Editor {
     this.stale = true;
   }
   /** Let go on the timeline: another time, another layer. One undo step. */
-  private moveThing(id: string, start: number, end: number, row: number): void {
+  private moveThing(id: string, start: number, end: number, row: number, fresh: boolean): void {
     const e = this.timesOf(id), before = this.snap(), caps = this.captions;
     if (!e) return;
     if (start < 0.02) start = 0;
     if (end >= this.player.end - 0.02) end = -1; // to the very end, however long the video gets
     if (caps) caps.session.mark();
-    if (!moveThing(this.doc, id, start, end, row)) { if (caps) caps.session.unmark(); this.redraw(); return; }
+    if (!moveThing(this.doc, id, start, end, row, fresh)) { if (caps) caps.session.unmark(); this.redraw(); return; }
     look.touch();
     if (caps) caps.changed = true; else this.remember(before);
     this.touched();

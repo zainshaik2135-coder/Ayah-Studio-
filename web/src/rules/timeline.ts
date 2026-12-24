@@ -128,15 +128,15 @@ export function normalizeLayers(doc: ProjectDocument): void {
   const used = [...new Set(doc.audioClips.map(c => c.layerIndex))].sort((a, b) => a - b);
   for (const c of doc.audioClips) c.layerIndex = used.indexOf(c.layerIndex);
 }
-function placeOnLayer(doc: ProjectDocument, clip: TimelineClip, layer: number): void {
+function placeOnLayer(doc: ProjectDocument, clip: TimelineClip, layer: number, fresh = false): void {
   const shift = (from: number) => { for (const c of doc.audioClips) if (c !== clip && c.layerIndex >= from) c.layerIndex++; };
   if (layer < 0) { shift(0); layer = 0; }
-  else if (overlaps(doc, layer, clip.timelineStart, clipEnd(clip), clip.id)) shift(layer);
+  else if (fresh || overlaps(doc, layer, clip.timelineStart, clipEnd(clip), clip.id)) shift(layer);
   clip.layerIndex = layer;
   normalizeLayers(doc);
 }
-/** layer -1 = a new one above, layerCount = a new one below. Landing on another clip opens a layer there. */
-export function moveAudio(doc: ProjectDocument, id: string, start: number, layer: number): EditResult {
+/** layer -1 = a new one above, layerCount = a new one below. Landing on another clip opens a layer there; fresh = a new layer opens before `layer`. */
+export function moveAudio(doc: ProjectDocument, id: string, start: number, layer: number, fresh = false): EditResult {
   const clip = doc.audioClips.find(c => c.id === id);
   if (!clip) return refuse('Select an item on the timeline first.');
   start = Math.max(0, start);
@@ -144,11 +144,11 @@ export function moveAudio(doc: ProjectDocument, id: string, start: number, layer
   layer = clamp(layer, -1, n);
   const same = Math.abs(start - clip.timelineStart) < 0.001;
   const alone = !doc.audioClips.some(c => c !== clip && c.layerIndex === clip.layerIndex);
-  if (same && (layer === clip.layerIndex || (alone && ((layer < 0 && clip.layerIndex === 0) || (layer === n && clip.layerIndex === n - 1)))))
+  if (same && ((!fresh && layer === clip.layerIndex) || (fresh && alone && (layer === clip.layerIndex || layer === clip.layerIndex + 1)) || (alone && ((layer < 0 && clip.layerIndex === 0) || (layer === n && clip.layerIndex === n - 1)))))
     return refuse('The item is already there.');
   clip.timelineStart = start;
   doc.audioClips.sort((a, b) => a.timelineStart - b.timelineStart);
-  placeOnLayer(doc, clip, layer);
+  placeOnLayer(doc, clip, layer, fresh);
   return done(id);
 }
 
@@ -251,14 +251,15 @@ export function captionClipAt(doc: ProjectDocument, t: number): TimelineClip | n
 export const goesOn = (a: TimelineClip, b: TimelineClip): boolean =>
   a !== b && a.mediaAssetId === b.mediaAssetId && Math.abs(clipEnd(a) - b.timelineStart) < 0.02 && Math.abs(a.sourceOut - b.sourceIn) < 0.02;
 
-export interface Shot { sinceShot: number; sinceCut: number; untilCut: number; untilEnd: number; index: number; sinceCaption: number; untilCaption: number }
+export interface Shot { sinceShot: number; sinceCut: number; untilCut: number; /** Like the cuts, but a clip that was split goes on: no new scene. */ sinceScene: number; untilScene: number; untilEnd: number; index: number; sinceCaption: number; untilCaption: number }
 export function shotAt(doc: ProjectDocument, t: number): Shot {
-  let shot = 0, last = -Infinity, next = Infinity, index = 0, lastCap = -Infinity, nextCap = Infinity;
+  let shot = 0, last = -Infinity, next = Infinity, scene = -Infinity, nextScene = Infinity, index = 0, lastCap = -Infinity, nextCap = Infinity;
   for (const c of doc.videoClips) {
     if (duration(c) <= 0) continue;
     if (t >= c.timelineStart && t < clipEnd(c)) shot = c.timelineStart;
     if (c.timelineStart > EPS) {
       if (c.timelineStart <= t) { last = Math.max(last, c.timelineStart); index++; } else next = Math.min(next, c.timelineStart);
+      if (!doc.videoClips.some(x => goesOn(x, c))) { if (c.timelineStart <= t) scene = Math.max(scene, c.timelineStart); else nextScene = Math.min(nextScene, c.timelineStart); }
     }
   }
   const chosen = findClip(doc, doc.activeCaptionMediaId)?.clip;
@@ -272,5 +273,5 @@ export function shotAt(doc: ProjectDocument, t: number): Shot {
     }
   }
   const end = [...doc.videoClips, ...doc.audioClips].reduce((e, c) => Math.max(e, clipEnd(c)), 0);
-  return { sinceShot: Math.max(0, t - shot), sinceCut: t - last, untilCut: next - t, untilEnd: end > 0 ? end - t : Infinity, index, sinceCaption: t - lastCap, untilCaption: nextCap - t };
+  return { sinceShot: Math.max(0, t - shot), sinceCut: t - last, untilCut: next - t, sinceScene: t - scene, untilScene: nextScene - t, untilEnd: end > 0 ? end - t : Infinity, index, sinceCaption: t - lastCap, untilCaption: nextCap - t };
 }
