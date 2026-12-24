@@ -110,15 +110,29 @@ const PARTS = {
   async film({ js, begin, add, caption, until, wait, click, shot }) {
     await begin(); await add(['a.mp4', 'b.mp4']); await js(caption + `d.manualCaptions=[{...d.manualCaptions[0],surah:5,ayah:74,startWord:0,endWord:4,start:0.2,end:5.8}]; ayah.touchLook(); ayah.player.seekTo(2); ayah.pickClip(d.videoClips[0]);`); await until('ayah.captions', 'captions screen');
     await click('Templates and presets'); await click('Old film'); await wait(2500); await shot('film-app');
-    const r = await js(`const M=ayah, out={}, nums=[]; cancelAnimationFrame(M.raf); const pic=M.rawPicture(), G=M.gpu.constructor;
+    const r = await js(`const M=ayah, out={}, nums=[], texts=[]; cancelAnimationFrame(M.raf); const pic=M.rawPicture(), G=M.gpu.constructor;
       const read=(x,w,h,t)=>{ x.render({doc:M.doc,time:t,...pic,caption:M.doc.manualCaptions[0],local:null}); const g=x.gl,p=new Uint8Array(w*h*4); g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,p); return p };
       for(const [a,n,w,h] of [[0,'wide',1280,720],[0,'ref',960,720],[1,'square',720,720],[2,'tall',720,900],[3,'phone',720,1280]]){ M.doc.metadata.aspectRatio=a; M.testTemplate(1); const A=new G(new OffscreenCanvas(w,h),M.lib.still), B=new G(new OffscreenCanvas(w,h),M.lib.still); B.fixed=true;
-        read(A,w,h,3); await new Promise(r=>setTimeout(r,500)); const p=read(A,w,h,3), q=read(B,w,h,3), later=read(A,w,h,3.2), cut=read(A,w,h,6), [wide,high]=M.doc.overlays.find(o=>o.type==='fxOldFilm').values.values.reduce((s,v)=>[v.key==='wide'?+v.value:s[0],v.key==='high'?+v.value:s[1]],[97,88]);
+        read(A,w,h,3); await new Promise(r=>setTimeout(r,500)); const p=read(A,w,h,3), q=read(B,w,h,3), later=read(A,w,h,3.2), cut=read(A,w,h,6), [wide,high]=M.doc.overlays.find(o=>o.type==='fxOldFilm').values.values.reduce((s,v)=>[v.key==='wide'?+v.value:s[0],v.key==='high'?+v.value:s[1]],[98,88]);
         let corner=0, dark=255, far=0, moved=0, cutMax=0; for(let i=0;i<p.length;i++) far=Math.max(far,Math.abs(p[i]-q[i])); const at=(b,x,y)=>b[(y*w+x)*4];
         for(let y=0;y<6;y++) for(let x=0;x<6;x++) corner=Math.max(corner,at(p,x,y)); for(let y=h*.72|0;y<h*.76;y++) for(let x=w*.3|0;x<w*.7;x++){ dark=Math.min(dark,at(p,x,y)); cutMax=Math.max(cutMax,at(cut,x,y)); }
         const edge=Math.round(h*(1-high/100)/2); for(let y=edge-3;y<edge+3;y++) for(let x=w*.3|0;x<w*.7;x++) moved+=Math.abs(at(p,x,y)-at(later,x,y)); nums.push([n,corner,dark,far,moved,cutMax,A.gl.getError()]);
-        const b=new OffscreenCanvas(w,h),x=b.getContext('2d'),d=x.createImageData(w,h); for(let y=0;y<h;y++)d.data.set(p.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4); x.putImageData(d,0,0); const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(b,0,0); out[n]=c.toDataURL('image/png'); A.dispose(); B.dispose(); }
-      return {out,nums};`);
+        const b=new OffscreenCanvas(w,h),x=b.getContext('2d'),d=x.createImageData(w,h); for(let y=0;y<h;y++)d.data.set(p.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4); x.putImageData(d,0,0); const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(b,0,0); out[n]=c.toDataURL('image/png'); 
+        // Captions with a translation of one line, two lines, and long ones: what is drawn of each text, alone on black, lies in the window and not on the other
+        const bare={...M.doc,overlays:[],elements:[]}, tr=M.doc.captionLook.translation.values, hide={key:'show',value:'0'}, bg=new G(new OffscreenCanvas(w,h),M.lib.still);
+        for(const [name,s,ay,to] of [['one',112,1,3],['two',5,74,4],['long',2,255,24]]){ const cap={...M.doc.manualCaptions[0],surah:s,ayah:ay,startWord:0,endWord:to};
+          const ink=async ()=>{ M.touchLook(); let b; for(let k=0;k<2;k++){ bg.render({doc:bare,time:3,picture:null,pictureSize:[1,1],serial:0,back:'#000000',caption:cap,local:null}); await new Promise(r=>setTimeout(r,250)); } bg.render({doc:bare,time:3,picture:null,pictureSize:[1,1],serial:0,back:'#000000',caption:cap,local:null}); b=new Uint8Array(w*h*4); bg.gl.readPixels(0,0,w,h,bg.gl.RGBA,bg.gl.UNSIGNED_BYTE,b); return b };
+          const both=await ink(), rows=new Set(bg.layout.tr.pieces.map(q=>q.line)).size; tr.push(hide); const arabic=await ink(); tr.pop();
+          const box=f=>{ let x0=w,x1=-1,y0=h,y1=-1; for(let y=0;y<h;y++)for(let x=0;x<w;x++) if(f((y*w+x)*4)){ x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,h-1-y); y1=Math.max(y1,h-1-y) } return [x0/w,x1/w,y0/h,y1/h] };
+          texts.push([n,name,rows,box(i=>arabic[i]>60),box(i=>Math.abs(both[i]-arabic[i])>60),wide/100,high/100]); }
+        M.touchLook(); A.dispose(); B.dispose(); bg.dispose(); }
+      return {out,nums,texts};`);
+    for (const [n, name, rows, a, t, wide, high] of r.texts) {
+      console.log(`${n} ${name}: ${rows} line(s), Arabic x ${a.slice(0, 2).map(v => v.toFixed(3))} y ${a.slice(2).map(v => v.toFixed(3))}, translation x ${t.slice(0, 2).map(v => v.toFixed(3))} y ${t.slice(2).map(v => v.toFixed(3))}`);
+      if (name !== 'long') assert.equal(rows, name === 'one' ? 1 : 2, n + ' ' + name + ': lines');
+      assert.ok(a[3] < t[2], n + ' ' + name + ': the translation lies on the Arabic text');
+      for (const b of [a, t]) assert.ok(b[0] > (1 - wide) / 2 + 0.02 && b[1] < (1 + wide) / 2 - 0.03 && b[2] > (1 - high) / 2 + 0.02 && b[3] < (1 + high) / 2 - 0.02, n + ' ' + name + ': outside the window');
+    }
     for (const [k, v] of Object.entries(r.out)) writeFileSync(join(out, 'film-' + k + '.png'), Buffer.from(v.split(',')[1], 'base64'));
     console.log(r.nums.map(x => `${x[0]}: corner ${x[1]}, darkest inside ${x[2]}, preview/export ${x[3]}, edge moved ${x[4]}, at a cut ${x[5]}`).join('\n'));
     for (const [n, corner, dark, far, moved, cut, error] of r.nums) { assert.equal(error, 0, n); assert.ok(corner <= 6, n + ': the frame is dark'); assert.ok(dark >= 32, n + ': no black inside'); assert.ok(far <= 2, n + ': the export looks the same'); assert.ok(moved > 0, n + ': the edge shakes'); assert.ok(cut < 65, n + ': faded away at the cut'); }
