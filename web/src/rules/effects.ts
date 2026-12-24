@@ -56,6 +56,9 @@ const LIST: readonly EffectDef[] = [
   video('fxOldFilm', 'Old film', 'Stylize', 5500, -1, true, {}, pct('wide', 'Window width', 97, 20), pct('high', 'Window height', 88, 20), pct('round', 'Corners', 50), pct('soft', 'Soft edge', 50),
     pct('shake', 'Shake', 50), pct('fade', 'Faded colours', 100), colour('#2D2824', 'Black becomes', 'black'), colour('#A39681', 'White becomes', 'white'), pct('grain', 'Grain', 50), pct('flicker', 'Flicker', 35),
     colour('#030303', 'Frame colour', 'border'), cho('cuts', 'Fade between clips', M, OFF_ON, 1), cho('ending', 'Fade out at end', M, OFF_ON, 1), num('length', 'Fade length', M, 0.6, 0.1, 2, 0.05, ' s')),
+  // The parts of Old film that nothing else gives, on their own.
+  video('fxFilmFrame', 'Film frame', 'Stylize', 5600, -1, true, {}, pct('wide', 'Window width', 97, 20), pct('high', 'Window height', 88, 20), pct('round', 'Corners', 50), pct('soft', 'Soft edge', 50), pct('shake', 'Shake', 50), colour('#030303', 'Frame colour', 'border')),
+  video('fxFaded', 'Faded colours', 'Colour correction', 2200, -1, false, {}, pct('fade', 'Strength', 100), colour('#2D2824', 'Black becomes', 'black'), colour('#A39681', 'White becomes', 'white')),
   video('fxGlitch', 'Glitch', 'Glitch', 6000, 5, true, { often: '100', strength: '100' }, pct('strength', 'Strength', 50), pct('often', 'How often', 60), pct('split', 'Colour split', 50)),
   // Node smears these two on purpose; the switch is ours.
   ...NODE_EFFECTS.map(d => (d.type === 'nvGlitchPrism' || d.type === 'nvGlitchWind' ? { ...d, fields: [...d.fields, cho('blur', 'Blur', M, OFF_ON, 1)] } : d)), ...NATURE_EFFECTS,

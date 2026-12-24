@@ -29,7 +29,11 @@ export interface TimelineClip {
   layerIndex: number; volume: number; muted: boolean; transition: string; transitionLength: number;
   /** Web only: the cut's transition leaves the text alone. */
   textApart?: boolean;
+  /** Web only: the colour of 'Fade to colour'. */
+  transitionColour?: string;
 }
+/** Web only: how the whole video begins and ends. Seconds, 0 = no fade. */
+export interface VideoEnds { fadeIn: number; fadeOut: number; colour: string; textApart: boolean }
 
 export interface Placement {
   centerX: number; centerY: number; width: number; scale: number;
@@ -88,6 +92,7 @@ export interface ProjectDocument {
   metadata: { id: string; name: string; aspectRatio: Aspect; createdAtUnixMs: number; updatedAtUnixMs: number };
   media: MediaAsset[];
   videoClips: TimelineClip[];
+  ends: VideoEnds;
   audioClips: TimelineClip[];
   captions: unknown[];
   manualCaptions: Caption[];
@@ -137,7 +142,7 @@ export function newProject(name: string, now = Date.now()): ProjectDocument {
   return {
     schemaVersion: SCHEMA_VERSION,
     metadata: { id: newId(), name: name.trim(), aspectRatio: Aspect.Portrait9x16, createdAtUnixMs: now, updatedAtUnixMs: now },
-    media: [], videoClips: [], audioClips: [], captions: [], manualCaptions: [], tapTakes: [], activeCaptionMediaId: '',
+    media: [], videoClips: [], ends: { fadeIn: 0, fadeOut: 0, colour: '#000000', textApart: false }, audioClips: [], captions: [], manualCaptions: [], tapTakes: [], activeCaptionMediaId: '',
     captionPlacement: placement(), captionBackdrop: { kind: Backdrop.Colour, colour: { r: 0, g: 0, b: 0 }, mediaAssetId: '' },
     captionLook: { arabic: overrides(), translation: overrides(), translationId: 0 }, overlays: [], elements: [],
     templateId: '', captionScript: DEFAULT_SCRIPT,
@@ -157,6 +162,7 @@ export function openDocument(raw: unknown): ProjectDocument {
   doc.captionPlacement = { ...placement(), ...d.captionPlacement };
   doc.captionBackdrop = { ...base.captionBackdrop, ...d.captionBackdrop };
   doc.captionLook = { ...base.captionLook, ...d.captionLook };
+  doc.ends = { ...base.ends, ...d.ends };
   doc.videoClips = doc.videoClips.map(c => ({ ...newClip({}), ...c }));
   doc.audioClips = doc.audioClips.map(c => ({ ...newClip({}), ...c }));
   doc.manualCaptions = doc.manualCaptions.map(c => ({ ...newCaption(), ...c }));

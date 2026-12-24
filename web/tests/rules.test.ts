@@ -163,6 +163,17 @@ test('Old film: a window for every canvas shape, the text inside it; a surah nam
   applyTemplate(doc, flower, 20); assert.deepEqual(kinds().sort(), ['logo', 'surah']);
   applyTemplate(doc, film, 20); assert.deepEqual(kinds(), []);
 });
+test('fade to a colour between clips, fade in and out of the whole video; older projects have none', () => {
+  const doc = project(), b = doc.videoClips[1]!;
+  Object.assign(b, { transition: 'colour', transitionLength: 1 });
+  let c = T.transitionAt(doc, 9.75)!; assert.deepEqual([c.kind, c.until, c.since, c.colour], [T.FADE_COLOUR, 0.25, Infinity, T.WARM_GREY]);
+  b.transitionColour = '#112233'; c = T.transitionAt(doc, 10.25)!; assert.deepEqual([c.since, c.colour], [0.25, '#112233']); assert.equal(T.transitionAt(doc, 8), null);
+  assert.equal(T.endsAt(doc, 0), null);
+  Object.assign(doc.ends, { fadeIn: 1, fadeOut: 2 });
+  assert.deepEqual([0, 0.5, 5, 13, 14].map(t => T.endsAt(doc, t)?.left ?? null), [0, 0.5, null, 0.5, 0]);
+  T.remove(doc, 'b'); assert.equal(T.endsAt(doc, 9)!.left, 0.5, 'the end moves with the video');
+  const old = structuredClone(doc) as Partial<ProjectDocument>; delete old.ends; assert.equal(openDocument(old).ends.fadeOut, 0);
+});
 test('a split clip is a cut but no new scene', () => {
   const doc = project(); assert.ok(T.split(doc, 'a', 4, has).ok);
   let s = T.shotAt(doc, 3.5); assert.equal(s.untilCut, 0.5); assert.equal(s.untilScene, 6.5); assert.equal(s.sinceScene, Infinity);
