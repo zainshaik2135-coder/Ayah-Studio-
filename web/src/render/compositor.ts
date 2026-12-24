@@ -529,7 +529,7 @@ export class Compositor {
     const { w, h } = src, m = e.mask, shape = m && { _At: [m.x, 1 - m.y, m.w, m.h], _Look: [m.feather, m.round, m.opacity, 0], _Shape: SHAPES.indexOf(m.shape), _Sides: Math.max(3, m.sides), _Angle: (m.angle * Math.PI) / 180, _Aspect: w / h, _Linear: lin ? 1 : 0, _Invert: m.invert ? 1 : 0, _Px: 1.5 / Math.min(w, h) };
     if (this.fixed && e.def.type !== 'nv8Bit') { // (its palette is slower written in)
       const v = { ...this.settings(e, w, h, {}, zoom, lin), ...skipOf(m), ...shape, _SkipHow: m ? skipOf(m)['_SkipHow'] ?? 0 : 0, _Size: [(w * 1080) / Math.min(w, h), (h * 1080) / Math.min(w, h), 0, 0] } as Record<string, V>;
-      for (const k of ['_Res', '_Zoom', '_MainTex_TexelSize', ...(v['_drift'] ? ['_evolution'] : [])]) delete v[k];
+      for (const k of ['_Res', '_Zoom', '_MainTex_TexelSize', ...(v['_drift'] ? ['_evolution'] : []), ...(e.def.type === 'nvHeatWave' ? ['_direction', '_speed', '_scale', '_offset_x', '_offset_y', '_Aspect'] : [])]) delete v[k]; // (written in, the place in the hot air's noise is rounded differently: another bend)
       this.stable = { id: e.def.type + lin + w + 'x' + h + look.version, values: v };
     }
     if (!shape) { const all = this.effect(e, src, t, zoom, lin); this.stable = null; return all; }

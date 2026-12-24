@@ -25,6 +25,8 @@ export interface Things {
 }
 const CALM = matchMedia('(prefers-reduced-motion: reduce)');
 export const THING = 28;
+/** How tall a block is drawn in a row of this height. */
+const thingHeight = (row: number): number => Math.max(2, row - Math.min(4, row * 0.15));
 /** px a held thing has to go before that direction counts: up or down never changes its time by accident. */
 const STILL = 12;
 export const rowCount = (list: readonly Thing[]): number => list.reduce((n, e) => Math.max(n, e.row + 1), 0);
@@ -219,13 +221,21 @@ abstract class TimeCanvas {
 
   /** shift = what to add to project time to get this timeline's own. */
   protected paintThings(g: CanvasRenderingContext2D, h: Things, y: number, shift: number, row = THING): void {
-    const list = h.things(), on = h.thing(), q = this.lifted, held = q && list.find(e => e.id === q.id), tall = Math.max(2, row - Math.min(4, row * 0.15));
+    const list = h.things(), on = h.thing(), q = this.lifted, held = q && list.find(e => e.id === q.id), tall = thingHeight(row);
     const blocks = [...list].filter(e => e !== held).sort((a, b) => Number(a.id === on) - Number(b.id === on)).map(e => ({ e, ghost: false, ...this.glide(e.id, e.row) }));
     if (q && held) {
       if (q.fresh) this.opening(g, y + q.row * row - 2);
       else { const a = this.x(q.start + shift); this.slot(g, a, y + q.row * row, this.x((q.end < 0 ? Math.max(h.last(), q.start + 0.5) : q.end) + shift) - a - 1, tall); }
-      blocks.push({ e: { ...held, start: q.x, end: q.x + this.lengthOf(h, held) }, ghost: true, row: clamp(q.y, -0.8, rowCount(list) - 0.2), dx: 0 });
     }
+    this.paintBlocks(g, h, blocks, y, shift, row, tall);
+  }
+  /** The one that is held, over everything else: at the top it hangs partly over what stands above the rows. */
+  protected paintHeld(g: CanvasRenderingContext2D, h: Things, y: number, shift: number, row = THING): void {
+    const list = h.things(), q = this.lifted, held = q && list.find(e => e.id === q.id);
+    if (q && held) this.paintBlocks(g, h, [{ e: { ...held, start: q.x, end: q.x + this.lengthOf(h, held) }, ghost: true, row: clamp(q.y, -0.8, rowCount(list) - 0.2), dx: 0 }], y, shift, row, thingHeight(row));
+  }
+  private paintBlocks(g: CanvasRenderingContext2D, h: Things, blocks: { e: Thing; ghost: boolean; row: number; dx: number }[], y: number, shift: number, row: number, tall: number): void {
+    const on = h.thing(), q = this.lifted;
     for (const { e, ghost, row: at, dx } of blocks) {
       const a = this.x(e.start + shift) + dx, b = this.x((e.end < 0 ? Math.max(h.last(), e.start + 0.5) : e.end) + shift) + dx, top = y + at * row, w = Math.max(3, b - a - 1), lit = e.id === on, left = a + 7;
       if (a > this.w + 20 || b < -20) continue;
@@ -439,7 +449,7 @@ export class MainTimeline extends TimeCanvas {
     this.scrollY = clamp(this.scrollY, 0, this.deep);
     g.save();
     g.beginPath();
-    g.rect(0, this.top0 - 2, this.w, this.h);
+    g.rect(0, this.top0 - 4, this.w, this.h); // with the whole line of a new layer at the top
     g.clip();
     if (this.tiles) g.globalAlpha = 0.3;
     const above = this.glide('#rows', rowCount(this.host.things())).row * THING * this.k, q = this.ghost, moved = q && doc.audioClips.find(c => c.id === q.id);
@@ -449,7 +459,6 @@ export class MainTimeline extends TimeCanvas {
     doc.audioClips.filter(c => c.id !== sel && c !== moved).forEach(drawAudio);
     doc.audioClips.filter(c => c.id === sel && c !== moved).forEach(drawAudio);
     this.paintThings(g, this.host, this.top0 - this.scrollY, 0, THING * this.k);
-    if (q && moved) this.clip(g, doc, moved, this.x(q.x), this.rowY(clamp(q.y, -0.8, layers - 0.2), above), duration(moved) * this.pps, this.rowH, true, 0.85);
     g.restore();
 
     g.fillStyle = C.lane;
@@ -470,6 +479,8 @@ export class MainTimeline extends TimeCanvas {
       v.filter(c => c.id === sel).forEach(one);
       for (const c of v.slice(1)) if (c.transition) { const x = this.x(c.timelineStart); g.fillStyle = C.text; g.beginPath(); g.roundRect(x - 9, this.lane + this.laneH / 2 - 9, 18, 18, 5); g.fill(); this.icon(g, 'transition', x - 6, this.lane + this.laneH / 2 - 6, 12, C.back); }
     }
+    this.paintHeld(g, this.host, this.top0 - this.scrollY, 0, THING * this.k);
+    if (q && moved) this.clip(g, doc, moved, this.x(q.x), this.rowY(clamp(q.y, -0.8, layers - 0.2), above), duration(moved) * this.pps, this.rowH, true, 0.85);
     const x = this.w / 2;
     g.fillStyle = '#e8e8ec';
     g.beginPath();
@@ -579,7 +590,7 @@ export class CaptionTimeline extends TimeCanvas {
     if (L.ruler) this.ruler(g, L.ruler, from, to, from);
     if (!host.compact() && p && L.top - L.wave > 6) { g.fillStyle = '#4d4d58'; this.wave(g, p, this.top(p), x0, x1, L.wave, L.top - L.wave - 2, x => this.t(x)); }
     if (!host.compact()) { g.fillStyle = '#1b1b20'; g.fillRect(Math.max(0, x0), L.top, Math.min(this.w, x1) - Math.max(0, x0), L.h); }
-    if (L.things) this.paintThings(g, host, this.h - L.things, host.shift(), L.row);
+    if (L.things) { this.paintThings(g, host, this.h - L.things, host.shift(), L.row); this.paintHeld(g, host, this.h - L.things, host.shift(), L.row); }
     const grow = host.growing(), now = this.w / 2;
     if (grow !== null) { const a = this.x(grow); g.fillStyle = '#2d3833'; g.beginPath(); g.roundRect(a, L.top, Math.max(0, now - a), L.h, 8); g.fill(); }
     const sel = host.selected(), order = [...host.blocks()].sort((a, b) => Number(a.id === sel) - Number(b.id === sel));

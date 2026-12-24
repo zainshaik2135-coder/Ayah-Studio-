@@ -99,7 +99,7 @@ const PARTS = {
     await begin(); await add(['a.mp4']); await js(caption + `d.manualCaptions=[{...d.manualCaptions[0],surah:3,ayah:185,startWord:0,endWord:3,start:0.2,end:5.8}]; ayah.touchLook(); ayah.player.seekTo(2); ayah.pickClip(d.videoClips[0]);`); await until('ayah.captions', 'captions screen');
     await click('Templates and presets'); await click('Purple flower'); await wait(2500); await shot('template-app'); console.log(await js(`return [!!ayah.lib.still('builtin:flower'), ayah.doc.elements.length, ayah.canvas.width]`));
     await js(`window.done=null; ayah.testExport(720,25).then(async r=>{const v=document.createElement('video'); v.muted=true; v.src=URL.createObjectURL(r.blob); await new Promise((y,n)=>{v.onloadeddata=y;v.onerror=()=>n(new Error('not playable'))}); const at=async t=>{v.currentTime=t; await new Promise(y=>v.onseeked=y); const c=new OffscreenCanvas(320,180).getContext('2d',{willReadFrequently:true}); c.drawImage(v,0,0,320,180); return c.getImageData(0,90,110,90).data}; const a=await at(1), b=await at(5); let lit=0, moved=0; for(let i=0;i<a.length;i+=4){ lit+=a[i+2]>90; moved+=Math.abs(a[i+2]-b[i+2])>40 } window.done={took:r.took,seconds:r.seconds,lit,moved}},e=>{window.done={error:String(e)}})`);
-    await until('window.done', 'export', 60000); const ex = await js('return window.done'); console.log(JSON.stringify(ex)); assert.ok(!ex.error, ex.error); assert.ok(ex.lit > 500 && ex.moved > 150, 'the flower is in the file and turns');
+    await until('window.done', 'export', 140000); /* 72 s without a graphics card */ const ex = await js('return window.done'); console.log(JSON.stringify(ex)); assert.ok(!ex.error, ex.error); assert.ok(ex.lit > 500 && ex.moved > 150, 'the flower is in the file and turns');
     const pics = await js(`const M=ayah,g=M.gpu.gl,out={}; cancelAnimationFrame(M.raf); const pic=M.rawPicture(), was=[M.canvas.width,M.canvas.height];
       const at=async(name,w,h,t)=>{ M.gpu.resize(w,h); const draw=()=>M.gpu.render({doc:M.doc,time:t,...pic,caption:M.doc.manualCaptions[0],local:null}); draw(); await new Promise(r=>setTimeout(r,500)); draw(); const p=new Uint8Array(w*h*4); g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,p); const b=new OffscreenCanvas(w,h),x=b.getContext('2d'),d=x.createImageData(w,h); for(let y=0;y<h;y++)d.data.set(p.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4); x.putImageData(d,0,0); const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(b,0,0); out[name]=c.toDataURL('image/png'); };
       await at('ref',960,720,3); await at('wide',1280,720,3);
@@ -344,14 +344,20 @@ const PARTS = {
     // the grip over the timeline
     let [x, y, w, h] = await box('.divider'); const tall = (await box('.main-pane'))[3];
     await mouse(x + w / 2, y + h / 2, x + w / 2, y + h / 2 - 60); assert.ok(Math.abs((await box('.main-pane'))[3] - tall - 60) < 3, 'timeline taller');
+    // pulled all the way up it covers the video, never the row of tools; a click on the grip = the usual size
+    for (const section of ['main', 'text']) {
+      await js(`ayah.section('${section}')`); await wait(150); [x, y, w, h] = await box('.divider'); await mouse(x + w / 2, y + h / 2, x + w / 2, y + h / 2 - 700);
+      assert.ok(await js(`return document.querySelector('.stage').offsetHeight`) < 5, section + ': video shut'); assert.ok(await js(`return document.querySelector('.tools').getBoundingClientRect().bottom-innerHeight`) < 1, section + ': tools on the screen');
+      [x, y, w, h] = await box('.divider'); await mouse(x + w / 2, y + h / 2, x + w / 2, y + h / 2); assert.ok(await js(`return document.querySelector('.stage').offsetHeight`) > 200, section + ': video back');
+    }
+    await js(`ayah.section('main')`); await wait(150);
     // a text: on the timeline, moved and shortened there, moved on the picture
     await js(caption + 'ayah.player.seekTo(1);'); await click('Text'); await wait(150); await js(`[...document.querySelectorAll('.adds button')].find(b=>b.textContent==='Text').click()`); await until(`document.querySelector('.frame')`, 'text on the picture'); await wait(250);
     const E = () => js('const e=ayah.doc.elements[0]; return [e.start,e.end,e.x,e.y,e.size]'), at = t => js(`const r=document.querySelector('.main-pane .timeline').getBoundingClientRect(); return [r.x+ayah.timeline.x(${t}), r.y+90+12]`);
     await js('ayah.timeline.zoom(60)'); await wait(80);
     let [ex, ey] = await at(6); await mouse(ex + 8, ey, (await at(3))[0] + 8, ey); let e = await E(); assert.ok(Math.abs(e[1] - 3) < 0.1, 'end grip: ' + e);
-    const was = await js('return ayah.player.time'); await mouse((await at(1.5))[0], ey, (await at(2))[0], ey); // dragging over it scrolls, it stays
-    assert.deepEqual((await E()).slice(0, 2), e.slice(0, 2), 'a scroll must not move it'); assert.ok(Math.abs(await js('return ayah.player.time') - was + 0.5) < 0.1, 'scrolled');
-    await js(`ayah.player.seekTo(${was})`); await wait(80);
+    const was = await js('return ayah.player.time'); await mouse((await at(1.5))[0], ey, (await at(2))[0], ey); // a mouse moves it at once, the timeline stays (a finger's swipe scrolls: part gestures)
+    { const q = await E(); assert.ok(Math.abs(q[0] - 0.5) < 0.1 && Math.abs(q[1] - 3.5) < 0.1, 'moved at once: ' + q); assert.ok(Math.abs(await js('return ayah.player.time') - was) < 0.01, 'the timeline stays'); await js('ayah.undo()'); await wait(300); assert.deepEqual((await E()).slice(0, 2), e.slice(0, 2), 'back'); }
     { const m = (type, x) => cdp('Input.dispatchMouseEvent', { type, x, y: ey, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 }), a = (await at(1.5))[0], b = (await at(2))[0]; await m('mousePressed', a); await wait(400); for (let i = 1; i <= 5; i++) { await m('mouseMoved', a + (b - a) * i / 5); await wait(25); } await m('mouseReleased', b); await wait(120); }
     e = await E(); assert.ok(Math.abs(e[0] - 0.5) < 0.1 && Math.abs(e[1] - 3.5) < 0.1, 'moved in time: ' + e);
     await shot('text-main');
@@ -444,7 +450,9 @@ const PARTS = {
     // its row is its layer: held and pulled above the effect, the text is no longer grey
     await js(`ayah.doc.elements[0].color='#FF2020'; ayah.doc.elements[0].size=3; ayah.redraw(); ayah.timeline.zoom(80)`); await wait(200); const red = () => js(`ayah.draw(); const g=ayah.gpu.gl,c=ayah.canvas,p=new Uint8Array(c.width*c.height*4); g.bindFramebuffer(g.FRAMEBUFFER,null); g.readPixels(0,0,c.width,c.height,g.RGBA,g.UNSIGNED_BYTE,p); let n=0; for(let i=0;i<p.length;i+=4) if(p[i]-p[i+1]>120) n++; return n`);
     const T = (t, row) => js(`const r=document.querySelector('.main-pane .timeline').getBoundingClientRect(), k=ayah.timeline.k; return [r.x+ayah.timeline.x(${t}), r.y+(90+28*${row}+13)*k]`), r0 = await rows(); assert.deepEqual([r0['fx:fxBw'], r0[id]], [0, 1]); assert.equal(await red(), 0, 'under the effect: grey');
-    { const [a, b] = await T(1, 1), [c, d] = await T(1, -0.8); await m('mousePressed', a, b); for (let i = 1; i <= 8; i++) { await m('mouseMoved', a + (c - a) * i / 8, b + (d - b) * i / 8); await wait(20); } await wait(60); await shot('layers-ghost'); await m('mouseReleased', c, d); await wait(200); }
+    { const [a, b] = await T(1, 1), [c, d] = await T(1, -0.8); await m('mousePressed', a, b); for (let i = 1; i <= 8; i++) { await m('mouseMoved', a + (c - a) * i / 8, b + (d - b) * i / 8); await wait(20); } await wait(60); await shot('layers-ghost');
+      const [pr, pg, pb] = await js(`const c=document.querySelector('.main-pane .timeline canvas')??document.querySelector('canvas.timeline'), t=ayah.timeline, s=c.width/c.clientWidth; return [...c.getContext('2d').getImageData(Math.round(t.x(2.5)*s), Math.round(76*t.k*s), 1, 1).data]`); assert.ok(pr > 70, 'the held block is seen over the video row: ' + [pr, pg, pb]);
+      await m('mouseReleased', c, d); await wait(200); }
     let r = await rows(); assert.deepEqual([r[id], r['fx:fxBw']], [0, 1], 'the text is in front'); assert.ok(await red() > 500, 'and not grey any more'); await js('ayah.undo()'); await wait(100); assert.deepEqual(await rows(), r0, 'one undo step'); assert.equal(await red(), 0); await js('ayah.redo()'); await wait(100);
     // sideways and down in one go; two that do not meet share a row
     await js(`const e=ayah.doc.elements[0]; e.start=0; e.end=1; const o=ayah.doc.overlays[0]; o.start=0; o.end=1; ayah.touched(); ayah.player.seekTo(1)`); await wait(150); r = await rows();
@@ -491,12 +499,14 @@ const PARTS = {
     await js('[ayah.gpu.constructor.prototype.render]=window.drawn; ayah.redraw()'); await js(`ayah.pickThing(ayah.doc.elements.find(e=>e.kind==='logo').id)`); await wait(400); await shot('movable-phone');
   },
   // The listening file does not arrive at first: it is asked for again; never there: the message says what is wrong.
-  async unreached({ js, begin, add, cdp, wait, until, click }) {
-    await begin(); await js(`const f=new File([await (await fetch('/c.mp3')).blob()],'c.mp3',{type:'audio/mpeg'}); await ayah.addFiles([f]);`); await cdp('Network.enable'); await cdp('Network.setBlockedURLs', { urls: ['*finder.js*'] });
-    await click('Quran captions'); await until('ayah.captions?.tap.finding', 'starts by itself'); await wait(700); await cdp('Network.setBlockedURLs', { urls: [] });
-    await until('!ayah.captions.tap.finding', 'heard after all', 60000); await wait(100); const said = await js(`return [...document.querySelectorAll('[class*=toast]')].map(e=>e.textContent).join()`); console.log('said:', said); assert.ok(/^Found|not recognised/.test(said), 'it did listen (to a tone): ' + said);
-    await cdp('Page.reload'); await until(`document.querySelector('.project-open')`, 'home'); await js(`document.querySelector('.project-open').click()`); await until('window.ayah', 'open'); await cdp('Network.setBlockedURLs', { urls: ['*finder.js*'] }); await click('Quran captions'); await until('ayah.captions', 'captions'); await until('!ayah.captions.tap.finding', 'gave up', 20000);
-    await js(`ayah.captions.ai()`); await until(`/cannot be reached/.test(document.body.textContent)`, 'the reason', 20000);
+  async unreached({ js, begin, cdp, wait, until, click }) {
+    // Chrome's own blocking does not reach a worker's file, so the first `miss` workers are given an address where nothing is.
+    const missing = miss => js(`const R=Worker; window.tries=0; window.Worker=class{constructor(u,o){ return new R(++tries<=${miss}?'/not-there.js':u,o) }}`), tries = () => js('return tries');
+    await begin(); await js(`const f=new File([await (await fetch('/c.mp3')).blob()],'c.mp3',{type:'audio/mpeg'}); await ayah.addFiles([f]);`); await missing(2);
+    await click('Quran captions'); await until('ayah.captions?.tap.finding', 'starts by itself');
+    await until('!ayah.captions.tap.finding', 'heard after all', 60000); await wait(100); const said = await js(`return [...document.querySelectorAll('[class*=toast]')].map(e=>e.textContent).join()`); console.log('said:', said); assert.ok(/^Found|not recognised/.test(said), 'it did listen (to a tone): ' + said); assert.equal(await tries(), 3, 'asked again until it was there');
+    await cdp('Page.reload'); await until(`document.querySelector('.project-open')`, 'home'); await js(`document.querySelector('.project-open').click()`); await until('window.ayah', 'open'); await missing(99); await cdp('Network.setBlockedURLs', { urls: ['*finder.js*'] }); await click('Quran captions'); await until('ayah.captions', 'captions'); await until('!ayah.captions.tap.finding', 'gave up', 20000);
+    await js(`ayah.captions.ai()`); await until(`/cannot be reached/.test(document.body.textContent)`, 'the reason', 20000); assert.equal(await tries(), 8, 'four times each');
   },
   // Moving things on the picture is never taken for dropping a file; real files still can be dropped.
   async drop({ js, begin, add, until, click, cdp, wait, size }) {
