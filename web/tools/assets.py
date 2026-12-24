@@ -47,6 +47,7 @@ def main():
     copy(ROOT / 'AssetSources/templates/purple-flower/flower.webp', OUT / 'templates/flower.webp')  # made from a CC0 photo (tools/flower.py)
     for f in ('earphones', 'person'): copy(ROOT / f'AssetSources/templates/light-on-black/{f}.webp', OUT / f'templates/{f}.webp')  # ours (tools/stickers.py)
     copy(ROOT / 'AssetSources/models/modnet/model_quantized.onnx', OUT / 'finder/modnet.bin')  # cuts people out of pictures: MODNet (Apache-2.0)
+    copy(ROOT / 'AssetSources/models/modnet/README.md', OUT / 'licenses/MODNet-Apache-2.0.txt')
     for v in ('qpc-v2', 'qpc-v1'):
         jobs.append((RES / f'fonts/{v}/p1.ttf', OUT / f'fonts/pages/{v}/p1.woff2'))
         jobs += [(ROOT / f'AssetSources/page-fonts/{v}/p{n}.ttf', OUT / f'fonts/pages/{v}/p{n}.woff2') for n in range(2, 605)]

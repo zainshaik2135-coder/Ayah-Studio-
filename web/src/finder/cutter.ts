@@ -19,19 +19,24 @@ const ready = (async () => {
 })();
 ready.catch(() => {});
 
-/** Only the largest shape and what is at least a tenth of it: no stray bits of the background. */
+/** Only the largest shape and what is at least a quarter of it, with their soft edges: no stray bits of the background. */
 export function largest(m: Float32Array, w: number, h: number): boolean {
   const of = new Int32Array(w * h), sizes = [0], todo = new Int32Array(w * h);
   for (let s = 0; s < of.length; s++) {
-    if (of[s] || m[s]! < 0.2) continue;
+    if (of[s] || m[s]! < 0.5) continue;
     const id = sizes.length;
     let n = 1, size = 0;
     of[s] = id; todo[0] = s;
-    while (n) { const p = todo[--n]!, x = p % w; size++; for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) if (q >= 0 && q < of.length && !of[q] && m[q]! >= 0.2) { of[q] = id; todo[n++] = q; } }
+    while (n) { const p = todo[--n]!, x = p % w; size++; for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) if (q >= 0 && q < of.length && !of[q] && m[q]! >= 0.5) { of[q] = id; todo[n++] = q; } }
     sizes.push(size);
   }
   const most = Math.max(...sizes);
-  for (let i = 0; i < m.length; i++) if (of[i] ? sizes[of[i]!]! < most * 0.1 : m[i]! >= 0.2) m[i] = 0;
+  // the soft edge belongs to the shape it touches: grown from the kept ones, 12 points at most (hair)
+  let edge: number[] = [];
+  const keep = new Uint8Array(m.length);
+  for (let i = 0; i < m.length; i++) if (of[i] && sizes[of[i]!]! >= most * 0.25) { keep[i] = 1; edge.push(i); }
+  for (let step = 0; step < 12 && edge.length; step++) { const next: number[] = []; for (const p of edge) { const x = p % w; for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) if (q >= 0 && q < m.length && !keep[q] && !of[q] && m[q]! > 0.02) { keep[q] = 1; next.push(q); } } edge = next; }
+  for (let i = 0; i < m.length; i++) if (!keep[i]) m[i] = 0;
   return most > w * h * 0.02;
 }
 async function cut(picture: ImageBitmap): Promise<Blob | null> {

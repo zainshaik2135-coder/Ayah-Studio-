@@ -89,6 +89,8 @@ export interface ProjectElement {
   cutFrom?: string;
   /** Web only: what it is in its template, so that what the user put there stays when a template is put on. */
   part?: 'person' | 'earphones' | 'hint';
+  /** Web only, the person: the height it is meant to have, in short sides (a wide picture is too wide for it). */
+  high?: number;
   /** Web only: the row on the timeline, 0 = the top one = in front (rules/layers.ts). */
   layer?: number;
 }

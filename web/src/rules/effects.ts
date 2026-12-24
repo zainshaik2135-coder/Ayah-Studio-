@@ -237,9 +237,9 @@ export const TEMPLATES: readonly Template[] = [
     arabic: { shadowOn: '0', lineSpacing: '95' }, translation: { size: '92', bold: '1', italic: '1', shadowOn: '0', gap: '2' },
     places: [
       { x: 0.313, y: 0.472, w: 0.58, size: 1, trY: 0, trW: 0.5, together: true, person: [0.754, 1.02, 0.86], intro: [0.44, 0.562, 0.64] },
-      { x: 0.5, y: 0.2, w: 0.92, size: 0.95, trY: 0, trW: 0.9, together: true, person: [0.5, 1.02, 0.64], intro: [0.44, 0.555, 0.7] },
-      { x: 0.5, y: 0.2, w: 0.92, size: 1, trY: 0, trW: 0.9, together: true, person: [0.5, 1.016, 0.8], intro: [0.45, 0.55, 0.75] },
-      { x: 0.5, y: 0.26, w: 0.92, size: 1.05, trY: 0, trW: 0.9, together: true, person: [0.5, 1.012, 1], intro: [0.46, 0.53, 0.85] },
+      { x: 0.5, y: 0.215, w: 0.92, size: 0.75, trY: 0, trW: 0.9, together: true, person: [0.5, 1.02, 0.57], intro: [0.44, 0.555, 0.7] },
+      { x: 0.5, y: 0.205, w: 0.92, size: 0.85, trY: 0, trW: 0.9, together: true, person: [0.5, 1.016, 0.74], intro: [0.45, 0.55, 0.75] },
+      { x: 0.5, y: 0.26, w: 0.92, size: 1.05, trY: 0, trW: 0.9, together: true, person: [0.5, 1.012, 0.88], intro: [0.46, 0.53, 0.85] },
     ],
     elements: (p, first) => {
       // The earphones show until the recitation starts; when it starts at once there is no time for them.
@@ -253,7 +253,7 @@ export const TEMPLATES: readonly Template[] = [
     rows: { fxDust: 1, nvHeatWave: 2, nvGlow: 3, nvFillColor: 7 },
     effects: [
       ['nvFillColor', { layer: VIDEO_ONLY, fill_color2: '#000000', fill_blend: 'Alpha' }],
-      ['nvGlow', { layer: TOGETHER, scattering: '8', low: '0.25', high: '1', intensity: '1', color: '#FFFFFF' }],
+      ['nvGlow', { layer: TOGETHER, scattering: '7.5', low: '0.3', high: '1', intensity: '0.3', color: '#FFFFFF' }],
       ['nvHeatWave', { layer: TOGETHER, form: 'Even', speed: '0.5', scale: '1', amplitude: '0.009' }],
       ['fxDust', { layer: TOGETHER, amount: '60' }],
       ['transition', { in: 'Fade', inTime: '0.6', out: 'Fade', outTime: '0.6', ...BOTH }],
@@ -265,15 +265,16 @@ const tall = (doc: ProjectDocument, id: string): number => { const m = findMedia
 /** A person stands: as high as asked (in short sides) and with the feet at `bottom`, whatever shape the picture has. */
 function stand(doc: ProjectDocument, e: ProjectElement, high: number, bottom: number): void {
   const k = tall(doc, e.mediaAssetId), side = Math.min(1, [16 / 9, 1, 0.8, 9 / 16][doc.metadata.aspectRatio] ?? 1); // short side / height
+  e.high = high;
   e.size = Math.min(4, Math.max(0.2, high / k / 0.22));
   e.y = bottom - (e.size * 0.22 * k * side) / 2;
 }
 /** Another picture in its place; a person keeps height and feet. */
 export function changePicture(doc: ProjectDocument, e: ProjectElement, id: string): void {
   if (e.part === 'person') {
-    const side = Math.min(1, [16 / 9, 1, 0.8, 9 / 16][doc.metadata.aspectRatio] ?? 1), high = e.size * 0.22 * tall(doc, e.mediaAssetId), bottom = e.y + (high * side) / 2;
+    const side = Math.min(1, [16 / 9, 1, 0.8, 9 / 16][doc.metadata.aspectRatio] ?? 1), now = e.size * 0.22 * tall(doc, e.mediaAssetId), bottom = e.y + (now * side) / 2;
     e.mediaAssetId = id;
-    stand(doc, e, high, bottom);
+    stand(doc, e, e.size >= 4 && e.high ? e.high : now, bottom);
   } else e.mediaAssetId = id;
 }
 /** When the first caption starts on the timeline. */
