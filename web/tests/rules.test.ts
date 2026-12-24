@@ -6,7 +6,7 @@ import * as T from '../src/rules/timeline.ts';
 import { CaptionSession, Grouping, TapText, captionsFrom, moveCut, wordEdges, wordEnds } from '../src/rules/captions.ts';
 import { TapTimer, reaction, silenceBefore } from '../src/rules/tap.ts';
 import { resolveStyle, writeStyle, FIELDS } from '../src/rules/style.ts';
-import { EFFECTS, TRANSITIONS, TEMPLATES, applyTemplate, capturePreset, applyPreset, resolveEffect, setEffect, setLayer, writeEffect, newElement, wholeMask, coversAll } from '../src/rules/effects.ts';
+import { EFFECTS, TRANSITIONS, TEMPLATES, applyTemplate, changePicture, elementLight, firstCaption, capturePreset, applyPreset, resolveEffect, setEffect, setLayer, writeEffect, newElement, wholeMask, coversAll } from '../src/rules/effects.ts';
 import { drawOrder, landing, moveThing, roomFor, settleLayers, thingLayers } from '../src/rules/layers.ts';
 const layerOf = { 'Video only': 'video', 'Text only': 'text' } as const;
 const effectsOn = (doc: ProjectDocument, l: string): string[] => { const o = drawOrder(doc, 0); return (l === 'Video and text' ? o.above.flatMap(s => s.effect ?? []) : o[layerOf[l as 'Video only']]).map(e => e.type); };
@@ -146,7 +146,7 @@ test('every template value is a real setting of a real effect, presets come back
       doc.metadata.aspectRatio = shape;
       doc.elements.push({ ...newElement('text'), id: 'own', text: 'mine' });
       applyTemplate(doc, t, 20); applyTemplate(doc, t, 20);
-      assert.deepEqual(doc.elements.map(e => e.kind).sort(), [...t.elements(t.places[shape]!).map(e => e.kind!), 'text'].sort());
+      assert.deepEqual(doc.elements.map(e => e.kind).sort(), [...t.elements(t.places[shape]!, null).map(e => e.kind!), 'text'].sort());
       doc.elements = doc.elements.filter(e => e.kind !== 'text');
     }
   }
@@ -162,6 +162,29 @@ test('Old film: a window for every canvas shape, the text inside it; a surah nam
   doc.elements = [newElement('surah')]; applyTemplate(doc, film, 20); assert.deepEqual(kinds(), ['surah']);
   applyTemplate(doc, flower, 20); assert.deepEqual(kinds().sort(), ['logo', 'surah']);
   applyTemplate(doc, film, 20); assert.deepEqual(kinds(), []);
+});
+test('Light on black: the user\'s person and line stay, feet on the ground in every shape, earphones only before the recitation', () => {
+  const light = TEMPLATES.find(t => t.id === 'light')!, film = TEMPLATES.find(t => t.id === 'film')!, doc = project(), part = (p: string) => doc.elements.find(e => e.part === p);
+  const side = [16 / 9, 1, 0.8, 9 / 16].map(a => Math.min(1, a)), feet = (tall: number) => { const e = part('person')!; return e.y + (e.size * 0.22 * tall * side[doc.metadata.aspectRatio]!) / 2; };
+  assert.equal(firstCaption(doc), null);
+  doc.media.push({ ...doc.media[0]!, id: 'man', kind: 2, pixelWidth: 600, pixelHeight: 900 });
+  for (const shape of [0, 1, 2, 3] as const) {
+    doc.metadata.aspectRatio = shape; doc.elements = []; applyTemplate(doc, light, 20);
+    assert.ok(feet(1) > 1 && feet(1) < 1.03); assert.ok(part('earphones')!.end <= part('person')!.start);
+    const high = part('person')!.size; changePicture(doc, part('person')!, 'man'); assert.ok(Math.abs(part('person')!.size * 1.5 - high) < 1e-9); const f = feet(1.5); assert.ok(f > 1 && f < 1.03);
+    { const e = structuredClone(part('person')!); doc.media.push({ ...doc.media[0]!, id: 'wide', kind: 2, pixelWidth: 1920, pixelHeight: 600 }); changePicture(doc, part('person')!, 'wide'); changePicture(doc, part('person')!, 'man'); assert.ok(Math.abs(part('person')!.size - e.size) < 1e-9 && Math.abs(part('person')!.y - e.y) < 1e-9, 'as high as before the wide picture'); }
+    part('hint')!.text = 'mine'; applyTemplate(doc, light, 20);
+    assert.deepEqual([part('person')!.mediaAssetId, part('hint')!.text, doc.elements.length], ['man', 'mine', 3]); assert.ok(Math.abs(feet(1.5) - f) < 1e-9);
+  }
+  // in front: dust, the wave, the glow over the captions; person and earphones behind them
+  const o = drawOrder(doc, 2); assert.deepEqual(o.above.map(s => s.effect?.type), ['nvGlow', 'nvHeatWave', 'fxDust']); assert.deepEqual(o.below.map(s => s.element?.part), ['hint', 'earphones']);
+  // a preset brings no picture of another project, but uses the one that is here
+  const saved = capturePreset(doc, 'x'); assert.ok(!JSON.stringify(saved).includes('"man"')); applyPreset(doc, saved); assert.equal(part('person')!.mediaAssetId, 'man'); assert.equal(doc.elements.filter(e => e.kind === 'logo').length, 2);
+  // another template: what was only a stand-in goes, the user's own picture stays
+  applyTemplate(doc, film, 20); assert.deepEqual(doc.elements.map(e => e.part).sort(), ['hint', 'person']);
+  doc.elements = []; doc.manualCaptions = [newCaption({ id: 'c', mediaId: 'b', start: 2.5, end: 3 }), newCaption({ id: 'd', mediaId: 'a', start: 0.4, end: 3 })];
+  assert.equal(firstCaption(doc), 0.4); applyTemplate(doc, light, 20); assert.deepEqual(doc.elements.map(e => [e.part, e.start]), [['person', 0]]);
+  const e = { ...newElement('logo'), start: 1, end: 5, fadeIn: 1, fadeOut: 2 }; assert.deepEqual([0.5, 1.5, 3, 4, 5].map(t => elementLight(e, t, 9)), [0, 0.5, 1, 0.5, 0]); assert.equal(elementLight({ ...e, end: -1 }, 8, 9), 0.5);
 });
 test('fade to a colour between clips, fade in and out of the whole video; older projects have none', () => {
   const doc = project(), b = doc.videoClips[1]!;

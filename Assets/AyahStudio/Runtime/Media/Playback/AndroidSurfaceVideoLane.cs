@@ -689,6 +689,16 @@ namespace AyahStudio.Media.Playback
             }
         }
 
+        private float _volume = 1f;
+
+        public void SetVolume(float volume)
+        {
+            if (Math.Abs(volume - _volume) < 0.001f || _bridge == null) return;
+            _volume = volume;
+            try { _bridge.Call("setVolume", volume); }
+            catch (Exception e) { Debug.LogWarning("[AyahVideo] setVolume: " + e.Message); }
+        }
+
         public void SetRate(float rate)
         {
             try { _bridge.Call("setRate", rate); }

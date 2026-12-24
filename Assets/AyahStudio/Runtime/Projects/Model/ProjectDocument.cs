@@ -42,6 +42,8 @@ namespace AyahStudio.Projects
         public CaptionLook captionLook = new CaptionLook();
         /// <summary>Picture overlays (GPU effects drawn on the video), in draw order. Project-wide.</summary>
         public List<OverlayEffect> overlays = new List<OverlayEffect>();
+        /// <summary>Surah name, reciter name, own text and logos over the video, in draw order.</summary>
+        public List<ProjectElement> elements = new List<ProjectElement>();
         /// <summary>The template last put on the captions (Editor CaptionTemplates id); empty = none.</summary>
         public string templateId = string.Empty;
         /// <summary>

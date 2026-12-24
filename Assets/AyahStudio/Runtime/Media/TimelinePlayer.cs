@@ -748,6 +748,7 @@ namespace AyahStudio.Media
             bool sameFileCut = _videoUrl == path && _videoClipId != null && _videoClipId != slot.ClipId &&
                                !IsContiguous(_videoClipId, slot.ClipId);
             _videoClipId = slot.ClipId;
+            _lane.SetVolume(ClipGain(slot.ClipId));
 
             if (_videoUrl != path || sameFileCut)
             {
@@ -1178,6 +1179,7 @@ namespace AyahStudio.Media
                 source.time = (float)Math.Max(0d, expectedSourceTime);
             }
 
+            source.volume = ClipGain(channel.ClipId);
             if (Playing && !source.isPlaying)
             {
                 AudioListener.pause = false;
@@ -1191,6 +1193,21 @@ namespace AyahStudio.Media
 
             _missingReported = false;
             return true;
+        }
+
+        /// <summary>Clip volume / mute of a video or audio clip (1 when it is not found).</summary>
+        private float ClipGain(string clipId)
+        {
+            if (_document == null || clipId == null) return 1f;
+            return Gain(_document.videoClips) ?? Gain(_document.audioClips) ?? 1f;
+
+            float? Gain(List<TimelineClip> list)
+            {
+                if (list == null) return null;
+                for (int i = 0; i < list.Count; i++)
+                    if (list[i] != null && list[i].id == clipId) return list[i].Gain;
+                return null;
+            }
         }
 
         private void ReleaseChannel(AudioChannel channel)

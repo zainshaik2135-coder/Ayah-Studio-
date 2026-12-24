@@ -83,6 +83,14 @@ export interface ProjectElement {
   x: number; y: number; size: number; opacity: number; color: string; font: string; bold: boolean; shadow: boolean;
   /** Web only, pictures: degrees turned per second; drawn in `color`. */
   spin?: number; tint?: boolean;
+  /** Web only: seconds it takes to come and to go; light around it, 0..2. */
+  fadeIn?: number; fadeOut?: number; glow?: number;
+  /** Web only, pictures: the picture before its background was removed. */
+  cutFrom?: string;
+  /** Web only: what it is in its template, so that what the user put there stays when a template is put on. */
+  part?: 'person' | 'earphones' | 'hint';
+  /** Web only, the person: the height it is meant to have, in short sides (a wide picture is too wide for it). */
+  high?: number;
   /** Web only: the row on the timeline, 0 = the top one = in front (rules/layers.ts). */
   layer?: number;
 }

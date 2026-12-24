@@ -285,12 +285,11 @@ textarea.field { min-height: 48px; height: 48px; resize: vertical; }
   .bar { grid-area: bar; padding: 0 16px 0 10px; gap: 8px; } .stage { grid-area: stage; padding: 0; } .lower { display: contents; }
   .divider { grid-area: div; height: 12px; }
   .splitter { grid-area: split; width: 12px; height: auto; cursor: ew-resize; border-left: 1px solid var(--line); } .splitter i { width: 4px; height: 42px; }
-  .main-pane, .cap-timeline { grid-area: time; --most: calc(100dvh - 66px); }
+  .main-pane, .cap-timeline { grid-area: time; --most: calc(100dvh - 54px); /* header + grip */ }
   .main-pane { height: min(var(--most), max(66px, calc(var(--w-main, min(270px, 42dvh)) + var(--things, 0px)))); }
   .cap-timeline, .cap-timeline:not([data-tab="captions"]) { height: min(var(--most), max(20px, calc(var(--w-caps, min(176px, 36dvh)) + var(--things, 0px)))); background: var(--deep); }
   .cap-timeline:not([data-tab="captions"]) { height: min(var(--most), max(20px, calc(var(--w-strip, min(84px, 22dvh)) + var(--things, 0px)))); }
-  .editor[data-section="main"] .main-pane { --most: calc(100dvh - 120px); }
-  .stage-shut.editor { grid-template-rows: auto 0 auto minmax(0, 1fr); } .stage-shut .cap-timeline.cap-timeline, .stage-shut.editor .main-pane.main-pane { height: auto; } /* the timeline has all of it, however high the bars are */
+  .main-pane.main-pane { --most: calc(100dvh - 93px); /* the tools too */ }
   .captions, .section { grid-area: side; padding: 2px 10px 0 6px; background: var(--surface); min-width: 0; }
   .section { padding: 2px 8px 0 4px; } .section-head { padding: 0 0 0 6px; }
   .side-shut { grid-template-columns: minmax(0, 1fr) auto 0; } .side-shut .captions, .side-shut .section { display: none; }
@@ -314,3 +313,4 @@ textarea.field { min-height: 48px; height: 48px; resize: vertical; }
 @media (max-width: 479px) { .controls .zoom { display: none; } }
 @media (max-width: 340px) { .btn.add span { display: none; } .btn.add { padding: 0 9px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+.adds.stickers { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); } .stickers img { width: 20px; height: 20px; object-fit: contain; }

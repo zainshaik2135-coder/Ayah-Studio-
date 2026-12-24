@@ -28,7 +28,7 @@ public final class ExportAudioMix {
     public static final int RATE = 48000, CHANNELS = 2;
 
     private static final class Segment {
-        String path; long srcIn, srcOut, start;
+        String path; long srcIn, srcOut, start; float gain = 1f;
     }
 
     static final class Sample {
@@ -46,8 +46,13 @@ public final class ExportAudioMix {
     private File mixFile;
 
     public void add(String path, long srcInUs, long srcOutUs, long timelineStartUs) {
+        add(path, srcInUs, srcOutUs, timelineStartUs, 1f);
+    }
+
+    /** gain = the clip's volume, 0..1. */
+    public void add(String path, long srcInUs, long srcOutUs, long timelineStartUs, float gain) {
         Segment s = new Segment();
-        s.path = path; s.srcIn = srcInUs; s.srcOut = srcOutUs; s.start = timelineStartUs;
+        s.path = path; s.srcIn = srcInUs; s.srcOut = srcOutUs; s.start = timelineStartUs; s.gain = gain;
         segments.add(s);
     }
 
@@ -126,7 +131,7 @@ public final class ExportAudioMix {
             Log.w(TAG, "MediaCodec decode failed (" + e + "); FFmpeg");
         }
         long t0 = System.nanoTime();
-        int r = AyahMedia.mixAudio(s.path, s.srcIn, s.srcOut, s.start, mapped, 1f);
+        int r = AyahMedia.mixAudio(s.path, s.srcIn, s.srcOut, s.start, mapped, s.gain);
         if (r == 0) { Log.i(TAG, "mixed (FFmpeg fallback) " + new File(s.path).getName() + " in " + (System.nanoTime() - t0) / 1000000 + " ms"); return true; }
         if (r == 1) return false;
         if (cancelled) return false;
@@ -135,6 +140,7 @@ public final class ExportAudioMix {
 
     /** Decodes one segment and adds it into the mix. False when the file has no audio. */
     private boolean decodeInto(Segment s, FloatBuffer mix) throws Exception {
+        final float gain = s.gain;
         MediaExtractor ex = new MediaExtractor();
         MediaCodec codec = null;
         try {
@@ -240,8 +246,8 @@ public final class ExportAudioMix {
                             // Only source time inside the clip sounds.
                             double srcUs = s.srcIn + (at - outStart) * 1000000.0 / RATE;
                             if (srcUs < s.srcIn || srcUs > s.srcOut) continue;
-                            block[n * 2] += l0 + (l1 - l0) * a;
-                            block[n * 2 + 1] += r0 + (r1 - r0) * a;
+                            block[n * 2] += (l0 + (l1 - l0) * a) * gain;
+                            block[n * 2 + 1] += (r0 + (r1 - r0) * a) * gain;
                         }
                         mix.position((int) (first * CHANNELS));
                         mix.put(block, 0, count * 2);

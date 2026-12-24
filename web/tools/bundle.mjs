@@ -8,4 +8,4 @@ export const options = {
   entryPoints: { app: join(web, 'src/main.ts'), 'app.css': join(web, 'src/style.css') }, bundle: true, format: 'esm', splitting: true, target: ['es2023', 'chrome111', 'safari17', 'firefox130'],
   external: ['fonts/*'], outdir: dist, chunkNames: 'part-[hash]', logLevel: 'info', legalComments: 'linked',
 };
-options.entryPoints = [{ in: join(web, 'src/main.ts'), out: 'app' }, { in: join(web, 'src/style.css'), out: 'app' }, { in: join(web, 'src/finder/worker.ts'), out: 'finder' }];
+options.entryPoints = [{ in: join(web, 'src/main.ts'), out: 'app' }, { in: join(web, 'src/style.css'), out: 'app' }, { in: join(web, 'src/finder/worker.ts'), out: 'finder' }, { in: join(web, 'src/finder/cutter.ts'), out: 'cutter' }];

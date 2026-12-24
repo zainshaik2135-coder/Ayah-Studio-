@@ -3,25 +3,26 @@
 // same inputs, so they give the same frame. Everything moves with the timeline time only.
 import shaderText from '../generated/shaders.json';
 import { getOv, type Caption, type EffectMask, type ProjectDocument, type ProjectElement } from '../model/document.ts';
-import { effectDef, effectShows, EFFECTS, TEXT_ONLY, picksTarget, resolveEffect, sampleEffect, type Effect, type EffectDef } from '../rules/effects.ts';
+import { effectDef, effectShows, EFFECTS, TEXT_ONLY, picksTarget, elementLight, resolveEffect, sampleEffect, type Effect, type EffectDef } from '../rules/effects.ts';
 import { look } from '../rules/style.ts';
 import { FX, drawOrder, thingLayers, type Step } from '../rules/layers.ts';
 import { HEAD, NATURE as GROWN, SHEET, noisePixels, rainSheet } from './natureFx.ts';
 import { LOOKS } from './lookFx.ts';
 import { FILMS } from './filmFx.ts';
+import { DUST } from './dustFx.ts';
 import { glowLevels, GLOWS } from './glowFx.ts';
 import { CRACK_H, CRACK_W, cracks, frost, FROST_H, FROST_W, ICE, ice, lightWater, SHAPES3, WATERS } from './waterFx.ts';
-import { FADE_COLOUR, endsAt, shotAt, transitionAt } from '../rules/timeline.ts';
+import { FADE_COLOUR, endsAt, projectEnd, shotAt, transitionAt } from '../rules/timeline.ts';
 import { drawArabic, drawElement, drawTranslation, elementsKey, inColour, layoutCaption, layoutKey, motionKey, motionOf, type Layout, type Pictures, type Rect, turned } from './captionDraw.ts';
 import type { Placement } from '../model/document.ts';
 import type { Pose } from '../rules/motion.ts';
 
-const NATURE: Record<string, string> = { ...GROWN, ...LOOKS, ...WATERS, ...GLOWS, ...FILMS };
+const NATURE: Record<string, string> = { ...GROWN, ...LOOKS, ...WATERS, ...GLOWS, ...FILMS, ...DUST };
 // While the preview moves on a slow device (Compositor.detail < 1): how each effect may be worked out smaller.
 // light = adds light or small changes: only the difference it makes is taken from a small copy, so what lies under stays sharp.
 // All others (blurs, fire, rain on glass, bends, whatever covers the picture) stay at full size: a small copy of the picture is never stretched
 // over the video, playback would look blurry.
-const LIGHT = new Set(['nvGlow', 'fxStreak', 'fxLeak', 'nvSnowFlake', 'nvSnow', 'nvFireFlies', 'nvStarChain', 'nvLightRays', 'nvRays2', 'nvSoftGlow', 'nvSmoke', 'nvRandomRipples']);
+const LIGHT = new Set(['fxDust', 'nvGlow', 'fxStreak', 'fxLeak', 'nvSnowFlake', 'nvSnow', 'nvFireFlies', 'nvStarChain', 'nvLightRays', 'nvRays2', 'nvSoftGlow', 'nvSmoke', 'nvRandomRipples']);
 const COVERS = new Set(['nvWaterCaustics', 'nvWaterCaustics2', 'nvWaterCaustics3', 'nvIceCaustics']);
 const BENDS = ['nvHeatWave', 'nvWater']; // the bend is smooth: a small map of it, the picture itself at full size
 const BEND = 'done(src(_keep_edge > 0.5 ? mirrored(to) : to));';
@@ -514,7 +515,7 @@ export class Compositor {
   }
   /** Pictures that turn: kept on the graphics chip, so nothing is drawn anew for them. */
   private readonly sprites = new Map<string, { tex: WebGLTexture; w: number; h: number }>();
-  private sprite(e: ProjectElement, dst: Target, time: number): void {
+  private sprite(e: ProjectElement, dst: Target, time: number, light = 1): void {
     const img = this.pictures(e.mediaAssetId), gl = this.gl;
     if (!img) return;
     const key = e.mediaAssetId + (e.tint ? e.color : '');
@@ -528,7 +529,7 @@ export class Compositor {
     }
     const W = Math.min(dst.w, dst.h) * 0.22 * Math.max(0.1, e.size), a = (turned(e, time) * Math.PI) / 180;
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    this.shapes('sprite', dst, { _MainTex: s.tex, _At: [e.x * dst.w, e.y * dst.h, W / 2, (W * s.h) / s.w / 2], _Turn: [Math.cos(a), Math.sin(a), e.opacity, 0], _Frame: [dst.w, dst.h, 0, 0] }, 6);
+    this.shapes('sprite', dst, { _MainTex: s.tex, _At: [e.x * dst.w, e.y * dst.h, W / 2, (W * s.h) / s.w / 2], _Turn: [Math.cos(a), Math.sin(a), e.opacity * light, 0], _Frame: [dst.w, dst.h, 0, 0] }, 6);
     gl.disable(gl.BLEND);
   }
   private apply(e: Effect, src: Target, t: { [k: string]: number }, zoom = 1, lin = false): Target {
@@ -722,25 +723,25 @@ export class Compositor {
   }
   /** Texts, logos and effects from back to front. `sheet` = the first sheet they may use, `last` = nothing is drawn after them. */
   private steps(list: readonly Step[], frame: Target, input: FrameInput, t: { [k: string]: number }, sheet: number, last: boolean): Target {
-    const { doc, time } = input, { w, h } = frame, turns = (s: Step | undefined): boolean => s?.element?.kind === 'logo' && !!s.element.spin;
+    const { doc, time } = input, { w, h } = frame, end = projectEnd(doc), turns = (s: Step | undefined): boolean => s?.element?.kind === 'logo' && !!s.element.spin && !s.element.glow, alone = (s: Step | undefined): boolean => !!(s?.element?.fadeIn || s?.element?.fadeOut || (s?.element?.spin && s.element.glow)); // one that comes and goes has a sheet to itself: written once, laid on fainter
     for (let i = 0; i < list.length;) {
       let n = i + 1;
       const s = list[i]!;
       if (s.effect) {
         while (list[n]?.effect) n++;
         frame = this.chain(list.slice(i, n).map(x => resolveEffect(doc, x.effect!.type)), frame, t, last && n === list.length);
-      } else if (turns(s)) this.sprite(s.element, frame, time);
+      } else if (turns(s)) this.sprite(s.element, frame, time, elementLight(s.element, time, end));
       else {
-        while (list[n]?.element && !turns(list[n])) n++;
+        while (list[n]?.element && !turns(list[n]) && !alone(s) && !alone(list[n])) n++;
         const on = list.slice(i, n).map(x => x.element!), my = (this.things[sheet + i] ??= { sheet: this.newSheet(), at: null });
-        this.sheet(my.sheet, elementsKey({ ...doc, elements: on }, time, false) + w + 'x' + h, w, h, ctx => {
+        this.sheet(my.sheet, elementsKey({ ...doc, elements: on }, time, alone(s)) + w + 'x' + h, w, h, ctx => {
           const pad = h * 0.08;
           let x = Infinity, y = Infinity, r = 0, b = 0;
           for (const e of on) { const q = drawElement(ctx, doc, e, w, h, this.pictures, time); if (q) { x = Math.min(x, q.x - pad); y = Math.min(y, q.y - pad); r = Math.max(r, q.x + q.w + pad); b = Math.max(b, q.y + q.h + pad); } }
           my.at = r ? { x, y, w: r - x, h: b - y } : null;
           return true;
         });
-        if (my.at) this.over(my.sheet.tex, frame, 1, my.at);
+        if (my.at) this.over(my.sheet.tex, frame, alone(s) ? elementLight(s.element, time, end) : 1, my.at);
       }
       i = n;
     }
@@ -820,4 +821,4 @@ export const hides = (e: Effect): boolean => e.def.type === 'nvFillColor' && e.r
 const SHARED = EFFECTS.filter(picksTarget).sort((a, b) => a.slot - b.slot);
 /** The picture changes with time though nothing in it was edited. */
 export const movesByItself = (doc: ProjectDocument): boolean =>
-  doc.overlays.some(o => o.enabled && effectDef(o.type)?.moves) || doc.elements.some(e => e.spin) || doc.videoClips.some(c => c.transition) || doc.ends.fadeIn > 0 || doc.ends.fadeOut > 0 || doc.manualCaptions.some(c => c.overlayStyle.values.some(v => v.value === '1' && v.key.endsWith('/on')));
+  doc.overlays.some(o => o.enabled && effectDef(o.type)?.moves) || doc.elements.some(e => e.spin || e.fadeIn || e.fadeOut) || doc.videoClips.some(c => c.transition) || doc.ends.fadeIn > 0 || doc.ends.fadeOut > 0 || doc.manualCaptions.some(c => c.overlayStyle.values.some(v => v.value === '1' && v.key.endsWith('/on')));

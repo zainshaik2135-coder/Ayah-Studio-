@@ -39,12 +39,63 @@ namespace AyahStudio.Editor
             Caps = "caps", LetterSpacing = "letterSpacing", WordGap = "wordGap",
             ShadowOn = "shadowOn", ShadowColor = "shadowColor", ShadowBlur = "shadowBlur", ShadowDistance = "shadowDistance",
             OutlineOn = "outlineOn", OutlineColor = "outlineColor", OutlineWidth = "outlineWidth",
-            Show = "show", Gap = "gap", Position = "position", Font = "font";
+            Show = "show", Gap = "gap", Position = "position", Font = "font",
+            Align = "lineAlign", LineSpacing = "lineSpacing", WordSpacing = "wordSpacing", MaxLines = "maxLines",
+            AyahSign = "ayahSign", Digits = "digits", NumberColorOn = "numberColorOn", NumberColor = "numberColor",
+            TrNumber = "trNumber", BasmalaStyle = "basmalaStyle", BasmalaSize = "basmalaSize",
+            BoxOn = "textBox", BoxColor = "textBoxColor", BoxOpacity = "textBoxOpacity", BoxRadius = "textBoxRadius", BoxPadding = "textBoxPadding"; // "align"/"box*" were removed 2026-12-06: old projects may still hold them
 
-        public const string GroupText = "Text", GroupShadow = "Shadow", GroupOutline = "Outline", GroupLayout = "Layout";
+        public const string GroupText = "Text", GroupShadow = "Shadow", GroupOutline = "Outline", GroupLayout = "Layout",
+            GroupLines = "Lines", GroupBox = "Box", GroupNumber = "Ayah number";
 
         /// <summary>Groups in panel order.</summary>
-        public static readonly string[] Groups = { GroupText, GroupLayout, GroupShadow, GroupOutline };
+        public static readonly string[] Groups = { GroupText, GroupLines, GroupNumber, GroupLayout, GroupBox, GroupShadow, GroupOutline };
+
+        /// <summary>How the ayah number shows after the ayah's last word (stored in projects: never rename).</summary>
+        public static readonly string[] AyahSignOptions = { "Script's sign", "Brackets", "Number only", "Hidden" };
+        public static readonly string[] DigitOptions = { "Arabic", "Western", "Persian" };
+        /// <summary>A whole Bismillah caption: in the script's words, or as one calligraphy (QUL quran-common U+FDFD).</summary>
+        public static readonly string[] BasmalaOptions = { "Script's text", "Calligraphy" };
+        /// <summary>The translation's ayah number, before its text. <c>s</c> = surah.</summary>
+        public static readonly string[] TrNumberOptions = { "Off", "(5)", "5.", "s:5" };
+
+        /// <summary>A number in the chosen digits.</summary>
+        public static string InDigits(int n, string digits)
+        {
+            string s = n.ToString(CultureInfo.InvariantCulture);
+            char zero = digits == DigitOptions[1] ? '0' : digits == DigitOptions[2] ? '\u06F0' : '\u0660';
+            var chars = s.ToCharArray();
+            for (int i = 0; i < chars.Length; i++) chars[i] = (char)(zero + (chars[i] - '0'));
+            return new string(chars);
+        }
+
+        /// <summary>The Arabic ayah number as drawn text for a sign choice (null = the script's own sign, "" = none).</summary>
+        public static string AyahNumberText(string sign, string digits, int ayah)
+        {
+            if (sign == AyahSignOptions[3]) return string.Empty;
+            // The label holds no letters, so it is laid out left to right: the opening bracket (U+FD3E) on the left.
+            if (sign == AyahSignOptions[1]) return "\uFD3E" + InDigits(ayah, digits) + "\uFD3F";
+            if (sign == AyahSignOptions[2]) return InDigits(ayah, digits);
+            return null;
+        }
+
+        /// <summary>The translation with its ayah number in front ("Off" = unchanged).</summary>
+        public static string NumberedTranslation(string text, string mode, string digits, int surah, int ayah)
+        {
+            if (string.IsNullOrEmpty(text) || ayah <= 0 || mode == TrNumberOptions[0] || Array.IndexOf(TrNumberOptions, mode) < 0) return text;
+            string n = InDigits(ayah, digits);
+            if (mode == TrNumberOptions[1]) return "(" + n + ") " + text;
+            if (mode == TrNumberOptions[2]) return n + ". " + text;
+            return InDigits(surah, digits) + ":" + n + " " + text;
+        }
+
+        /// <summary>Line alignment (stored in projects: never rename).</summary>
+        public static readonly string[] AlignOptions = { "Centre", "Right", "Left" };
+        /// <summary>Most lines a caption may take; past it the text shrinks to fit. "No limit" = never shrinks.</summary>
+        public static readonly string[] MaxLineOptions = { "No limit", "1", "2", "3", "4" };
+
+        /// <summary>The line limit of a choice (0 = none).</summary>
+        public static int LineLimit(string choice) => int.TryParse(choice, out int n) ? n : 0;
 
         public static readonly string[] CapsOptions = { "As written", "UPPER", "lower" };
         public static readonly string[] PositionOptions = { "Below Arabic", "Above Arabic" };
@@ -70,9 +121,28 @@ namespace AyahStudio.Editor
             Num(LetterSpacing, "Letter spacing", GroupText, 0, 0, -2, 10, 0.5f, "", arabic: false),
             Num(WordGap, "Word gap", GroupText, 100, 100, 0, 400, 10, "%", translation: false),
 
+            Cho(Align, "Alignment", GroupLines, AlignOptions, 0),
+            Num(LineSpacing, "Line spacing", GroupLines, 100, 100, 50, 250, 5, "%"),
+            Num(WordSpacing, "Word spacing", GroupLines, 0, 0, -5, 30, 0.5f, "", arabic: false),
+            Cho(MaxLines, "Max lines", GroupLines, MaxLineOptions, 0),
+
+            Cho(AyahSign, "Ayah number", GroupNumber, AyahSignOptions, 0, translation: false),
+            Cho(TrNumber, "Ayah number", GroupNumber, TrNumberOptions, 0, arabic: false),
+            WithTranslationDefault(Cho(Digits, "Digits", GroupNumber, DigitOptions, 0), DigitOptions[1]),
+            Cho(BasmalaStyle, "Bismillah", GroupNumber, BasmalaOptions, 0, translation: false),
+            Num(BasmalaSize, "Bismillah size", GroupNumber, 100, 100, 50, 250, 5, "%", translation: false),
+            Tog(NumberColorOn, "Own colour", GroupNumber, false, false),
+            Col(NumberColor, "Number colour", GroupNumber, "#D4AF37", "#D4AF37", NumberColorOn),
+
             Tog(Show, "Show translation", GroupLayout, true, true, arabic: false),
             Cho(Position, "Position", GroupLayout, PositionOptions, 0, arabic: false),
             Num(Gap, "Space from Arabic", GroupLayout, 6, 6, 0, 60, 1, "", arabic: false),
+
+            Tog(BoxOn, "Box behind text", GroupBox, false, false),
+            Col(BoxColor, "Box colour", GroupBox, "#000000", "#000000", BoxOn),
+            Num(BoxOpacity, "Box opacity", GroupBox, 60, 60, 0, 100, 5, "%", shownWhen: BoxOn),
+            Num(BoxRadius, "Corner roundness", GroupBox, 8, 8, 0, 40, 1, "", shownWhen: BoxOn),
+            Num(BoxPadding, "Padding", GroupBox, 8, 6, 0, 40, 1, "", shownWhen: BoxOn),
 
             Tog(ShadowOn, "Shadow", GroupShadow, true, true),
             Col(ShadowColor, "Shadow colour", GroupShadow, "#000000", "#000000", ShadowOn),
@@ -157,11 +227,18 @@ namespace AyahStudio.Editor
                 TranslationDefault = tr, ShownWhen = shownWhen
             };
 
-        internal static StyleField Cho(string key, string label, string group, string[] options, int def, bool arabic = true) =>
+        internal static StyleField Cho(string key, string label, string group, string[] options, int def, bool arabic = true,
+            bool translation = true) =>
             new StyleField
             {
                 Key = key, Label = label, Group = group, Kind = StyleFieldKind.Choice, Options = options,
-                ArabicDefault = options[def], TranslationDefault = options[def], ForArabic = arabic
+                ArabicDefault = options[def], TranslationDefault = options[def], ForArabic = arabic, ForTranslation = translation
             };
+
+        private static StyleField WithTranslationDefault(StyleField f, string value)
+        {
+            f.TranslationDefault = value;
+            return f;
+        }
     }
 }

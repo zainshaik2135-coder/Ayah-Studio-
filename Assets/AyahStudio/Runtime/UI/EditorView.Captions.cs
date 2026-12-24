@@ -504,6 +504,8 @@ namespace AyahStudio.UI
             if (_captionOverlay == null) return;
             _captionOverlay.EndIfFingerGone();
             UpdateBackdrop();
+            _captionOverlay.Elements.MediaPath ??= MediaFile;
+            _captionOverlay.Elements.Show(_exporting ? null : _document, Playback.CurrentTime, _captionOverlay.Canvas);
             if (_state.openPanel == ToolType.Captions && _captionView != null)
             {
                 _captionView.Tick();

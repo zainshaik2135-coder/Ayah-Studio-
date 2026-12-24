@@ -10,6 +10,7 @@ import { elementFonts, drawElement, layoutCaption, type Layout, type Rect } from
 import { Compositor, type FrameInput } from '../render/compositor.ts';
 import { fontReady, fonts, quran, scriptOf } from '../quran/quran.ts';
 import { ImportError, type Library } from '../media/library.ts';
+import { cutOut } from '../media/cutout.ts';
 import { Player } from '../media/player.ts';
 import { store } from '../media/store.ts';
 import { defaultEdge, defaultRate, exportSupported, exportVideo, framesAt, type Exported } from '../media/export.ts';
@@ -85,7 +86,7 @@ export class Editor {
     holdThing: id => { this.player.pause(); this.selected = null; if (id.startsWith(FX)) chooseEffect(id.slice(FX.length)); this.thingHost.select(id); }, moveThing: (id, start, end, row, fresh) => this.moveThing(id, start, end, row, fresh),
   };
   readonly thingHost: ElementHost = {
-    doc: () => this.doc, edit: (k, f) => this.editThing(k, f), time: () => this.player.time, pickLogo: d => this.pickLogo(d), selected: () => this.thing,
+    doc: () => this.doc, edit: (k, f) => this.editThing(k, f), time: () => this.player.time, pickLogo: d => this.pickLogo(d), cutOut: (id, quiet, d) => void this.cutOut(id, quiet, d), selected: () => this.thing,
     select: id => { this.thing = id; this.redraw(); this.timeline.dirty = true; if (this.captions) this.captions.timeline.dirty = true; },
   };
   /** The effects panel outside the captions screen: whole project, the timeline's own undo. */
@@ -358,6 +359,19 @@ export class Editor {
     };
     i.click();
   }
+  private async cutOut(id: string, quiet: boolean, done: (id: string) => void): Promise<void> {
+    const blob = this.lib.blob(id), m = new Modal('Removing the background', true), bar = el('i'), words = el('p.muted', 'Reading the picture'), stop = new AbortController();
+    if (!blob) { m.close(); notice('Background not removed', 'The picture is missing on this device.'); return; }
+    m.body.append(el('div.progress', bar), words);
+    m.actions.append(button('Cancel', () => stop.abort(new DOMException('Cancelled', 'AbortError'))));
+    try {
+      const cut = await cutOut(blob, (p, w) => { bar.style.width = p * 100 + '%'; setText(words, w); }, stop.signal);
+      if (!cut) { if (!quiet) notice('Nothing to remove', 'This picture already has a see-through background.'); return; }
+      const a = await this.lib.add(new File([cut], (findMedia(this.doc, id)?.fileName ?? 'picture').replace(/\.\w+$/, '') + ' cut out.png', { type: 'image/png' }));
+      this.doc.media.push(a);
+      done(a.id);
+    } catch (e) { if (!stop.signal.aborted) notice('Background not removed', (e as Error).message); } finally { m.close(); }
+  }
   private pickLogo(done: (id: string) => void): void { this.pickImage('image/*', done, MediaKind.Image); }
 
   // ---------------------------------------------------------------- clip tools
@@ -387,10 +401,10 @@ export class Editor {
       see();
     }
     // How the whole video begins and ends, with its first and last clip.
-    const e = this.doc.ends, first = this.doc.videoClips[0] === c, last = this.doc.videoClips.at(-1) === c, to = last ? () => T.projectEnd(this.doc) - e.fadeOut / 2 : () => e.fadeIn / 2;
-    if (first) m.body.append(numberRow('Fade in at the start', 0, 3, 0.1, () => e.fadeIn, v => change(() => { e.fadeIn = v; }, v / 2), time));
-    if (last) m.body.append(numberRow('Fade out at the end', 0, 3, 0.1, () => e.fadeOut, v => change(() => { e.fadeOut = v; }, T.projectEnd(this.doc) - v / 2), time));
-    if (first || last) m.body.append(colourRow('Colour at start and end', e.colour, hex => change(() => { e.colour = hex; }, to())), apply(() => e.textApart, v => change(() => { e.textApart = v; }, to()), 'Start and end apply to'));
+    const e = this.doc.ends, first = this.doc.videoClips[0] === c, last = this.doc.videoClips.at(-1) === c, to = () => (last && (!first || e.fadeOut > 0 || !e.fadeIn) ? T.projectEnd(this.doc) - e.fadeOut / 2 : e.fadeIn / 2); // to a fade that is really there
+    if (first) m.body.append(numberRow('Fade in at start', 0, 3, 0.1, () => e.fadeIn, v => change(() => { e.fadeIn = v; }, v / 2), time));
+    if (last) m.body.append(numberRow('Fade out at end', 0, 3, 0.1, () => e.fadeOut, v => change(() => { e.fadeOut = v; }, T.projectEnd(this.doc) - v / 2), time));
+    if (first || last) m.body.append(colourRow('Start/end colour', e.colour, hex => change(() => { e.colour = hex; }, to())), apply(() => e.textApart, v => change(() => { e.textApart = v; }, to()), 'Start/end affects'));
     m.actions.append(button('Done', () => m.close(), 'primary'));
     m.onclose = () => { if (this.snap() !== before) { this.remember(before); this.touched(); } };
   }
@@ -580,7 +594,7 @@ export class Editor {
   private showThing(id: string): void {
     const e = this.timesOf(id), t = this.player.time, clip = this.captions?.clip, last = clip ? clipEnd(clip) : this.player.end;
     if (!e) return;
-    const from = Math.max(e.start ?? 0, clip?.timelineStart ?? 0), to = Math.min((e.end ?? -1) < 0 ? last : e.end!, last);
+    const come = (this.doc.elements.find(x => x.id === id)?.fadeIn ?? 0) + 0.02, from = Math.max((e.start ?? 0) + (come > 0.02 ? come : 0), clip?.timelineStart ?? 0), to = Math.min((e.end ?? -1) < 0 ? last : e.end!, last);
     if ((t >= from && (t < to || (e.end ?? -1) < 0)) || to <= from) return;
     this.player.pause();
     this.player.seekTo(t < from ? from : Math.max(from, to - 0.05));

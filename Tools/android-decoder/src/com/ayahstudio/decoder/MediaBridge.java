@@ -163,6 +163,7 @@ public final class MediaBridge {
         close();
         SurfaceVideoLane v = new SurfaceVideoLane(path);
         AudioLane a = new AudioLane(path);
+        a.setGain(gain);
         video = v;
         audio = a;
         v.start();
@@ -333,6 +334,7 @@ public final class MediaBridge {
             standbyVideo = v;
             v.start();
             AudioLane a = new AudioLane(path);
+        a.setGain(gain);
             standbyAudio = a;
             a.start();
             standbyPath = path;
@@ -472,6 +474,15 @@ public final class MediaBridge {
         rate = r;
         AudioLane a = audio;
         if (a != null) a.applyRate();
+    }
+
+    /** Clip volume of the playing clip's own sound (0..1); kept for lanes opened later. */
+    private volatile float gain = 1f;
+
+    public void setVolume(float volume) {
+        gain = volume;
+        AudioLane a = audio;
+        if (a != null) a.setGain(volume);
     }
 
     public void setMuted(boolean muted) {

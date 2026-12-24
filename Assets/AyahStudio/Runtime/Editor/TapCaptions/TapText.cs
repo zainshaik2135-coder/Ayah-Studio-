@@ -28,6 +28,8 @@ namespace AyahStudio.Editor
         {
             _ayahs = ayahs;
             _books[TapItem.Auzubillah] = Read(new[] { auzubillah }, 0).ToArray();
+            foreach (var p in CaptionPhrases.All)
+                if (p.Prayer) _books[p.Book] = Read(new[] { p.Hafs }, 0).ToArray();
         }
 
         public TapWord[] Book(int book)

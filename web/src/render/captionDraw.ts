@@ -249,6 +249,13 @@ export function inColour(img: NonNullable<ReturnType<Pictures>>, id: string, col
 export function elementFonts(doc: ProjectDocument): string[] {
   return doc.elements.flatMap(e => (e.kind === 'logo' ? [] : [translationFont(fontKey(e.font, 'latin'), e.bold), ...(e.kind === 'surah' ? [SURAH_NAME] : []), ...(e.kind === 'reciter' ? [NUMBERS] : [])]));
 }
+/** Light around a thing: soft copies in its colour, a near and a far one. */
+function shine(ctx: Ctx, e: ProjectElement, side: number, draw: () => void): void {
+  if (!e.glow) return;
+  ctx.save();
+  for (const [far, k] of [[0.012, 0.75], [0.045, 0.6]] as const) { ctx.shadowColor = rgba(e.color, Math.min(1, e.glow * k)); ctx.shadowBlur = side * far * 2; draw(); }
+  ctx.restore();
+}
 /** Draws an element (when a context is given) and returns where it lies. */
 export function drawElement(ctx: Ctx | null, doc: ProjectDocument, e: ProjectElement, W: number, H: number, pictures: Pictures, time = 0): Rect | null {
   const side = Math.min(W, H), px = side * 0.045 * Math.max(0.1, e.size), cx = e.x * W, cy = e.y * H;
@@ -256,7 +263,7 @@ export function drawElement(ctx: Ctx | null, doc: ProjectDocument, e: ProjectEle
     const img = pictures(e.mediaAssetId);
     if (!img) return null;
     const w = side * 0.22 * Math.max(0.1, e.size), h = (w * img.height) / Math.max(1, img.width);
-    if (ctx) { ctx.save(); ctx.globalAlpha = e.opacity; ctx.translate(cx, cy); ctx.rotate((turned(e, time) * Math.PI) / 180); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(e.tint ? inColour(img, e.mediaAssetId, e.color) : img, -w / 2, -h / 2, w, h); ctx.restore(); }
+    if (ctx) { ctx.save(); ctx.globalAlpha = e.opacity; ctx.translate(cx, cy); ctx.rotate((turned(e, time) * Math.PI) / 180); ctx.imageSmoothingQuality = 'high'; const pic = e.tint ? inColour(img, e.mediaAssetId, e.color) : img; shine(ctx, e, side, () => ctx.drawImage(pic, -w / 2, -h / 2, w, h)); ctx.drawImage(pic, -w / 2, -h / 2, w, h); ctx.restore(); }
     return { x: cx - w / 2, y: cy - h / 2, w, h };
   }
   const latin = translationFont(fontKey(e.font, 'latin'), e.bold), lines: { text: string; font: string; px: number }[] = [];
@@ -288,6 +295,7 @@ export function drawElement(ctx: Ctx | null, doc: ProjectDocument, e: ProjectEle
     for (const r of rows) {
       ctx.font = fontOf(r.font, r.px);
       ctx.direction = r.font === NUMBERS ? 'rtl' : 'ltr';
+      shine(ctx, e, side, () => ctx.fillText(r.text, cx, y + r.up));
       if (e.shadow) { ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = r.px * 0.25; ctx.shadowOffsetY = r.px * 0.06; }
       ctx.fillText(r.text, cx, y + r.up);
       y += r.h;

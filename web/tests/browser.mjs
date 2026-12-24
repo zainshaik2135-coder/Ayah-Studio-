@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const part = process.argv[2] ?? 'editor', n = ['effects', 'editor', 'export', 'capture', 'gestures', 'export_old_safari', 'start', 'finder', 'together', 'ai', 'mask', 'drop', 'water', 'scroll', 'sharp', 'template', 'pace', 'same', 'parts', 'layers', 'movable', 'unreached', 'movable_finger', 'compact', 'compact_pc', 'clear', 'film', 'fades'].indexOf(part), web = fileURLToPath(new URL('..', import.meta.url));
+const part = process.argv[2] ?? 'editor', n = ['effects', 'editor', 'export', 'capture', 'gestures', 'export_old_safari', 'start', 'finder', 'together', 'ai', 'mask', 'drop', 'water', 'scroll', 'sharp', 'template', 'pace', 'same', 'parts', 'layers', 'movable', 'unreached', 'movable_finger', 'compact', 'compact_pc', 'clear', 'film', 'fades', 'fades_pc', 'fades_export', 'fades_file'].indexOf(part), web = fileURLToPath(new URL('..', import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), 'ayah-web-')), out = process.env.AYAH_TEST_OUT ?? join(tmpdir(), 'ayah-web-shots'), port = 8800 + n, debug = 9330 + n;
 mkdirSync(out, { recursive: true });
 const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);
@@ -146,19 +146,64 @@ const PARTS = {
     for (const [n, corner, dark, far, moved, cut, error] of r.nums) { assert.equal(error, 0, n); assert.ok(corner <= 6, n + ': the frame is dark'); assert.ok(dark >= 32, n + ': no black inside'); assert.ok(far <= 2, n + ': the export looks the same'); assert.ok(moved > 0, n + ': the edge shakes'); assert.ok(cut < 65, n + ': faded away at the cut'); }
   },
   // Transition window: fade to a colour between clips, fade in and out of the whole video; undo, reopening, and what is in the exported file.
-  async fades({ js, begin, add, cdp, until, click, wait, shot }) {
+  async fades_file({ js, begin, add, cdp, until, click, wait, shot }) {
     await begin(); await add(['a.mp4', 'b.mp4']); await wait(300);
     const open = async i => { await js(`ayah.select(ayah.doc.videoClips[${i}].id)`); await click('Transition'); await until(`document.querySelector('dialog[open]')`, 'window'); }, done = async () => { await click('Done'); await until(`!document.querySelector('dialog[open]')`, 'closed'); };
     const names = () => js(`return document.querySelector('dialog[open]').innerText`), set = (name, v) => js(`const r=[...document.querySelectorAll('dialog[open] .row')].find(e=>e.textContent.includes(${JSON.stringify(name)})), i=r.querySelector('input[type=range]'); i.value=${v}; i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true}));`), ends = () => js('return [ayah.doc.ends.fadeIn,ayah.doc.ends.fadeOut,ayah.doc.videoClips[1].transition]');
-    await open(0); const first = await names(); assert.ok(/Fade in at the start/.test(first) && !/Fade out at the end|Into this clip/.test(first), first); await set('Fade in at the start', 1); await shot('fades-first'); await done(); assert.deepEqual(await ends(), [1, 0, '']);
-    await open(1); const last = await names(); assert.ok(/Fade out at the end/.test(last) && /Into this clip/.test(last) && !/Fade in at the start/.test(last), last); await click('Fade to colour'); await set('Length', 1); await set('Fade out at the end', 1); await shot('fades-last'); await done(); assert.deepEqual(await ends(), [1, 1, 'colour']);
+    await open(0); const first = await names(); assert.ok(/Fade in at start/.test(first) && !/Fade out at end|Into this clip/.test(first), first); await set('Fade in at start', 1); await shot('fades-file-first'); await done(); assert.deepEqual(await ends(), [1, 0, '']);
+    await open(1); const last = await names(); assert.ok(/Fade out at end/.test(last) && /Into this clip/.test(last) && !/Fade in at start/.test(last), last); await click('Fade to colour'); await set('Length', 1); await set('Fade out at end', 1); await shot('fades-file-last'); await done(); assert.deepEqual(await ends(), [1, 1, 'colour']);
     await js('ayah.undo()'); assert.deepEqual(await ends(), [1, 0, ''], 'undo'); await js('ayah.redo()'); assert.deepEqual(await ends(), [1, 1, 'colour'], 'redo'); await wait(1500);
     await cdp('Page.reload'); await until(`document.querySelector('.project-open')`, 'home'); await js(`document.querySelector('.project-open').click()`); await until('window.ayah?.doc', 'opened again'); await wait(500); assert.deepEqual(await ends(), [1, 1, 'colour'], 'kept');
     await js(`window.done=null; ayah.testExport(720,25).then(async r=>{const b=new Uint8Array(await r.blob.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));window.done={data:btoa(s)}},e=>{window.done={error:e.stack||e.message}})`); await until('window.done', 'export', 100000);
-    const r = await js('return window.done'), file = join(out, 'fades.mp4'); assert.ok(!r.error, r.error); writeFileSync(file, Buffer.from(r.data, 'base64'));
+    const r = await js('return window.done'), file = join(out, 'fades-file.mp4'); assert.ok(!r.error, r.error); writeFileSync(file, Buffer.from(r.data, 'base64'));
     const all = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-vf', 'scale=32:18', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1e8 }), at = k => { const p = all.subarray(k * 1728, (k + 1) * 1728); return [Math.min(...p), Math.max(...p)]; }, n = all.length / 1728;
     const see = { start: at(0), middle: at(75), cut: at(150), second: at(180), end: at(n - 1) }; console.log(n + ' pictures', JSON.stringify(see));
     assert.ok(see.start[1] < 12 && see.end[1] < 24, 'black at both ends'); assert.ok(see.cut[0] > 28 && see.cut[1] < 56, 'warm grey at the cut'); assert.ok(see.middle[1] > 150 && see.second[1] > 150, 'whole in between');
+  },
+  // The Transition tool with one clip and with two: its rows, nothing cut off, the preview goes to the fade, one undo step, still there after a reload.
+  async fades({ js, shot, size, until, click, add, begin, wait, cdp }) {
+    const phone = part === 'fades', at = phone ? 'phone' : 'pc', see = name => shot(`fades-${at}-${name}`), rows = () => js(`return [...document.querySelectorAll('dialog .label')].filter(e=>e.offsetParent).map(e=>e.textContent)`);
+    const open = async i => { await js(`ayah.select(ayah.doc.videoClips[${i}].id)`); await click('Transition'); await wait(150); }, still = () => until(`[...ayah.player.lanes.values()].every(l=>!l.el.seeking)`, 'the picture is there');
+    const put = (name, v) => js(`const s=document.querySelector('dialog input[aria-label="${name}"]'); s.value=${v}; s.dispatchEvent(new Event('input',{bubbles:true}));`), pick = (name, label) => js(`const r=[...document.querySelectorAll('dialog .row')].find(r=>r.querySelector('.label').textContent==='${name}'); [...r.querySelectorAll('button')].find(b=>b.textContent==='${label}').click()`);
+    const colour = (name, hex) => js(`const l=[...document.querySelectorAll('dialog .colour-line')].find(b=>b.textContent.includes('${name}')); l.click(); const f=l.closest('.colour').querySelector('input.field'); f.value='${hex}'; f.dispatchEvent(new Event('change')); l.click();`);
+    const fits = async name => assert.deepEqual(await js(`const m=document.querySelector('dialog').getBoundingClientRect(), out=[]; if(m.left<0||m.right>innerWidth||m.top<0||m.bottom>innerHeight) out.push('the dialog'); const b=document.querySelector('dialog .modal-body'); if(b.scrollWidth>b.clientWidth+1) out.push('sideways'); if(b.scrollHeight>b.clientHeight+1) out.push('has to be scrolled'); for(const e of document.querySelectorAll('dialog *')){ if(!e.offsetParent||e.closest('svg')) continue; const r=e.getBoundingClientRect(); if(r.width&&(r.left<m.left||r.right>m.right+1)) out.push(e.className+' '+e.textContent); if(e.matches('.label')&&r.height>27) out.push('two lines '+e.textContent); if(e.matches('.label,.value,button')&&e.scrollWidth>e.clientWidth+1) out.push('cut '+e.textContent) } return out`), [], name), time = () => js('return +ayah.player.time.toFixed(2)'), doc = () => js('return JSON.stringify([ayah.doc.videoClips,ayah.doc.ends])');
+    const START = 'Fade in at start', END = 'Fade out at end', BOTH = ['Start/end colour', 'Start/end affects'], INTO = ['Into this clip', 'Length', 'Apply to'];
+    await size(...(phone ? [390, 844, true] : [1366, 768, false])); await begin(); await add(['a.mp4']);
+    let was = await doc(); await open(0); assert.deepEqual(await rows(), [START, END, ...BOTH]); await fits('one clip'); await see('one-clip');
+    await put(START, 1); assert.equal(await time(), 0.5); await colour('Start/end colour', '#804020'); assert.equal(await time(), 0.5, 'only the start fades: its colour is seen there');
+    await put(END, 2); assert.equal(await time(), 5); await pick('Start/end affects', 'Video only'); assert.equal(await time(), 5); await still(); await wait(300); await see('one-clip-set'); await click('Done');
+    assert.deepEqual(await js('return ayah.doc.ends'), { fadeIn: 1, fadeOut: 2, colour: '#804020', textApart: true });
+    const set = await doc(); await click('Undo'); assert.equal(await doc(), was, 'one step takes all of it back'); await click('Redo'); assert.equal(await doc(), set); await click('Undo');
+    await add(['b.mp4']); was = await doc(); await open(0); assert.deepEqual(await rows(), [START, ...BOTH], 'the first of two'); await fits('first of two'); await see('first'); await put(START, 1); assert.equal(await time(), 0.5); await click('Done');
+    await open(1); assert.deepEqual(await rows(), [...INTO, END, ...BOTH], 'the last of two'); await fits('last of two'); await see('last');
+    for (const k of ['Flash', 'Dip to black', 'Glitch', 'Fade to colour', 'None', 'Fade to colour']) { await pick('Into this clip', k); assert.equal((await rows()).includes('Fade colour'), k === 'Fade to colour', k); assert.equal(await time(), 6); } await fits('with its colour');
+    await put('Length', 2); await colour('Fade colour', '#205080'); assert.equal(await time(), 6); await still(); await wait(300); await see('last-colour'); await put(END, 1); assert.equal(await time(), 8.5); await js(`document.querySelector('dialog .colour-line').click()`); await wait(100); await see('last-picker'); await js(`document.querySelector('dialog .colour-line').click()`); await click('Done');
+    const c = await js('return ayah.doc.videoClips[1]'); assert.deepEqual([c.transition, c.transitionLength, c.transitionColour], ['colour', 2, '#205080']);
+    for (const [n, t] of [['start', 0.4], ['cut-before', 5.4], ['cut', 6], ['cut-after', 6.5], ['end', 8.6]]) { await js(`ayah.player.seekTo(${t})`); await still(); await wait(400); await see('preview-' + n); }
+    await js(`ayah.player.seekTo(2)`); await click('Back to all tools').catch(() => js(`ayah.select(null)`)); await click('Effects'); await wait(400); await see('effect-boxes');
+    for (const [name, type] of [['Film frame', 'fxFilmFrame'], ['Faded colours', 'fxFaded']]) { const tap = () => js(`[...document.querySelectorAll('.tile')].find(b=>b.textContent.trim()==='${name}').click()`); await tap(); assert.deepEqual(await js(`return ayah.doc.overlays.filter(o=>o.enabled).map(o=>o.type)`), [type]); await still(); await wait(900); await see('effect-' + type); await tap(); }
+    await wait(900); const saved = await doc(); await cdp('Page.reload'); await until(`document.querySelector('.project-open')`, 'project list'); await js(`document.querySelector('.project-open').click()`); await until('window.ayah', 'opened again'); assert.equal(await doc(), saved, 'still there after a reload');
+  },
+  async fades_pc(t) { await PARTS.fades(t); },
+  // The file has the same fades as the preview: on video and text, on the video only, with a sound that goes on after the video, and with Film frame + Faded colours.
+  async fades_export({ js, begin, add, until, wait, caption }) {
+    await begin(); await add(['a.mp4', 'b.mp4', 'c.mp3']); // two clips of 3 s, a caption all the time
+    await js(caption + `const [a,b]=d.videoClips; a.sourceOut=3; b.timelineStart=3; d.manualCaptions=[{...d.manualCaptions[0],start:0,end:3},{...d.manualCaptions[1],id:'second',mediaId:b.id,start:0,end:3}]; Object.assign(b,{transition:'colour',transitionLength:1,transitionColour:'#204080'}); d.ends={fadeIn:1,fadeOut:1,colour:'#806020',textApart:false}; window.sound=d.audioClips[0]; d.captionBackdrop={kind:1,colour:{r:20,g:90,b:60},mediaAssetId:''}; ayah.pickThing(null); ayah.touchLook(); ayah.player.edited();`);
+    for (const [name, edit, seconds] of [['all', `d.audioClips=[]`, 6], ['video-only', `d.audioClips=[]; d.ends.textApart=true; d.videoClips[1].textApart=true`, 6], ['long-sound', `sound.timelineStart=3; d.audioClips=[sound]; d.ends.textApart=false; d.videoClips[1].textApart=false`, 8], ['effects', `d.audioClips=[]; d.overlays=['fxFilmFrame','fxFaded'].map(type=>({type,enabled:true,values:{values:[]}}))`, 6]]) {
+      await js(`const d=ayah.doc; ${edit}; ayah.touchLook(); ayah.player.edited(); window.done=null; ayah.testExport(720,25).then(async r=>{const b=new Uint8Array(await r.blob.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));window.done={data:btoa(s),seconds:r.seconds}},e=>{window.done={error:e.stack||e.message}})`);
+      await until('window.done', 'export', 60000); const r = await js('return window.done'); assert.ok(!r.error, r.error); assert.ok(Math.abs(r.seconds - seconds) < 0.05, name + ' is ' + r.seconds + ' s'); const file = join(out, `fades-${name}.mp4`); writeFileSync(file, Buffer.from(r.data, 'base64'));
+      const W = 320, H = 180, frames = [0, 8, 12, 40, 65, 70, 75, 80, 85, 110, seconds * 25 - 20, seconds * 25 - 12, seconds * 25 - 1], line = [];
+      for (const k of frames) {
+        await js(`ayah.player.seekTo(${k / 25 + 0.001})`); await until(`[...ayah.player.lanes.values()].every(l=>!l.el.seeking&&(l.el.tagName!=='VIDEO'||l.el.readyState>=2))`, 'sought'); await wait(120);
+        const p = Buffer.from(await js(`ayah.redraw(); ayah.tick(performance.now()); const c=new OffscreenCanvas(${W},${H}).getContext('2d'); c.imageSmoothingQuality='high'; c.drawImage(ayah.canvas,0,0,${W},${H}); let s=''; for(const v of c.getImageData(0,0,${W},${H}).data) s+=String.fromCharCode(v); return btoa(s)`), 'base64');
+        const f = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-vf', `select=eq(n\\,${k}),scale=${W}:${H}:flags=area,format=rgba`, '-frames:v', '1', '-f', 'rawvideo', '-'], { maxBuffer: 1e7 });
+        let sum = 0, a = [0, 0, 0], b = [0, 0, 0], light = [0, 0]; for (let i = 0; i < p.length; i++) if (i % 4 < 3) { sum += Math.abs(p[i] - f[i]); a[i % 4] += p[i]; b[i % 4] += f[i]; if (i % 4 === 0) light = [Math.max(light[0], p[i]), Math.max(light[1], f[i])]; }
+        const n = W * H; line.push({ second: k / 25, preview: a.map(v => Math.round(v / n)).join(' '), file: b.map(v => Math.round(v / n)).join(' '), apart: +(sum / n / 3).toFixed(1), lightest: light.join(' / ') });
+      }
+      console.log(name); console.table(line);
+      assert.deepEqual(line.filter(x => x.apart > 4), [], name + ': the file differs from the preview');
+      const flat = [line[0], line[6]].map(x => +x.lightest.split(' / ')[1]); for (const v of flat) assert.ok(name === 'video-only' ? v > 200 : v < 140, `${name}: the text ${name === 'video-only' ? 'stays' : 'fades too'} (${v})`);
+    }
   },
   // The fast way of drawing gives the exported picture of the long way.
   async same({ js, begin, add, caption, until, wait }) {
@@ -393,11 +438,14 @@ const PARTS = {
     const E = () => js('const e=ayah.doc.elements[0]; return [e.start,e.end,e.x,e.y,e.size]'), at = t => js(`const r=document.querySelector('.main-pane .timeline').getBoundingClientRect(); return [r.x+ayah.timeline.x(${t}), r.y+90+12]`);
     await js('ayah.timeline.zoom(60)'); await wait(80);
     let [ex, ey] = await at(6); await mouse(ex + 8, ey, (await at(3))[0] + 8, ey); let e = await E(); assert.ok(Math.abs(e[1] - 3) < 0.1, 'end grip: ' + e);
-    const was = await js('return ayah.player.time'); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); // a finger's swipe over it scrolls, it stays
+    const was = await js('return ayah.player.time'); await mouse((await at(1.5))[0], ey, (await at(2))[0], ey); // a mouse moves it at once, the playhead stays
+    { const n = await E(); assert.ok(Math.abs(n[0] - e[0] - 0.5) < 0.1 && Math.abs(n[1] - e[1] - 0.5) < 0.1, 'moved half a second: ' + n); } assert.ok(Math.abs(await js('return ayah.player.time') - was) < 0.05, 'did not scroll'); await js('ayah.undo()'); await wait(100);
+    await js(`ayah.player.seekTo(${was})`); await wait(80);
+    await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); // a finger's swipe over it scrolls, it stays
     { const a = (await at(1.5))[0], b = (await at(2))[0], t = (type, x) => cdp('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: ey }] }); await t('touchStart', a); for (let i = 1; i <= 6; i++) await t('touchMove', a + (b - a) * i / 6); await wait(150); await t('touchEnd'); await wait(120); }
     assert.deepEqual((await E()).slice(0, 2), e.slice(0, 2), 'a swipe must not move it'); const swiped = was - await js('return ayah.player.time'); assert.ok(swiped > 0.25 && swiped < 0.6, 'scrolled: ' + swiped);
     await cdp('Emulation.setTouchEmulationEnabled', { enabled: false }); await js(`ayah.player.seekTo(${was})`); await wait(80);
-    await mouse((await at(1.5))[0], ey, (await at(2))[0], ey); // a mouse moves it at once
+    { const m = (type, x) => cdp('Input.dispatchMouseEvent', { type, x, y: ey, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 }), a = (await at(1.5))[0], b = (await at(2))[0]; await m('mousePressed', a); await wait(400); for (let i = 1; i <= 5; i++) { await m('mouseMoved', a + (b - a) * i / 5); await wait(25); } await m('mouseReleased', b); await wait(120); }
     e = await E(); assert.ok(Math.abs(e[0] - 0.5) < 0.1 && Math.abs(e[1] - 3.5) < 0.1, 'moved in time: ' + e);
     await shot('text-main');
     let [fx, fy, fw, fh] = await box('.frame'); await mouse(fx + fw / 2, fy + fh / 2, fx + fw / 2 + 40, fy + fh / 2 + 50); assert.ok((await E())[3] > e[3] + 0.05, 'moved on the picture');

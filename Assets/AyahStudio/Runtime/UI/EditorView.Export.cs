@@ -206,6 +206,7 @@ namespace AyahStudio.UI
             private readonly Dictionary<string, Decoder> _decoders = new Dictionary<string, Decoder>();
             private readonly Dictionary<string, Texture2D> _images = new Dictionary<string, Texture2D>();
             private readonly OverlayProcessor _effects = new OverlayProcessor();
+            private readonly ElementLayer _elements = new ElementLayer();
             private string _path;
             public string Failure { get; private set; }
             public string SavedTo { get; private set; }
@@ -302,6 +303,8 @@ namespace AyahStudio.UI
                     : (Vector2)EditorSplitLayout.FitPreview(360f, 640f, Aspect);
                 layer.Prepare(_view._app.Panel, _w, _h, logical);
                 layer.KeepStillText();
+                bool elements = ElementRules.Any(_doc) && _elements.Prepare(_view._app.Panel, _w, _h, logical, _view.MediaFile);
+                string elementKey = null;
                 _mat.SetVector("_Size", new Vector4(_w, _h, 0, 0));
 
                 // 3. Frames.
@@ -353,6 +356,21 @@ namespace AyahStudio.UI
                     watch.Restart();
                     bool sameBase = DrawBase(i) && !effectsMove;
                     if (!sameBase || picture == null) picture = effects ? _effects.Process(_base, _doc, t) : _base;
+                    if (elements)
+                    {
+                        string ek = _elements.Set(_doc, t);
+                        if (ek != elementKey)
+                        {
+                            // The hidden panel lays the elements out and paints them over the next frames.
+                            elementKey = ek;
+                            sameBase = false;
+                            Live(i);
+                            yield return null;
+                            yield return null;
+                            slice = Time.realtimeSinceStartup;
+                        }
+                    }
+                    var under = elements ? _elements.Over(picture) : picture;
                     baseMs += watch.Elapsed.TotalMilliseconds;
                     var caption = _view.ActiveCaptionAt(t);
                     if (i == 0 || caption != shown) // nothing can be edited while the export runs
@@ -384,7 +402,7 @@ namespace AyahStudio.UI
                     watch.Restart();
                     // Same picture, same text: the last frame is this frame.
                     if (i > 0 && sameBase && layer.Still && !(look.Moves && key != "none")) reused++;
-                    else { layer.Compose(look, picture, new Vector4(0f, 0f, 1f, 1f), Color.black, _out, t); drawn++; }
+                    else { layer.Compose(look, under, new Vector4(0f, 0f, 1f, 1f), Color.black, _out, t); drawn++; }
                     composeMs += watch.Elapsed.TotalMilliseconds;
                     watch.Restart();
                     if (fast)
@@ -505,8 +523,8 @@ namespace AyahStudio.UI
                     var asset = clip == null ? null : _doc.FindMedia(clip.mediaAssetId);
                     if (asset == null || asset.kind == MediaKind.Image || (needsVideo && asset.kind != MediaKind.Video)) return;
                     string path = _view.MediaFile(asset);
-                    if (path == null || clip.Duration <= 0) return;
-                    _mix.Call("add", path, Us(clip.sourceIn), Us(clip.sourceOut), Us(clip.timelineStart));
+                    if (path == null || clip.Duration <= 0 || clip.Gain <= 0f) return; // muted: nothing to mix
+                    _mix.Call("add", path, Us(clip.sourceIn), Us(clip.sourceOut), Us(clip.timelineStart), clip.Gain);
                     count++;
                 }
                 foreach (var clip in _doc.videoClips) Add(clip, true);
@@ -772,6 +790,7 @@ namespace AyahStudio.UI
                 _mix?.Dispose();
                 if (_mat != null) UnityEngine.Object.Destroy(_mat);
                 _effects.Dispose();
+                _elements.Dispose();
                 _view._exportLayer?.Dispose();
                 _view._exportLayer = null;
             }

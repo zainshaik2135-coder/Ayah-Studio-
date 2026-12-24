@@ -221,7 +221,7 @@ namespace AyahStudio.Quran
             var units = new List<(int, int)>();
             int count = CaptionWords.Count(c);
             if (count == 0) return units;
-            if (c.kind == ManualCaptionKind.Phrase && c.phraseKey == ManualCaption.PhraseAuzubillah)
+            if (c.kind == ManualCaptionKind.Phrase && CaptionPhrases.Unicode(c.phraseKey))
             {
                 for (int k = 0; k < count; k++) units.Add((k, k));
                 return units;
@@ -257,8 +257,8 @@ namespace AyahStudio.Quran
                 return TileRuns(1, 1, 0, tiles.Length - 1);
             }
             var runs = new List<GlyphRun>();
-            if (key == ManualCaption.PhraseAuzubillah)
-                foreach (var w in AuzubillahHafs.Split(' ')) runs.Add(new GlyphRun(w, -1));
+            if (CaptionPhrases.Unicode(key))
+                foreach (var w in CaptionPhrases.ByKey(key).Hafs.Split(' ')) runs.Add(new GlyphRun(w, -1));
             return runs;
         }
     }

@@ -20,7 +20,7 @@ namespace AyahStudio.Editor
         {
             if (c == null) return 0;
             if (c.kind == ManualCaptionKind.Words) return Math.Max(1, c.endWord - c.startWord + 1);
-            if (c.kind == ManualCaptionKind.Phrase) return c.phraseWords > 0 ? c.phraseWords : c.phraseKey == ManualCaption.PhraseAuzubillah ? 5 : 4;
+            if (c.kind == ManualCaptionKind.Phrase) return c.phraseWords > 0 ? c.phraseWords : CaptionPhrases.ByKey(c.phraseKey)?.WordCount ?? 4;
             return 0;
         }
 

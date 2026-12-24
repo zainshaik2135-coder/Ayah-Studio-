@@ -16,13 +16,13 @@ namespace AyahStudio.Tests.EditMode
         }
 
         [Test]
-        public void TextAndTemplates_LockedUntilACaptionExists_RegardlessOfSelection()
+        public void Templates_LockedUntilACaptionExists_TextAlwaysOpen()
         {
             foreach (bool selected in new[] { false, true })
             {
-                Assert.IsFalse(SectionGate.CanOpen(ToolType.Text, selected, false));
+                Assert.IsTrue(SectionGate.CanOpen(ToolType.Text, selected, false));
                 Assert.IsFalse(SectionGate.CanOpen(ToolType.Templates, selected, false));
-                Assert.AreEqual(SectionBlock.NoCaptionsYet, SectionGate.BlockReason(ToolType.Text, selected, false));
+                Assert.AreEqual(SectionBlock.NoCaptionsYet, SectionGate.BlockReason(ToolType.Templates, selected, false));
             }
             StringAssert.Contains("Add a caption", SectionGate.Explain(SectionBlock.NoCaptionsYet));
         }
@@ -77,7 +77,7 @@ namespace AyahStudio.Tests.EditMode
 
             state.Select("clip-1", ClipLane.Video);
             Assert.IsTrue(SectionGate.CanOpen(ToolType.Captions, state, document));
-            Assert.IsFalse(SectionGate.CanOpen(ToolType.Text, state, document));
+            Assert.IsFalse(SectionGate.CanOpen(ToolType.Templates, state, document));
 
             document.captions.Add(new CaptionSegment { id = "c1", surah = 1, startAyah = 1, endAyah = 1 });
             Assert.IsTrue(SectionGate.CanOpen(ToolType.Text, state, document));

@@ -45,7 +45,7 @@ namespace AyahStudio.UI
         // ---------------------------------------------------------------- tap captions: which ayah is this?
         private bool _finding;
 
-        bool ICaptionHost.CanFindStart => AndroidAligner.Supported && !_aligning && !_finding;
+        bool ICaptionHost.CanFindStart => (AndroidAligner.Supported || PcFinder.Available) && !_aligning && !_finding;
 
         void ICaptionHost.FindStart(Action<float> progress, Action<FoundStart> done)
         {
@@ -60,17 +60,34 @@ namespace AyahStudio.UI
         {
             if (!_finding) return;
             _finding = false;
-            AndroidAligner.Cancel();
+            if (AndroidAligner.Supported) AndroidAligner.Cancel();
+            else PcFinder.Cancel();
         }
 
         private IEnumerator FindRoutine(string path, double from, double to, Action<float> progress, Action<FoundStart> done)
         {
             string result = Path.Combine(Application.persistentDataPath, "last-tap-find.json");
             string failure = null;
+            if (File.Exists(result)) File.Delete(result);
             float started = Time.realtimeSinceStartup;
-            try { if (!AndroidAligner.Find(path, from, to, result)) failure = AndroidAligner.Message; }
-            catch (Exception e) { failure = e.Message; }
-            while (failure == null)
+            if (!AndroidAligner.Supported)
+            {
+                // Unity Editor on this PC: the same finder in Python (Tools/tap-captions/find_passage.py)
+                try { PcFinder.Start(path, from, result); }
+                catch (Exception e) { failure = e.Message; }
+                while (failure == null && PcFinder.Running)
+                {
+                    if (!_finding) yield break;
+                    yield return null;
+                }
+                if (failure == null && !File.Exists(result)) failure = "PC finder: " + PcFinder.Error;
+            }
+            else
+            {
+                try { if (!AndroidAligner.Find(path, from, to, result)) failure = AndroidAligner.Message; }
+                catch (Exception e) { failure = e.Message; }
+            }
+            while (failure == null && AndroidAligner.Supported)
             {
                 if (!_finding) yield break; // cancelled: the engine may already be busy with something else
                 var state = AndroidAligner.State;

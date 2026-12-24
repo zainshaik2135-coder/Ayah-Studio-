@@ -72,7 +72,8 @@ namespace AyahStudio.UI
             {
                 runs = active != null ? QuranText.Script(script).Runs(active) : pendingRuns;
                 if (runs == null) return; // pending runs not supplied yet for a new key
-                _overlay.SetRuns(runs, script);
+                _overlay.SetRuns(runs, script, active != null && active.kind == ManualCaptionKind.Words ? active.ayah : 0,
+                    active != null && active.kind == ManualCaptionKind.Phrase && active.phraseWords == 0 ? active.phraseKey : null);
             }
             _shown = true; _key = key; _editable = editable;
             PendingKey = active == null ? pendingKey : null;
@@ -93,9 +94,14 @@ namespace AyahStudio.UI
             var look = AyahStudio.Editor.CaptionStyles.Look(doc);
             var info = look.translationId > 0 ? QuranText.Translations.Find(look.translationId) : null;
             string text = info != null && caption != null ? QuranText.TranslationFor(caption, info.id) : string.Empty;
-            _overlay.SetStyle(AyahStudio.Editor.CaptionStyles.Resolve(doc, caption, CaptionTarget.Arabic),
-                AyahStudio.Editor.CaptionStyles.Resolve(doc, caption, CaptionTarget.Translation), text, info,
-                SplitsTranslation(AyahStudio.Editor.CaptionWordEffects.Resolve(doc, caption)));
+            var tr = AyahStudio.Editor.CaptionStyles.Resolve(doc, caption, CaptionTarget.Translation);
+            bool split = SplitsTranslation(AyahStudio.Editor.CaptionWordEffects.Resolve(doc, caption));
+            // The ayah's number in front of its translation, once: on the caption that starts the ayah. Not while its
+            // words light up one by one (their timing is matched to the translation's own words).
+            if (!split && caption != null && caption.kind == ManualCaptionKind.Words && caption.startWord == 0)
+                text = AyahStudio.Editor.CaptionStyleSchema.NumberedTranslation(text, tr.Choice(AyahStudio.Editor.CaptionStyleSchema.TrNumber),
+                    tr.Choice(AyahStudio.Editor.CaptionStyleSchema.Digits), caption.surah, caption.ayah);
+            _overlay.SetStyle(AyahStudio.Editor.CaptionStyles.Resolve(doc, caption, CaptionTarget.Arabic), tr, text, info, split);
         }
 
         private static bool SplitsTranslation(AyahStudio.Editor.WordSpec words) => words.Any && words.Translation;

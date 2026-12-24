@@ -64,7 +64,7 @@ namespace AyahStudio.UI
         private Press? _hold;                 // the arrow is down since a tap
         private double? _quiet;               // the Silence button is on since this media time
 
-        private VisualElement _main, _setup, _opener, _next, _nextIcon, _addRow, _auz, _bis, _silence, _prev, _findBox, _passageRow, _delayRow, _findFill;
+        private VisualElement _main, _setup, _opener, _next, _nextIcon, _addRow, _auz, _bis, _more, _phrases, _silence, _prev, _findBox, _passageRow, _delayRow, _findFill;
         private Label _nextText, _nextWord, _delayText, _ayahLabel;
         private Button _where, _amount, _undo, _redo, _delete, _surah, _ayahBack, _ayahNext, _begin, _auto;
         private TextField _ayah;
@@ -133,7 +133,22 @@ namespace AyahStudio.UI
             var says = UIKit.Element("TapSays", "tp-row", _main);
             _auz = Key("TapAuzubillah", "A'udhu", "shield", "tp-say", says, _ => Opener(TapItem.Auzubillah));
             _bis = Key("TapBismillah", "Bismillah", "book", "tp-say", says, _ => Opener(TapItem.Bismillah));
+            _more = Key("TapMorePhrases", "More", "more", "tp-say", says, _ =>
+                _phrases.style.display = _phrases.style.display == DisplayStyle.Flex ? DisplayStyle.None : DisplayStyle.Flex);
             _silence = Key("TapSilence", "Silence", "mute", "tp-say", says, _ => SilencePressed());
+            // Prayer phrases a recording may hold (Amin after al-Fatiha, takbir...): under "More".
+            _phrases = UIKit.Element("TapPhrases", "tp-row tp-phrases", _main);
+            _phrases.style.display = DisplayStyle.None;
+            foreach (var p in CaptionPhrases.All)
+            {
+                if (!p.Prayer) continue;
+                int book = p.Book;
+                Key("TapPhrase_" + p.Key, p.Label, null, "tp-say tp-phrase", _phrases, _ =>
+                {
+                    Opener(book);
+                    _phrases.style.display = DisplayStyle.None;
+                });
+            }
             var row = UIKit.Element("TapKeys", "tp-row", _main);
             _next = Key("TapNext", string.Empty, null, "tp-next", row, NextPressed);
             _nextText = _next.Q<Label>();
@@ -684,6 +699,7 @@ namespace AyahStudio.UI
                 _addRow.style.display = !Playing && HasTaps ? DisplayStyle.Flex : DisplayStyle.None;
                 _auz.EnableInClassList("tp-on", first.book == TapItem.Auzubillah && !silent);
                 _bis.EnableInClassList("tp-on", first.book == TapItem.Bismillah && !silent);
+                _more.EnableInClassList("tp-on", CaptionPhrases.ByBook(first.book)?.Prayer == true && !silent);
                 _silence.EnableInClassList("tp-on", _quiet.HasValue);
                 SetText(_where, target.IsNone ? "Surah" : Name(target.book) + " " + Words.Word(target).Ayah);
                 SetText(_amount, _timer.Size == 0 ? "Full ayah" : _timer.Size == 1 ? "1 word" : _timer.Size + " words");

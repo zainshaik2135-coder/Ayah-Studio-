@@ -42,12 +42,23 @@ namespace AyahStudio.UI
         private readonly VisualElement _sizeBar; // A- / A+ steps for the selected box (easy on small text)
 
         private readonly VisualElement _frame;
+        /// <summary>The project's elements on the canvas (the editor feeds them; the export's text copies leave them empty).</summary>
+        public ElementsView Elements { get; }
         private readonly VisualElement _trFrame; // the translation's own box once detached
         private readonly VisualElement _arBox, _trBox;
         private readonly VisualElement _words;
         private readonly Label _trLabel;
         private readonly VisualElement _trWords; // the translation as one label per word, while its words move one by one
         private bool _split;
+        /// <summary>The translation is drawn as one label per word: word by word, or a line setting a single label cannot do.</summary>
+        private bool _trAsWords;
+        /// <summary>Shrink factor so the text stays within its Max lines (1 = full size). Measured, see <see cref="FitLines"/>.</summary>
+        private float _arFit = 1f, _trFit = 1f;
+        /// <summary>The ayah the words end (0 = none / a phrase): its number can be drawn instead of the script's sign.</summary>
+        private int _ayahNo;
+        /// <summary>The whole phrase this caption is (a Bismillah may be drawn as one calligraphy), else null.</summary>
+        private string _phrase;
+        private string _signKey = string.Empty;
         private string _trSplitText;
         private ResolvedStyle _ar, _tr;
         private string _translation = string.Empty;
@@ -102,6 +113,10 @@ namespace AyahStudio.UI
             _glow.pickingMode = PickingMode.Ignore;
             _glow.style.display = DisplayStyle.None;
 
+            // Surah name, reciter, own text, logos: over the video, under the captions (fed by the editor only).
+            Elements = new ElementsView();
+            Add(Elements);
+
             _frame = UIKit.Element("CaptionFrame", "mc-frame", this);
             _frame.style.display = DisplayStyle.None;
             // Arabic block: one label per word (each in its own font: QPC words use their page's font).
@@ -127,6 +142,8 @@ namespace AyahStudio.UI
             AddChrome(_trFrame);
             // Until the user moves either box they stack as before; heights are known only after layout.
             _frame.RegisterCallback<GeometryChangedEvent>(_ => { AutoStack(); KeepAnchoredTop(); });
+            _words.RegisterCallback<GeometryChangedEvent>(_ => FitLines());
+            _trWords.RegisterCallback<GeometryChangedEvent>(_ => FitLines());
             _trFrame.RegisterCallback<GeometryChangedEvent>(_ => { AutoStack(); KeepAnchoredTop(); });
             foreach (var f in new[] { _frame, _trFrame })
             {
@@ -305,12 +322,14 @@ namespace AyahStudio.UI
         }
 
         /// <summary>New words to show (only when the caption, selection or script changed).</summary>
-        public void SetRuns(List<GlyphRun> runs, CaptionScript script)
+        public void SetRuns(List<GlyphRun> runs, CaptionScript script, int ayah = 0, string phrase = null)
         {
             _runs = runs ?? new List<GlyphRun>();
             _script = script;
+            _ayahNo = ayah;
+            _phrase = phrase;
             _fontSize = -1f;
-            QuranText.Fill(_words, _runs, _script, FontSize(), "mc-overlay-word");
+            FillWords();
             _styleKey = string.Empty; // new labels need the style again
             _key = string.Empty;
             _motion = null; // and stand at rest until the next pose
@@ -430,7 +449,7 @@ namespace AyahStudio.UI
             float side = Mathf.Min(_canvas.width, _canvas.height);
             if (side <= 0f) side = 200f;
             float size = _ar != null ? _ar.Number(CaptionStyleSchema.Size) / 100f : 1f;
-            return Mathf.Max(6f, side * 0.1f * _placement.scale * shrink * size);
+            return Mathf.Max(6f, side * 0.1f * _placement.scale * shrink * size * _arFit);
         }
 
         private float TranslationFontSize()
@@ -439,15 +458,51 @@ namespace AyahStudio.UI
             if (side <= 0f) side = 200f;
             float size = _tr != null ? _tr.Number(CaptionStyleSchema.Size) / 100f : 1f;
             float scale = _placement.trDetached ? _placement.trScale : _placement.scale;
-            return Mathf.Max(6f, side * 0.042f * scale * size);
+            return Mathf.Max(6f, side * 0.042f * scale * size * _trFit);
         }
 
         // ---- style ----
+        private string SignKey() => _ar == null ? string.Empty
+            : _ar.Choice(CaptionStyleSchema.AyahSign) + "/" + _ar.Choice(CaptionStyleSchema.Digits) + "/" + _ar.Choice(CaptionStyleSchema.BasmalaStyle);
+
+        private bool Calligraphy => _phrase == ManualCaption.PhraseBismillah && _ar != null
+            && _ar.Choice(CaptionStyleSchema.BasmalaStyle) == CaptionStyleSchema.BasmalaOptions[1];
+
+        /// <summary>The words as labels, the ayah sign drawn the way the Ayah number setting asks.</summary>
+        private void FillWords()
+        {
+            _signKey = SignKey();
+            var shown = _runs;
+            string number = _ar == null || _ayahNo <= 0 ? null
+                : CaptionStyleSchema.AyahNumberText(_ar.Choice(CaptionStyleSchema.AyahSign), _ar.Choice(CaptionStyleSchema.Digits), _ayahNo);
+            if (Calligraphy) shown = new List<GlyphRun> { new GlyphRun("\uFDFD", QuranText.CommonPage) };
+            else if (number != null)
+            {
+                shown = new List<GlyphRun>(_runs.Count);
+                foreach (var r in _runs)
+                    shown.Add(!r.IsMarker ? r : new GlyphRun(number, QuranText.NumberPage, true));
+            }
+            QuranText.Fill(_words, shown, _script, FontSize(), "mc-overlay-word");
+            int i = 0;
+            foreach (var r in shown)
+            {
+                if (string.IsNullOrEmpty(r.Text)) continue;
+                if (i < _words.childCount && r.IsMarker) _words[i].AddToClassList("mc-ayah-num");
+                if (i < _words.childCount && r.Page == QuranText.CommonPage) _words[i].AddToClassList("mc-basmala");
+                i++;
+            }
+        }
+
         private void ApplyStyle()
         {
+            if (SignKey() != _signKey)
+            {
+                FillWords();
+                Pose(_words, MotionPose.Rest, 0f);
+            }
             string key = (_ar?.Signature() ?? "") + "#" + (_tr?.Signature() ?? "") + "#" + _translation + "#" + (_trInfo?.id ?? 0)
                 + "#" + _canvas.height.ToString("0") + "#" + _fontSize.ToString("0.#") + "#" + _words.childCount
-                + "#" + _placement.trDetached + _placement.trScale.ToString("0.###") + _split;
+                + "#" + _placement.trDetached + _placement.trScale.ToString("0.###") + _split + _trFit.ToString("0.###");
             if (key == _styleKey) return;
             _styleKey = key;
             float u = CaptionStyles.UnitPx(_canvas.height);
@@ -460,13 +515,24 @@ namespace AyahStudio.UI
         {
             BlockLook(_arBox, st);
             QuranText.Size(_words, _script, _fontSize, st.Number(CaptionStyleSchema.WordGap) / 100f);
-            _words.style.justifyContent = Justify.Center;
+            // The words run right to left (row-reverse): flex-start is the right side.
+            string align = st.Choice(CaptionStyleSchema.Align);
+            _words.style.justifyContent = align == CaptionStyleSchema.AlignOptions[1] ? Justify.FlexStart
+                : align == CaptionStyleSchema.AlignOptions[2] ? Justify.FlexEnd : Justify.Center;
+            float lines = LineMargin(st, _fontSize);
+            foreach (var child in _words.Children()) { child.style.marginTop = lines; child.style.marginBottom = lines; }
+            Box(_arBox, st, u);
             var main = st.On(CaptionStyleSchema.ShadowOn) ? Shadow(st, u) : NoShadow();
             Color colour = st.Colour(CaptionStyleSchema.Color);
+            float basmala = _fontSize * st.Number(CaptionStyleSchema.BasmalaSize) / 100f;
+            foreach (var child in _words.Children())
+                if (child.ClassListContains("mc-basmala")) child.style.fontSize = basmala;
+            Color number = st.On(CaptionStyleSchema.NumberColorOn) ? st.Colour(CaptionStyleSchema.NumberColor) : colour;
             foreach (var child in _words.Children())
             {
-                LetterLook(child, colour, main, st, u);
-                WordLooks.SetBase(child, colour, main);
+                Color c = child.ClassListContains("mc-ayah-num") ? number : colour;
+                LetterLook(child, c, main, st, u);
+                WordLooks.SetBase(child, c, main);
             }
         }
 
@@ -478,6 +544,7 @@ namespace AyahStudio.UI
                 ? DisplayStyle.Flex : DisplayStyle.None;
             if (!show) return;
             BlockLook(_trBox, st);
+            Box(_trBox, st, u);
             // Order and space only matter while the two boxes still stack (before the user moves one).
             _trAbove = st.Choice(CaptionStyleSchema.Position) == CaptionStyleSchema.PositionOptions[1];
             _trGap = st.Number(CaptionStyleSchema.Gap) * u;
@@ -500,12 +567,18 @@ namespace AyahStudio.UI
             string caps = st.Choice(CaptionStyleSchema.Caps);
             if (caps == CaptionStyleSchema.CapsOptions[1]) text = text.ToUpperInvariant();
             else if (caps == CaptionStyleSchema.CapsOptions[2]) text = text.ToLowerInvariant();
-            _trLabel.style.display = _split ? DisplayStyle.None : DisplayStyle.Flex;
-            _trWords.style.display = _split ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!_split)
+            string align = st.Choice(CaptionStyleSchema.Align);
+            bool right = align == CaptionStyleSchema.AlignOptions[1], left = align == CaptionStyleSchema.AlignOptions[2];
+            // One label cannot space its lines or words or count them: those settings draw it word by word.
+            _trAsWords = _split || !Mathf.Approximately(st.Number(CaptionStyleSchema.LineSpacing), 100f)
+                || !Mathf.Approximately(st.Number(CaptionStyleSchema.WordSpacing), 0f)
+                || CaptionStyleSchema.LineLimit(st.Choice(CaptionStyleSchema.MaxLines)) > 0;
+            _trLabel.style.display = _trAsWords ? DisplayStyle.None : DisplayStyle.Flex;
+            _trWords.style.display = _trAsWords ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!_trAsWords)
             {
                 if (_trLabel.text != text) _trLabel.text = text;
-                _trLabel.style.unityTextAlign = TextAnchor.UpperCenter;
+                _trLabel.style.unityTextAlign = right ? TextAnchor.UpperRight : left ? TextAnchor.UpperLeft : TextAnchor.UpperCenter;
                 Look(_trLabel);
                 return;
             }
@@ -522,14 +595,82 @@ namespace AyahStudio.UI
                 }
             }
             _trWords.style.flexDirection = _trInfo.rtl ? FlexDirection.RowReverse : FlexDirection.Row;
-            float gap = size * 0.13f + spacing * 0.5f; // half a space on either side
+            // Left/right on screen whichever way the words run.
+            _trWords.style.justifyContent = !right && !left ? Justify.Center : right != _trInfo.rtl ? Justify.FlexEnd : Justify.FlexStart;
+            float gap = size * 0.13f + spacing * 0.5f + st.Number(CaptionStyleSchema.WordSpacing) * u * 0.5f; // half a space on either side
+            float lineGap = LineMargin(st, size);
             foreach (var child in _trWords.Children())
             {
                 Look((Label)child);
                 child.style.marginLeft = gap;
                 child.style.marginRight = gap;
+                child.style.marginTop = lineGap;
+                child.style.marginBottom = lineGap;
                 WordLooks.SetBase(child, colour, shadow);
             }
+        }
+
+        /// <summary>Space above and below every word for the Line spacing setting (100 % = the font's own lines).</summary>
+        private static float LineMargin(ResolvedStyle st, float fontSize) =>
+            (st.Number(CaptionStyleSchema.LineSpacing) / 100f - 1f) * fontSize * 0.5f;
+
+        /// <summary>The box behind the text: colour, opacity, corners, padding (lengths in reference px).</summary>
+        private static void Box(VisualElement box, ResolvedStyle st, float u)
+        {
+            bool on = st.On(CaptionStyleSchema.BoxOn);
+            Color c = st.Colour(CaptionStyleSchema.BoxColor);
+            c.a = on ? st.Number(CaptionStyleSchema.BoxOpacity) / 100f : 0f;
+            box.style.backgroundColor = c;
+            float r = on ? st.Number(CaptionStyleSchema.BoxRadius) * u : 0f;
+            box.style.borderTopLeftRadius = r; box.style.borderTopRightRadius = r;
+            box.style.borderBottomLeftRadius = r; box.style.borderBottomRightRadius = r;
+            if (on)
+            {
+                float p = st.Number(CaptionStyleSchema.BoxPadding) * u;
+                box.style.paddingLeft = p; box.style.paddingRight = p; box.style.paddingTop = p; box.style.paddingBottom = p;
+            }
+            else
+            {
+                box.style.paddingLeft = StyleKeyword.Null; box.style.paddingRight = StyleKeyword.Null;
+                box.style.paddingTop = StyleKeyword.Null; box.style.paddingBottom = StyleKeyword.Null;
+            }
+        }
+
+        // ---- Max lines: the text shrinks until it fits ----
+        /// <summary>
+        /// Measures the laid-out words and shrinks the font so the text takes no more than its Max lines. Word widths
+        /// grow with the font size, so one measurement gives the answer; the next layout confirms it.
+        /// </summary>
+        private void FitLines()
+        {
+            bool changed = false;
+            if (_ar != null) changed |= Refit(ref _arFit, _words, CaptionStyleSchema.LineLimit(_ar.Choice(CaptionStyleSchema.MaxLines)));
+            if (_tr != null && _trAsWords && _trBox.style.display == DisplayStyle.Flex)
+                changed |= Refit(ref _trFit, _trWords, CaptionStyleSchema.LineLimit(_tr.Choice(CaptionStyleSchema.MaxLines)));
+            else if (_trFit != 1f) { _trFit = 1f; changed = true; }
+            if (changed) Relayout();
+        }
+
+        private static bool Refit(ref float fit, VisualElement words, int limit)
+        {
+            float want = 1f;
+            if (limit > 0 && words.childCount > 0)
+            {
+                float room = words.contentRect.width;
+                if (float.IsNaN(room) || room <= 1f) return false;
+                var widths = new List<float>(words.childCount);
+                foreach (var c in words.Children())
+                {
+                    if (c.resolvedStyle.display == DisplayStyle.None) continue;
+                    float w = c.layout.width + c.resolvedStyle.marginLeft + c.resolvedStyle.marginRight;
+                    if (float.IsNaN(w)) return false;
+                    widths.Add(w / fit);
+                }
+                want = CaptionLines.LargestFit(widths, room, limit);
+            }
+            if (Mathf.Abs(want - fit) < 0.01f) return false;
+            fit = want;
+            return true;
         }
 
         private static void BlockLook(VisualElement box, ResolvedStyle st)
@@ -641,10 +782,10 @@ namespace AyahStudio.UI
 
         public void CopyTo(CaptionOverlay mirror)
         {
-            if (!ReferenceEquals(mirror._mirrored, _runs) || mirror._script != _script)
+            if (!ReferenceEquals(mirror._mirrored, _runs) || mirror._script != _script || mirror._ayahNo != _ayahNo || mirror._phrase != _phrase)
             {
                 mirror._mirrored = _runs;
-                mirror.SetRuns(_runs, _script);
+                mirror.SetRuns(_runs, _script, _ayahNo, _phrase);
             }
             mirror.SetStyle(_ar, _tr, _translation, _trInfo, _split);
             mirror.Show(_placement, false, false);

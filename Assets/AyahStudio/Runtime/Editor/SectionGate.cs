@@ -19,7 +19,8 @@ namespace AyahStudio.Editor
     ///
     /// Rules (the toolbar swaps to clip tools while a clip is selected, so selection never gates):
     ///   Captions                  -> always open; adding a caption asks for a clip first
-    ///   Text / Templates          -> open once at least one caption exists
+    ///   Text (surah/reciter names, own text, logos) -> always open
+    ///   Templates                 -> open once at least one caption exists
     /// </summary>
     public static class SectionGate
     {
@@ -37,7 +38,7 @@ namespace AyahStudio.Editor
         {
             if (tool == ToolType.None) return SectionBlock.None;
             if (!IsSection(tool)) return SectionBlock.NoMediaSelected;
-            if (tool == ToolType.Captions) return SectionBlock.None;
+            if (tool == ToolType.Captions || tool == ToolType.Text) return SectionBlock.None;
             return hasCaptions ? SectionBlock.None : SectionBlock.NoCaptionsYet;
         }
 

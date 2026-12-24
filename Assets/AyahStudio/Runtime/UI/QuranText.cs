@@ -86,8 +86,24 @@ namespace AyahStudio.UI
             }
         }
 
+        /// <summary>Run page for ayah numbers drawn as text (brackets, digits): Hafs has no ornate brackets.</summary>
+        public const int NumberPage = -2;
+        /// <summary>Run page for QUL's common Quran glyphs (the Bismillah calligraphy U+FDFD, the surah header).</summary>
+        public const int CommonPage = -3;
+        /// <summary>Run page for QUL's surah name font (U+E001 + surah - 1; U+E000 = the word surah).</summary>
+        public const int SurahNamePage = -4;
+
         public static Font FontFor(CaptionScript script, int page)
         {
+            if (page == NumberPage) return TranslationFont("arabic", false);
+            if (page == CommonPage || page == SurahNamePage)
+            {
+                string res = page == CommonPage ? "fonts/quran-common" : "fonts/surah-name-v4";
+                if (Fonts.TryGetValue(res, out var f)) return f;
+                f = Resources.Load<Font>(res);
+                if (f == null) Debug.LogError("[Quran] Font missing from build: " + res);
+                return Fonts[res] = f;
+            }
             string resource = FontResource(script, page);
             if (Fonts.TryGetValue(resource, out var font)) return font;
             if (PageFonts.IsPaged(script, page))

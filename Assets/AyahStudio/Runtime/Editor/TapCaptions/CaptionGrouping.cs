@@ -128,7 +128,7 @@ namespace AyahStudio.Editor
             int count = CaptionWords.Count(c);
             if (count == 0) return null;
             bool ofAyah = c.kind == ManualCaptionKind.Words;
-            int book = ofAyah ? c.surah : c.phraseKey == ManualCaption.PhraseAuzubillah ? TapItem.Auzubillah : TapItem.Bismillah;
+            int book = ofAyah ? c.surah : CaptionPhrases.ByKey(c.phraseKey)?.Book ?? TapItem.Bismillah;
             int ayah = ofAyah ? c.ayah : 0, first = ofAyah || c.phraseWords > 0 ? c.startWord : 0;
             var words = text.Book(book);
             var edges = CaptionWords.Edges(c);
@@ -173,7 +173,7 @@ namespace AyahStudio.Editor
             if (first.IsOpener)
             {
                 c.kind = ManualCaptionKind.Phrase;
-                c.phraseKey = first.book == TapItem.Auzubillah ? ManualCaption.PhraseAuzubillah : ManualCaption.PhraseBismillah;
+                c.phraseKey = CaptionPhrases.ByBook(first.book)?.Key ?? ManualCaption.PhraseBismillah;
                 int n = last.word - first.word + 1;
                 c.phraseWords = n == text.Book(first.book).Length ? 0 : n;
             }

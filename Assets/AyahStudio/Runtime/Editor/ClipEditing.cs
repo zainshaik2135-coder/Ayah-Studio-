@@ -72,7 +72,9 @@ namespace AyahStudio.Editor
                 sourceIn = splitSource,
                 sourceOut = clip.sourceOut,
                 timelineStart = time,
-                layerIndex = clip.layerIndex
+                layerIndex = clip.layerIndex,
+                volume = clip.volume,
+                muted = clip.muted
             };
             clip.sourceOut = splitSource;
             SplitManualCaptions(doc, clip.id, second.id, splitSource);
@@ -99,7 +101,11 @@ namespace AyahStudio.Editor
                 sourceIn = clip.sourceIn,
                 sourceOut = clip.sourceOut,
                 timelineStart = clip.TimelineEnd,
-                layerIndex = clip.layerIndex
+                layerIndex = clip.layerIndex,
+                volume = clip.volume,
+                muted = clip.muted,
+                transition = clip.transition,
+                transitionLength = clip.transitionLength
             };
             CopyManualCaptions(doc, clip.id, copy.id);
             var list = lane == ClipLane.Video ? doc.videoClips : doc.audioClips;

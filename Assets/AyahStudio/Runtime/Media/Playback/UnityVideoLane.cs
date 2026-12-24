@@ -313,6 +313,11 @@ namespace AyahStudio.Media.Playback
             if (_video != null) _video.playbackSpeed = rate;
         }
 
+        public void SetVolume(float volume)
+        {
+            if (_videoAudio != null) _videoAudio.volume = volume;
+        }
+
         public void SetOutput(RenderTexture output)
         {
             _output = output;

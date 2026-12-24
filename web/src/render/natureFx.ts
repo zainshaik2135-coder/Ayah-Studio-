@@ -124,12 +124,13 @@ void main() {
   c = mix(s, c, _blend); done(vec4(c.rgb, s.a));
 }`,
   // Hot air: two layers of rough noise drift along the direction and push the picture sideways and up.
-  nvHeatWave: VALUE_NOISE + `uniform vec2 _Way; uniform float _speed, _offset_x, _offset_y, _scale, _amplitude, _frequency, _octaves, _keep_edge;
+  nvHeatWave: VALUE_NOISE + `uniform vec2 _Way; uniform float _speed, _offset_x, _offset_y, _scale, _amplitude, _frequency, _octaves, _keep_edge, _form;
 float rough(vec2 p) { float s = 0.0, w = 0.5; for (int i = 0; i < 10; i++) { if (i >= int(_octaves)) break; s += w * valueNoise(p); p = p * 2.0 + vec2(-_offset_x, _offset_y); w *= _frequency; } return s; }
 void main() {
   vec2 view = _Aspect > 1.0 ? vec2(1.0, 1.0 / _Aspect) : vec2(_Aspect, 1.0);
   vec2 p = uv * view - _T * _speed * _Way;
-  vec2 push = vec2(rough((p - 0.5) * _scale * 3.0 + 0.5), rough((p + vec2(24.8, 12.4)) * _scale * 3.0 + 0.5)) - 0.5, to = uv + push * _amplitude;
+  /* Even, measured from the user's reference video: one swing in 2.95 s at speed 0.5, a wave as long as 3.43 short sides */
+  vec2 push = _form > 0.5 ? vec2(0.0, min(_Aspect, 1.0) * sin(TAU * (_T * _speed * 0.678 + uv.x * max(_Aspect, 1.0) * _scale / 3.43))) : vec2(rough((p - 0.5) * _scale * 3.0 + 0.5), rough((p + vec2(24.8, 12.4)) * _scale * 3.0 + 0.5)) - 0.5, to = uv + push * _amplitude;
   done(src(_keep_edge > 0.5 ? mirrored(to) : to));
 }`,
   // Water: noise bent by more noise; the picture slides along the diagonal with it.

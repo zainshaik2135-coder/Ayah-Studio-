@@ -46,6 +46,7 @@ namespace AyahStudio.Media
             Register(new PassEffect(OverlayCatalog.Zoom, _fx, FxMaterial.PassZoom));
             Register(new PassEffect(OverlayCatalog.Cuts, _fx, FxMaterial.PassCuts));
             Register(new PassEffect(OverlayCatalog.Streak, _fx, FxMaterial.PassStreak));
+            Register(new PassEffect(OverlayCatalog.Dim, _fx, FxMaterial.PassDim));
             foreach (var def in NodeEffects.All) Register(new PassEffect(def.Type, _nodeFx, def.Pass));
         }
 
@@ -65,14 +66,14 @@ namespace AyahStudio.Media
         }
 
         /// <summary>True when something would be drawn over the picture.</summary>
-        public bool Active(ProjectDocument doc) { Refresh(doc); return _on.Count > 0; }
+        public bool Active(ProjectDocument doc) { Refresh(doc); return _on.Count > 0 || ClipTransitions.Any(doc); }
 
         /// <summary>True when a still picture changes from frame to frame.</summary>
         public bool Moves(ProjectDocument doc)
         {
             Refresh(doc);
             foreach (var (def, _) in _on) if (def.Moves) return true;
-            return false;
+            return ClipTransitions.Any(doc);
         }
 
         /// <summary>The picture with every effect that is on, at a timeline time; <paramref name="source"/> itself when none is.</summary>
@@ -80,6 +81,8 @@ namespace AyahStudio.Media
         public RenderTexture Process(RenderTexture source, ProjectDocument doc, double time, float scale = 1f)
         {
             if (source == null || !Active(doc)) return source;
+            bool cut = ClipTransitions.At(doc, time, out int kind, out float length, out double since, out double until);
+            if (_on.Count == 0 && !cut) return source; // transitions only, none running now
             int w = Mathf.Max(2, Mathf.RoundToInt(source.width * scale)), h = Mathf.Max(2, Mathf.RoundToInt(source.height * scale));
             Ensure(ref _a, w, h);
             Ensure(ref _b, w, h);
@@ -96,7 +99,30 @@ namespace AyahStudio.Media
                 from = to;
                 to = to == _a ? _b : _a;
             }
+            if (cut && DrawClipTransition(from, to, kind, length, since, until, at))
+            {
+                from = to;
+            }
             return from;
+        }
+
+        /// <summary>The cut between two clips (their own transition), drawn by the cut shader on its own.</summary>
+        private bool DrawClipTransition(RenderTexture src, RenderTexture dst, int kind, float length, double since, double until, in FxTime at)
+        {
+            var m = _fx.Get();
+            if (m == null) return false;
+            m.SetFloat("_cut", kind);
+            m.SetFloat("_length", length);
+            m.SetVector("_color", Color.white);
+            m.SetFloat("_atCaptions", 0f);
+            m.SetFloat("_fadeIn", 0f);
+            m.SetFloat("_fadeOut", 0f);
+            m.SetFloat("_T", at.Seconds);
+            m.SetFloat("_SinceCut", (float)System.Math.Min(since, 1e6));
+            m.SetFloat("_UntilCut", (float)System.Math.Min(until, 1e6));
+            m.SetFloat("_UntilEnd", 1e6f);
+            Graphics.Blit(src, dst, m, FxMaterial.PassCuts);
+            return true;
         }
 
         /// <summary>One effect alone for its preview box, with larger details. False = it cannot be drawn.</summary>
