@@ -53,6 +53,9 @@ const LIST: readonly EffectDef[] = [
   video('fxBlur', 'Soft blur', 'Blur', 1000, 6, false, { amount: '70' }, pct('amount', 'Amount', 40)),
   video('fxLeak', 'Light leak', 'Shine', 4000, 4, true, { speed: '250' }, pct('strength', 'Strength', 50), pct('speed', 'Speed', 100, 10, 400), colour('#FF6A2B')),
   video('fxFilm', 'Film scratches', 'Stylize', 5000, 3, true, { amount: '100', strength: '100' }, pct('strength', 'Strength', 70), pct('amount', 'Amount', 50), pct('grain', 'Grain', 30)),
+  video('fxOldFilm', 'Old film', 'Stylize', 5500, -1, true, {}, pct('wide', 'Window width', 97, 20), pct('high', 'Window height', 88, 20), pct('round', 'Corners', 50), pct('soft', 'Soft edge', 50),
+    pct('shake', 'Shake', 50), pct('fade', 'Faded colours', 100), colour('#2D2824', 'Black becomes', 'black'), colour('#A39681', 'White becomes', 'white'), pct('grain', 'Grain', 50), pct('flicker', 'Flicker', 35),
+    colour('#030303', 'Frame colour', 'border'), cho('cuts', 'Fade between clips', M, OFF_ON, 1), cho('ending', 'Fade out at end', M, OFF_ON, 1), num('length', 'Fade length', M, 0.6, 0.1, 2, 0.05, ' s')),
   video('fxGlitch', 'Glitch', 'Glitch', 6000, 5, true, { often: '100', strength: '100' }, pct('strength', 'Strength', 50), pct('often', 'How often', 60), pct('split', 'Colour split', 50)),
   // Node smears these two on purpose; the switch is ours.
   ...NODE_EFFECTS.map(d => (d.type === 'nvGlitchPrism' || d.type === 'nvGlitchWind' ? { ...d, fields: [...d.fields, cho('blur', 'Blur', M, OFF_ON, 1)] } : d)), ...NATURE_EFFECTS,
@@ -169,7 +172,7 @@ export interface Template {
   elements(p: TemplatePlace): Partial<ProjectElement>[];
 }
 /** Text: centre, width, size; translation: centre height, width. */
-interface TemplatePlace { x: number; y: number; w: number; size: number; trY: number; trW: number; surahY: number; flower: [number, number, number]; clear: [number, number, number, number] }
+interface TemplatePlace { x: number; y: number; w: number; size: number; trY: number; trW: number; surahY?: number; flower?: [number, number, number]; clear?: [number, number, number, number]; /** Old film: the window's width and height, %. */ film?: [number, number] }
 const BOTH = { arabic: 'On', translation: 'On' };
 export const FLOWER = 'builtin:flower';
 export const TEMPLATES: readonly Template[] = [
@@ -185,8 +188,8 @@ export const TEMPLATES: readonly Template[] = [
       { x: 0.5, y: 0.4, w: 0.92, size: 0.9, trY: 0.475, trW: 0.92, surahY: 0.24, flower: [0.34, 0.79, 2.7], clear: [0.5, 0.36, 1.2, 0.5] },
     ],
     elements: p => [
-      { kind: 'logo', mediaAssetId: FLOWER, x: p.flower[0], y: p.flower[1], size: p.flower[2], spin: 6.45, opacity: 0.72, shadow: false, color: '#5A34D8' },
-      { kind: 'surah', x: p.x, y: p.surahY, size: 1.35 * p.size, color: '#4A3A92', showLatin: false, shadow: false },
+      { kind: 'logo', mediaAssetId: FLOWER, x: p.flower![0], y: p.flower![1], size: p.flower![2], spin: 6.45, opacity: 0.72, shadow: false, color: '#5A34D8' },
+      { kind: 'surah', x: p.x, y: p.surahY!, size: 1.35 * p.size, color: '#4A3A92', showLatin: false, shadow: false },
     ],
     effects: [
       ['nvFillColor', { layer: VIDEO_ONLY, fill_color2: '#000000', fill_blend: 'Alpha' }],
@@ -197,13 +200,31 @@ export const TEMPLATES: readonly Template[] = [
       ['transition', { in: 'Fade', inTime: '0.5', out: 'Fade', outTime: '0.5', ...BOTH }],
     ],
   },
+  {
+    // From the user's reference video (2026-12-25): the user's own clips behind the window of a film gate (render/filmFx.ts), cream text that stands still on them.
+    id: 'film', name: 'Old film', wantsTranslation: true,
+    arabic: { color: '#D5CBBB', maxLines: '1', shadowOn: '0', outlineOn: '1', outlineColor: '#332C25', outlineWidth: '1.5' },
+    translation: { color: '#CBC1B1', size: '85', maxLines: '2', shadowOn: '0', outlineOn: '1', outlineColor: '#332C25', outlineWidth: '1' },
+    places: [
+      { x: 0.5, y: 0.665, w: 0.8, size: 1, trY: 0.785, trW: 0.62, film: [97, 88] },
+      { x: 0.5, y: 0.615, w: 0.84, size: 1, trY: 0.728, trW: 0.72, film: [97, 66] },
+      { x: 0.5, y: 0.605, w: 0.84, size: 1, trY: 0.696, trW: 0.74, film: [97, 60] },
+      { x: 0.5, y: 0.61, w: 0.84, size: 1.1, trY: 0.682, trW: 0.76, film: [96, 60] },
+    ],
+    elements: () => [],
+    effects: [
+      ['fxOldFilm', { layer: VIDEO_ONLY }],
+      ['transition', { in: 'Fade', inTime: '0.5', out: 'Fade', outTime: '0.5', ...BOTH }],
+    ],
+  },
 ];
 const dropOwnLooks = (doc: ProjectDocument): void => {
   for (const c of doc.manualCaptions) { c.arabicStyle = overrides(); c.translationStyle = overrides(); c.overlayStyle = overrides(); }
 };
 /** Replaces the whole look for every caption. The caller makes it one undo step. */
 export function applyTemplate(doc: ProjectDocument, t: Template, english: number): void {
-  const p = t.places[doc.metadata.aspectRatio] ?? t.places[0]!;
+  const p = t.places[doc.metadata.aspectRatio] ?? t.places[0]!, things = t.elements(p), before = TEMPLATES.find(x => x.id === doc.templateId);
+  const names = [things, before?.elements(before.places[0]!) ?? []].some(l => l.some(e => e.kind === 'surah')); // a surah name goes only for a new one, or with the template it came from
   doc.captionLook = { arabic: styleFrom(t.arabic, 'arabic'), translation: styleFrom(t.translation, 'translation'), translationId: doc.captionLook.translationId || (t.wantsTranslation ? english : 0) };
   dropOwnLooks(doc);
   doc.overlays = [];
@@ -211,13 +232,14 @@ export function applyTemplate(doc: ProjectDocument, t: Template, english: number
     if (type !== 'transition' && type !== 'words') setEffect(doc, type, true);
     if (effectDef(type)!.section === 'video') setLayer(doc, type, values['layer'] ?? VIDEO_ONLY); else if (type === 'transition') writeEffect(doc, type, 'layer', TEXT_ONLY); // made for text that stands still
     for (const [k, v] of Object.entries(values)) writeEffect(doc, type, k, v);
+    if (type === 'fxOldFilm' && p.film) { writeEffect(doc, type, 'wide', String(p.film[0])); writeEffect(doc, type, 'high', String(p.film[1])); }
     const o = doc.overlays.find(x => x.type === type);
     if (o && mask) o.mask = { ...mask };
-    else if (o && type === 'nvRaindropPro') o.mask = { ...newMask('ellipse'), x: p.clear[0], y: p.clear[1], w: p.clear[2], h: p.clear[3], feather: 0.3, invert: true }; // everywhere but on the words
+    else if (o && type === 'nvRaindropPro' && p.clear) o.mask = { ...newMask('ellipse'), x: p.clear[0], y: p.clear[1], w: p.clear[2], h: p.clear[3], feather: 0.3, invert: true }; // everywhere but on the words
   }
   placeAll(doc, { ...doc.captionPlacement, centerX: p.x, centerY: p.y, width: p.w, scale: p.size, trDetached: true, trX: p.x, trY: p.trY, trWidth: p.trW, trScale: p.size });
   const name = doc.elements.find(e => e.kind === 'surah')?.surah ?? 0; // the surah somebody chose stays chosen
-  doc.elements = [...doc.elements.filter(e => e.kind !== 'surah' && e.mediaAssetId !== FLOWER), ...t.elements(p).map(e => ({ ...newElement(e.kind!), ...e, ...(e.kind === 'surah' ? { surah: name } : {}) }))];
+  doc.elements = [...doc.elements.filter(e => !(names && e.kind === 'surah') && e.mediaAssetId !== FLOWER), ...things.map(e => ({ ...newElement(e.kind!), ...e, ...(e.kind === 'surah' ? { surah: name } : {}) }))];
   doc.templateId = t.id;
   look.touch();
 }

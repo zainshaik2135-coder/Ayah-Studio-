@@ -7,7 +7,7 @@ import { CaptionSession, Grouping, TapText, captionsFrom, moveCut, wordEdges, wo
 import { TapTimer, reaction, silenceBefore } from '../src/rules/tap.ts';
 import { resolveStyle, writeStyle, FIELDS } from '../src/rules/style.ts';
 import { EFFECTS, TRANSITIONS, TEMPLATES, applyTemplate, capturePreset, applyPreset, resolveEffect, setEffect, setLayer, writeEffect, newElement, wholeMask, coversAll } from '../src/rules/effects.ts';
-import { drawOrder, moveThing, roomFor, settleLayers, thingLayers } from '../src/rules/layers.ts';
+import { drawOrder, landing, moveThing, roomFor, settleLayers, thingLayers } from '../src/rules/layers.ts';
 const layerOf = { 'Video only': 'video', 'Text only': 'text' } as const;
 const effectsOn = (doc: ProjectDocument, l: string): string[] => { const o = drawOrder(doc, 0); return (l === 'Video and text' ? o.above.flatMap(s => s.effect ?? []) : o[layerOf[l as 'Video only']]).map(e => e.type); };
 import { Motions, align, framePose, poseOf, tokens, translationStarts } from '../src/rules/motion.ts';
@@ -144,12 +144,29 @@ test('every template value is a real setting of a real effect, presets come back
     assert.deepEqual(effectsOn(other, 'Video only'), effectsOn(doc, 'Video only'));
     for (const shape of [0, 1, 2, 3] as const) { // twice on every canvas shape: one flower, one surah name, the user's own things kept
       doc.metadata.aspectRatio = shape;
-      doc.elements.push({ ...doc.elements[0]!, id: 'own', kind: 'text', mediaAssetId: '', text: 'mine' });
+      doc.elements.push({ ...newElement('text'), id: 'own', text: 'mine' });
       applyTemplate(doc, t, 20); applyTemplate(doc, t, 20);
-      assert.deepEqual(doc.elements.map(e => e.kind).sort(), ['logo', 'surah', 'text']);
+      assert.deepEqual(doc.elements.map(e => e.kind).sort(), [...t.elements(t.places[shape]!).map(e => e.kind!), 'text'].sort());
       doc.elements = doc.elements.filter(e => e.kind !== 'text');
     }
   }
+});
+test('Old film: a window for every canvas shape, the text inside it; a surah name of the user stays, the flower template takes its own along', () => {
+  const flower = TEMPLATES.find(t => t.id === 'flower')!, film = TEMPLATES.find(t => t.id === 'film')!, doc = project(), kinds = () => doc.elements.map(e => e.kind);
+  for (const shape of [0, 1, 2, 3] as const) {
+    doc.metadata.aspectRatio = shape; applyTemplate(doc, film, 20);
+    const e = resolveEffect(doc, 'fxOldFilm'), p = doc.captionPlacement, [w, h] = film.places[shape]!.film!, low = 0.5 + h / 200;
+    assert.deepEqual([e.num('wide'), e.num('high')], [w, h]);
+    assert.ok(p.centerY < p.trY && p.trY < low - 0.05 && p.centerY > 1 - low && p.width < w / 100, 'in the window');
+  }
+  doc.elements = [newElement('surah')]; applyTemplate(doc, film, 20); assert.deepEqual(kinds(), ['surah']);
+  applyTemplate(doc, flower, 20); assert.deepEqual(kinds().sort(), ['logo', 'surah']);
+  applyTemplate(doc, film, 20); assert.deepEqual(kinds(), []);
+});
+test('a split clip is a cut but no new scene', () => {
+  const doc = project(); assert.ok(T.split(doc, 'a', 4, has).ok);
+  let s = T.shotAt(doc, 3.5); assert.equal(s.untilCut, 0.5); assert.equal(s.untilScene, 6.5); assert.equal(s.sinceScene, Infinity);
+  s = T.shotAt(doc, 11); assert.equal(s.sinceCut, 1); assert.equal(s.sinceScene, 1); assert.equal(s.untilScene, Infinity);
 });
 test('motion: at rest in the middle, gone at the ends, current word lit', () => {
   const doc = project();
@@ -222,6 +239,19 @@ test('layers: nothing chosen = drawn as ever; moved up = in front; a drop on som
   assert.ok(moveThing(doc, 'a', 0, -1, rows()['c']!)); assert.equal(order(), 'b,a,c | fxBlur,fxGlitch,fxSnow'); assert.equal(rows()['a'], rows()['c']! + 1, 'pulled down: a row of its own behind it');
   assert.ok(moveThing(doc, 'a', 0, -1, rows()['c']!)); assert.equal(order(), 'b,c,a | fxBlur,fxGlitch,fxSnow', 'pulled up: in front of it');
   setEffect(doc, 'fxBlur', false); setEffect(doc, 'fxBlur', true); assert.equal(rows()['fx:fxBlur'], 0);
+});
+test('layers: where something held lands: in a free row, or a new one between two rows and beside a taken one', () => {
+  const at = (v: number, taken: number[] = [], from = 3, alone = true, n = 4) => { const l = landing(v, n, from, alone, r => taken.includes(r)); return (l.fresh ? 'new ' : '') + l.row; };
+  assert.deepEqual([-0.3, 0.5, 0.9, 1.1, 1.5].map(v => at(v)), ['new 0', '0', 'new 1', 'new 1', '1']);
+  assert.deepEqual([0.3, 0.7].map(v => at(v, [0])), ['new 0', 'new 1']); // on something: the pointer's side
+  assert.deepEqual([3.05, 3.5, 3.95, 4.4].map(v => at(v)), ['3', '3', '3', '3']); // alone on its row: beside itself is where it is
+  assert.deepEqual([3.05, 4.4].map(v => at(v, [], 3, false)), ['new 3', 'new 4']); // out of a shared row
+  assert.equal(at(2.7, [2]), 'new 2'); assert.equal(at(1.3, [1], 0), 'new 2'); // onto the neighbour = past it
+  assert.equal(at(2.9), '2');
+  const doc = project(), e = (id: string) => ({ ...newElement('text'), id, start: 0, end: -1 }), row = (id: string) => thingLayers(doc).rows.get(id);
+  doc.overlays = []; doc.elements = [e('c'), e('b'), e('a')]; settleLayers(doc);
+  assert.ok(moveThing(doc, 'a', 0, -1, 2, true)); assert.deepEqual(['b', 'a', 'c'].map(row), [0, 1, 2]);
+  assert.ok(!moveThing(doc, 'a', 0, -1, 1, true)); assert.ok(!moveThing(doc, 'a', 0, -1, 2, true));
 });
 test('layers: things that do not meet share a row, edges stop at the neighbours, one that grew moves out', () => {
   const doc = project(), e = (id: string, start: number, end: number) => ({ ...newElement('text'), id, start, end }), row = (id: string) => thingLayers(doc).rows.get(id);
