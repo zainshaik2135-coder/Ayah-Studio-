@@ -55,11 +55,11 @@ const LIST: readonly EffectDef[] = [
   video('fxBlur', 'Soft blur', 'Blur', 1000, 6, false, { amount: '70' }, pct('amount', 'Amount', 40)),
   video('fxLeak', 'Light leak', 'Shine', 4000, 4, true, { speed: '250' }, pct('strength', 'Strength', 50), pct('speed', 'Speed', 100, 10, 400), colour('#FF6A2B')),
   video('fxFilm', 'Film scratches', 'Stylize', 5000, 3, true, { amount: '100', strength: '100' }, pct('strength', 'Strength', 70), pct('amount', 'Amount', 50), pct('grain', 'Grain', 30)),
-  video('fxOldFilm', 'Old film', 'Stylize', 5500, -1, true, {}, pct('wide', 'Window width', 97, 20), pct('high', 'Window height', 88, 20), pct('round', 'Corners', 50), pct('soft', 'Soft edge', 50),
+  video('fxOldFilm', 'Old film', 'Stylize', 5500, -1, true, {}, pct('wide', 'Window width', 98, 20), pct('high', 'Window height', 88, 20), pct('round', 'Corners', 50), pct('soft', 'Soft edge', 50),
     pct('shake', 'Shake', 50), pct('fade', 'Faded colours', 100), colour('#2D2824', 'Black becomes', 'black'), colour('#A39681', 'White becomes', 'white'), pct('grain', 'Grain', 50), pct('flicker', 'Flicker', 35),
     colour('#030303', 'Frame colour', 'border'), cho('cuts', 'Fade between clips', M, OFF_ON, 1), cho('ending', 'Fade out at end', M, OFF_ON, 1), num('length', 'Fade length', M, 0.6, 0.1, 2, 0.05, ' s')),
   // The parts of Old film that nothing else gives, on their own.
-  video('fxFilmFrame', 'Film frame', 'Stylize', 5600, -1, true, {}, pct('wide', 'Window width', 97, 20), pct('high', 'Window height', 88, 20), pct('round', 'Corners', 50), pct('soft', 'Soft edge', 50), pct('shake', 'Shake', 50), colour('#030303', 'Frame colour', 'border')),
+  video('fxFilmFrame', 'Film frame', 'Stylize', 5600, -1, true, {}, pct('wide', 'Window width', 98, 20), pct('high', 'Window height', 88, 20), pct('round', 'Corners', 50), pct('soft', 'Soft edge', 50), pct('shake', 'Shake', 50), colour('#030303', 'Frame colour', 'border')),
   video('fxFaded', 'Faded colours', 'Colour correction', 2200, -1, false, {}, pct('fade', 'Strength', 100), colour('#2D2824', 'Black becomes', 'black'), colour('#A39681', 'White becomes', 'white')),
   video('fxGlitch', 'Glitch', 'Glitch', 6000, 5, true, { often: '100', strength: '100' }, pct('strength', 'Strength', 50), pct('often', 'How often', 60), pct('split', 'Colour split', 50)),
   // Node smears these two on purpose; the switch is ours.
@@ -179,7 +179,7 @@ export interface Template {
   /** The rows of its effects, 0 = in front; its elements bring their own. */ rows?: Record<string, number>;
 }
 /** Text: centre, width, size; translation: centre height, width. */
-interface TemplatePlace { /** Arabic and translation as one block around x, y. */ together?: boolean; /** The person: centre, bottom edge, height in short sides. */ person?: [number, number, number]; /** Earphones: height of the picture and its line, size. */ intro?: [number, number, number]; x: number; y: number; w: number; size: number; trY: number; trW: number; surahY?: number; flower?: [number, number, number]; clear?: [number, number, number, number]; /** Old film: the window's width and height, %. */ film?: [number, number] }
+interface TemplatePlace { /** Arabic and translation as one block around x, y. */ together?: boolean; /** The person: centre, bottom edge, height in short sides. */ person?: [number, number, number]; /** Earphones: height of the picture and its line, size. */ intro?: [number, number, number]; x: number; y: number; w: number; size: number; trY: number; trW: number; surahY?: number; flower?: [number, number, number]; clear?: [number, number, number, number]; /** Old film: the window's width and height, %. */ film?: [number, number]; /** Outline of the Arabic text and the translation: it goes by the canvas's height, the text by its short side. */ outline?: [number, number] }
 const BOTH = { arabic: 'On', translation: 'On' };
 export const FLOWER = 'builtin:flower', EARPHONES = 'builtin:earphones', PERSON = 'builtin:person', HINT = 'USE EARPHONES FOR THE BEST EXPERIENCE';
 /** Pictures that come with the app: the Stickers of the Text tool. */
@@ -216,13 +216,13 @@ export const TEMPLATES: readonly Template[] = [
   {
     // From the user's reference video (2026-12-25): the user's own clips behind the window of a film gate (render/filmFx.ts), cream text that stands still on them.
     id: 'film', name: 'Old film', wantsTranslation: true,
-    arabic: { color: '#D5CBBB', maxLines: '1', shadowOn: '0', outlineOn: '1', outlineColor: '#332C25', outlineWidth: '1.5' },
-    translation: { color: '#CBC1B1', size: '85', maxLines: '2', shadowOn: '0', outlineOn: '1', outlineColor: '#332C25', outlineWidth: '1' },
+    arabic: { color: '#D5CBBB', maxLines: '1', shadowOn: '0', outlineOn: '1', outlineColor: '#332C25' },
+    translation: { color: '#CBC1B1', size: '116', maxLines: '2', shadowOn: '0', outlineOn: '1', outlineColor: '#332C25' },
     places: [
-      { x: 0.5, y: 0.665, w: 0.8, size: 1, trY: 0.785, trW: 0.62, film: [97, 88] },
-      { x: 0.5, y: 0.615, w: 0.84, size: 1, trY: 0.728, trW: 0.72, film: [97, 66] },
-      { x: 0.5, y: 0.605, w: 0.84, size: 1, trY: 0.696, trW: 0.74, film: [97, 60] },
-      { x: 0.5, y: 0.61, w: 0.84, size: 1.1, trY: 0.682, trW: 0.76, film: [96, 60] },
+      { x: 0.5, y: 0.665, w: 0.8, size: 0.73, trY: 0.775, trW: 0.62, film: [98, 88], outline: [1.5, 1] },
+      { x: 0.5, y: 0.615, w: 0.84, size: 0.73, trY: 0.725, trW: 0.72, film: [98, 66], outline: [1.5, 1] },
+      { x: 0.5, y: 0.605, w: 0.84, size: 0.73, trY: 0.693, trW: 0.74, film: [98, 60], outline: [1, 1] },
+      { x: 0.5, y: 0.61, w: 0.84, size: 0.8, trY: 0.676, trW: 0.76, film: [98, 60], outline: [1, 0.5] },
     ],
     elements: () => [],
     effects: [
@@ -293,7 +293,7 @@ const dropOwnLooks = (doc: ProjectDocument): void => {
 export function applyTemplate(doc: ProjectDocument, t: Template, english: number): void {
   const p = t.places[doc.metadata.aspectRatio] ?? t.places[0]!, things = t.elements(p, firstCaption(doc)), before = TEMPLATES.find(x => x.id === doc.templateId);
   const names = [things, before?.elements(before.places[0]!) ?? []].some(l => l.some(e => e.kind === 'surah')); // a surah name goes only for a new one, or with the template it came from
-  doc.captionLook = { arabic: styleFrom(t.arabic, 'arabic'), translation: styleFrom(t.translation, 'translation'), translationId: doc.captionLook.translationId || (t.wantsTranslation ? english : 0) };
+  doc.captionLook = { arabic: styleFrom({ ...t.arabic, ...(p.outline ? { outlineWidth: String(p.outline[0]) } : {}) }, 'arabic'), translation: styleFrom({ ...t.translation, ...(p.outline ? { outlineWidth: String(p.outline[1]) } : {}) }, 'translation'), translationId: doc.captionLook.translationId || (t.wantsTranslation ? english : 0) };
   dropOwnLooks(doc);
   doc.overlays = [];
   for (const [type, values, mask] of t.effects) {
