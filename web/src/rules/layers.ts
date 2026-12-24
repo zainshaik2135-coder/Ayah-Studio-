@@ -41,8 +41,22 @@ export function thingLayers(doc: ProjectDocument): { rows: Map<string, number>; 
   const rows = rowsOf(doc);
   return { rows: new Map(rows.flatMap((r, n) => r.map(i => [i.id, n] as const))), count: rows.length };
 }
-/** row -1 = a new one in front, count = a new one at the back. False = it is already there. */
-export function moveThing(doc: ProjectDocument, id: string, start: number, end: number, row: number): boolean {
+/** Where something held over the rows lands (as in CapCut on a computer). at = the pointer in rows (1.5 = the middle of row 1);
+ *  fresh = a new row opens before `row`: between two rows, or beside one that is taken at that time, on the pointer's side.
+ *  alone = nothing else is on its own row `from`. Things (row 0 = top) and sounds use the same rule. */
+export function landing(at: number, count: number, from: number, alone: boolean, taken: (row: number) => boolean): { row: number; fresh: boolean } {
+  const home = { row: from, fresh: false }, r = Math.floor(at), f = at - r, same = (n: number) => alone && (n === from || n === from + 1);
+  if (at < 0) return same(0) ? home : { row: 0, fresh: true };
+  if (at >= count) return same(count) ? home : { row: count, fresh: true };
+  const full = taken(r);
+  if (!full && f >= 0.2 && f <= 0.8) return { row: r, fresh: false };
+  const n = f < 0.5 ? r : r + 1;
+  if (!same(n)) return { row: n, fresh: true };
+  if (r === from) return home;
+  return full ? { row: n === r ? r + 1 : r, fresh: true } : { row: r, fresh: false }; // onto the neighbour = past it
+}
+/** row -1 = a new one in front, count = a new one at the back, fresh = a new one before `row`. False = it is already there. */
+export function moveThing(doc: ProjectDocument, id: string, start: number, end: number, row: number, fresh = false): boolean {
   const rows = rowsOf(doc), from = rows.findIndex(r => r.some(i => i.id === id)), it = rows[from]?.find(i => i.id === id);
   if (!it) return false;
   const say = (r: Item[][]) => r.filter(x => x.length).map(x => x.map(i => i.id).sort().join()).join('|'), was = say(rows), moved = Math.abs(start - it.start) > 0.001 || (last(end) !== it.end && !(Math.abs(last(end) - it.end) < 0.001));
@@ -50,6 +64,7 @@ export function moveThing(doc: ProjectDocument, id: string, start: number, end: 
   if (moved) { it.start = start; it.end = last(end); }
   if (row < 0) rows.unshift([it]);
   else if (row >= rows.length) rows.push([it]);
+  else if (fresh) rows.splice(row, 0, [it]);
   else if (free(rows[row]!, it)) rows[row]!.push(it);
   else rows.splice(row > from ? row + 1 : row, 0, [it]); // pulled down onto something: behind it; pulled up: in front of it
   if (!moved && say(rows) === was) return false;

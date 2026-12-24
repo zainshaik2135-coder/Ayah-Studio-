@@ -1,10 +1,11 @@
 // Both timelines: the playhead stands still in the middle and time slides under it. Drag = scrub with a glide, pinch or
-// ctrl + wheel = zoom, tap = select, grips = trim. Everything moves only after a still hold of 0.3 s, sideways and across
-// layers, as in the phone app; a swipe over anything scrolls. Drawn on a canvas, so long
-// projects stay smooth.
+// ctrl + wheel = zoom, tap = select, grips = trim. Moving things works as in CapCut on a computer: a mouse takes them at
+// once, a finger after a still hold of 0.3 s (its swipe scrolls); the block follows the pointer, a box shows where it
+// lands, a line where a new layer opens; let go, everything glides to its place. Drawn on a canvas: long projects stay smooth.
 import { CapKind, MediaKind, clipEnd, duration, findMedia, gain, type Caption, type MediaAsset, type ProjectDocument, type TimelineClip } from '../model/document.ts';
 import { hasGap, wordCount, wordEdges, wordEnds } from '../rules/captions.ts';
 import { Fling, MAX_PPS, MIN_PPS, clamp, clock, layerCount, overlaps, tickStep, videoAt, type Edge } from '../rules/timeline.ts';
+import { landing } from '../rules/layers.ts';
 import type { Run } from '../quran/quran.ts';
 import { PEAKS_PER_SECOND, type Library } from '../media/library.ts';
 import { el, iconButton, iconPaths, type IconName } from './kit.ts';
@@ -19,9 +20,10 @@ export interface Thing { id: string; start: number; end: number; name: string; i
 export interface Things {
   things(): readonly Thing[]; /** The project's end. */ last(): number;
   thing(): string | null; pickThing(id: string | null): void; trimThing(id: string, edge: Edge): Drag | null;
-  /** A finger took it (it is selected, nothing plays on), and where it was let go: row -1 = a new one on top, rowCount = a new one below. */
-  holdThing(id: string): void; moveThing(id: string, start: number, end: number, row: number): void;
+  /** It was taken (it is selected, nothing plays on), and where it was let go: fresh = in a new row before `row`. */
+  holdThing(id: string): void; moveThing(id: string, start: number, end: number, row: number, fresh: boolean): void;
 }
+const CALM = matchMedia('(prefers-reduced-motion: reduce)');
 export const THING = 28;
 /** px a held thing has to go before that direction counts: up or down never changes its time by accident. */
 const STILL = 12;
@@ -117,7 +119,7 @@ abstract class TimeCanvas {
     this.since = e.timeStamp;
     const make = h.drag;
     this.lift = make ? () => { this.lift = null; clearTimeout(this.hold); if (this.mode === 'wait') { navigator.vibrate?.(12); this.grab(make); } } : null;
-    if (make) this.hold = window.setTimeout(() => this.lift?.(), 300);
+    if (make && !this.start.mouse) this.hold = window.setTimeout(() => this.lift?.(), 300);
   }
   private grab(make: () => Drag | null): void { this.drag = make(); this.mode = this.drag ? 'drag' : 'none'; this.dirty = true; }
   private at(e: PointerEvent | WheelEvent): { x: number; y: number } { const r = this.canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
@@ -138,7 +140,8 @@ abstract class TimeCanvas {
     if (e.pointerId !== this.start.id) return;
     this.pointer = p;
     const dx = p.x - this.start.x, dy = p.y - this.start.y;
-    if (this.mode === 'wait' && e.timeStamp - this.since >= 300 && Math.hypot(before.x - this.start.x, before.y - this.start.y) <= 10) this.lift?.(); // the page was busy when the hold was over
+    if (this.mode === 'wait' && this.start.mouse && Math.hypot(dx, dy) > 4 && this.lift) { this.lift(); this.canvas.style.cursor = 'grabbing'; }
+    if (this.mode === 'wait' && !this.start.mouse && e.timeStamp - this.since >= 300 && Math.hypot(before.x - this.start.x, before.y - this.start.y) <= 10) this.lift?.(); // the page was busy when the hold was over
     if (this.mode === 'wait' && Math.hypot(dx, dy) > (this.start.mouse ? 4 : 8)) {
       clearTimeout(this.hold);
       if (Math.abs(dy) > Math.abs(dx) * 0.75 && this.rows(0)) this.mode = 'rows';
@@ -190,23 +193,44 @@ abstract class TimeCanvas {
   stop(): void { this.fling.stop(); this.fingers.clear(); clearTimeout(this.hold); this.stopDrag(false); this.mode = 'none'; }
   private draw(): void {
     if (!(this.w > 0 && this.h > 0)) return;
+    const now = performance.now();
+    this.step = CALM.matches ? 1 : 1 - Math.exp(-Math.min(34, now - this.drawn) / 45); // settled in about 0.15 s
+    this.drawn = now;
     this.dirty = false;
     this.g.clearRect(0, 0, this.w, this.h);
     this.paint(this.g);
   }
+  private drawn = 0;
+  private step = 1;
+  /** Where things are drawn now, on their way to where they belong: the row, and px beside their time. */
+  private readonly shown = new Map<string, { row: number; dx: number }>();
+  protected glide(id: string, row: number): { row: number; dx: number } {
+    const s = this.shown.get(id);
+    if (!s) { const n = { row, dx: 0 }; this.shown.set(id, n); return n; }
+    s.row += (row - s.row) * this.step;
+    s.dx -= s.dx * this.step;
+    if (Math.abs(row - s.row) < 0.01) s.row = row;
+    if (Math.abs(s.dx) < 0.5) s.dx = 0;
+    if (s.row !== row || s.dx) this.dirty = true;
+    return s;
+  }
+  /** Let go: from under the pointer it glides on. */
+  protected glideFrom(id: string, row: number, dx: number): void { this.shown.set(id, { row, dx }); this.dirty = true; }
 
-  /** shift = what to add to project time to get this timeline's own. */
-  protected paintThings(g: CanvasRenderingContext2D, h: Things, y: number, shift: number, row = THING): void {
-    const list = h.things(), on = h.thing(), q = this.lifted, held = q && list.find(e => e.id === q.id), blocks = [...list].sort((a, b) => Number(a.id === on) - Number(b.id === on)).map(e => ({ e, ghost: false }));
+  /** shift = what to add to project time to get this timeline's own. Gives back what draws the held one: it goes over everything else, or the video would hide it. */
+  protected paintThings(g: CanvasRenderingContext2D, h: Things, y: number, shift: number, row = THING): () => void {
+    const list = h.things(), on = h.thing(), q = this.lifted, held = q && list.find(e => e.id === q.id), tall = Math.max(2, row - Math.min(4, row * 0.15));
+    const blocks = [...list].filter(e => e !== held).sort((a, b) => Number(a.id === on) - Number(b.id === on)).map(e => ({ e, ghost: false, ...this.glide(e.id, e.row) })), over: typeof blocks = [];
     if (q && held) {
-      if (q.fresh) { g.fillStyle = C.accent; g.fillRect(0, clamp(y + (Math.max(0, q.row) + Number(q.row > held.row && q.row < rowCount(list))) * row - 2, 1, this.h - 3), this.w, 2); }
-      blocks.push({ e: { ...held, start: q.start, end: q.end, row: clamp(q.row, -0.5, rowCount(list)) }, ghost: true });
+      if (q.fresh) this.opening(g, y + q.row * row - 2);
+      else { const a = this.x(q.start + shift); this.slot(g, a, y + q.row * row, this.x((q.end < 0 ? Math.max(h.last(), q.start + 0.5) : q.end) + shift) - a - 1, tall); }
+      over.push({ e: { ...held, start: q.x, end: q.x + this.lengthOf(h, held) }, ghost: true, row: clamp(q.y, -0.8, rowCount(list) - 0.2), dx: 0 });
     }
-    for (const { e, ghost } of blocks) {
-      const a = this.x(e.start + shift), b = this.x((e.end < 0 ? Math.max(h.last(), e.start + 0.5) : e.end) + shift), top = y + e.row * row, tall = Math.max(2, row - Math.min(4, row * 0.15)), w = Math.max(3, b - a - 1), lit = e.id === on, left = a + 7;
+    const paint = (these: typeof blocks) => { for (const { e, ghost, row: at, dx } of these) {
+      const a = this.x(e.start + shift) + dx, b = this.x((e.end < 0 ? Math.max(h.last(), e.start + 0.5) : e.end) + shift) + dx, top = y + at * row, w = Math.max(3, b - a - 1), lit = e.id === on, left = a + 7;
       if (a > this.w + 20 || b < -20) continue;
       g.save();
-      g.globalAlpha *= ghost ? 0.85 : q?.id === e.id ? 0.35 : 1;
+      g.globalAlpha *= ghost ? 0.85 : 1;
       g.beginPath();
       g.roundRect(a, top, w, tall, Math.min(6, tall / 3));
       g.fillStyle = e.effect ? (lit ? C.fxOn : C.fx) : lit ? C.thingOn : C.thing;
@@ -222,28 +246,46 @@ abstract class TimeCanvas {
       g.restore();
       if (lit) { g.strokeStyle = C.text; g.lineWidth = 2; g.stroke(); if (!q) this.grips(g, a, a + w, top, tall); }
       g.restore();
-    }
+    } };
+    paint(blocks);
+    return () => paint(over);
   }
-  /** The text, logo or effect under the finger: where it would land. fresh = a layer of its own opens there. */
-  protected lifted: { id: string; start: number; end: number; row: number; fresh: boolean } | null = null;
+  /** The place something held lands in. */
+  protected slot(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+    g.beginPath(); g.roundRect(x + 0.5, y + 0.5, Math.max(3, w - 1), h - 1, Math.min(6, h / 3));
+    g.fillStyle = '#2d3833'; g.fill(); g.strokeStyle = C.accent; g.lineWidth = 1; g.stroke();
+  }
+  /** The line where a new layer opens. */
+  protected opening(g: CanvasRenderingContext2D, y: number): void { g.fillStyle = C.head; g.fillRect(0, clamp(y - 1, 1, this.h - 3), this.w, 2); }
+  /** The text, logo or effect that is held: where it would land (fresh = a new layer opens before `row`), and x, y = the time and row it hangs at. */
+  protected lifted: { id: string; start: number; end: number; row: number; fresh: boolean; x: number; y: number } | null = null;
   private lengthOf(h: Things, e: Thing): number { return (e.end < 0 ? Math.max(h.last(), e.start + 0.5) : e.end) - e.start; }
   /** Free in time and across the layers, as the app's sub-layers: nothing snaps, nothing else moves until it is let go.
    *  One that goes on to the end keeps doing so: moved right it starts later, moved left past the start it ends sooner. */
-  private liftThing(h: Things, e: Thing, shift: number, grab: number, rowAt: (y: number) => number): Drag {
+  private liftThing(h: Things, e: Thing, shift: number, grab: number, y0: number, rowAt: (y: number) => number): Drag {
+    const deep = rowAt(y0) - e.row;
     h.holdThing(e.id);
-    this.lifted = { id: e.id, start: e.start, end: e.end, row: e.row, fresh: false };
+    this.lifted = { id: e.id, start: e.start, end: e.end, row: e.row, fresh: false, x: e.start, y: e.row };
     return {
       scroll: true,
       move: (t, y) => {
-        const list = h.things(), n = rowCount(list), last = h.last(), long = this.lengthOf(h, e), by = t - shift - grab - e.start, to = e.start + (Math.abs(by * this.pps) < STILL ? 0 : by), row = clamp(rowAt(y), -1, n);
+        const list = h.things(), n = rowCount(list), last = h.last(), long = this.lengthOf(h, e), by = t - shift - grab - e.start, to = e.start + (Math.abs(by * this.pps) < STILL ? 0 : by), at = rowAt(y);
         const start = clamp(to, 0, Math.max(0, last - (e.end < 0 ? 0.2 : long))), end = e.end >= 0 ? start + long : to < 0 ? Math.max(0.2, last + to) : -1, until = end < 0 ? Infinity : end;
-        this.lifted = { id: e.id, start, end, row, fresh: row < 0 || row >= n || list.some(o => o.id !== e.id && o.row === row && start < o.start + this.lengthOf(h, o) - 1e-6 && o.start < until - 1e-6) };
+        const land = landing(at, n, e.row, !list.some(o => o.id !== e.id && o.row === e.row), row => list.some(o => o.id !== e.id && o.row === row && start < o.start + this.lengthOf(h, o) - 1e-6 && o.start < until - 1e-6));
+        this.lifted = { id: e.id, start, end, ...land, x: e.start + by, y: at - deep };
       },
-      end: ok => { const q = this.lifted; this.lifted = null; if (!ok || !q) return; if (q.row === e.row && q.start === e.start && q.end === e.end) h.pickThing(e.id); /* a slow click */ else h.moveThing(e.id, q.start, q.end, q.row); },
+      end: ok => {
+        const q = this.lifted;
+        this.lifted = null;
+        if (!q) return;
+        this.glideFrom(e.id, q.y, (q.x - (ok ? q.start : e.start)) * this.pps);
+        if (!ok) return;
+        if (!q.fresh && q.row === e.row && q.start === e.start && q.end === e.end) h.pickThing(e.id); /* a slow click */ else h.moveThing(e.id, q.start, q.end, q.row, q.fresh);
+      },
     };
   }
   protected hitThings(h: Things, x: number, y: number, top0: () => number, shift: number, height = THING): Hit | null {
-    const list = h.things(), t = this.t(x) - shift, rowAt = (v: number) => Math.floor((v - top0()) / height), row = rowAt(y), end = (e: Thing) => (e.end < 0 ? Math.max(h.last(), e.start + 0.5) : e.end);
+    const list = h.things(), t = this.t(x) - shift, rowAt = (v: number) => (v - top0()) / height, row = Math.floor(rowAt(y)), end = (e: Thing) => (e.end < 0 ? Math.max(h.last(), e.start + 0.5) : e.end);
     const on = list.find(e => e.id === h.thing());
     if (on && on.row === row) {
       const a = this.x(on.start + shift), b = this.x(end(on) + shift);
@@ -251,7 +293,7 @@ abstract class TimeCanvas {
       if (x >= b - 2 && x <= b + 28) return { edge: end(on) + shift, grip: () => h.trimThing(on.id, 'end') };
     }
     const e = list.find(q => q.row === row && t >= q.start && t < end(q));
-    return e ? { tap: () => h.pickThing(e.id), drag: () => this.liftThing(h, e, shift, t - e.start, rowAt) } : null;
+    return e ? { tap: () => h.pickThing(e.id), drag: () => this.liftThing(h, e, shift, t - e.start, y, rowAt) } : null;
   }
 
   protected ruler(g: CanvasRenderingContext2D, y: number, from: number, to: number, shift: number): void {
@@ -307,7 +349,7 @@ abstract class TimeCanvas {
 export interface MainHost extends Clock, Things {
   doc(): ProjectDocument; lib: Library; selected(): string | null; select(id: string | null): void;
   /** Choosing what to caption: a tap picks, nothing moves. */ picking(): boolean; pick(c: TimelineClip): void;
-  trim(id: string, edge: Edge): Drag | null; reorder(id: string, to: number): void; moveAudio(id: string, start: number, layer: number): void;
+  trim(id: string, edge: Edge): Drag | null; reorder(id: string, to: number): void; moveAudio(id: string, start: number, layer: number, fresh: boolean): void;
 }
 const LANE = 26, LANE_H = 56, ROWS = 90, ROW = 48, ROW_H = 44, FULL = 200;
 
@@ -315,7 +357,8 @@ export class MainTimeline extends TimeCanvas {
   private readonly host: MainHost;
   private scrollY = 0;
   private tiles: { id: string; to: number; x: number } | null = null;
-  private ghost: { id: string; start: number; layer: number; fresh: boolean; dx: number } | null = null;
+  /** The sound that is held: as `lifted`. */
+  private ghost: { id: string; start: number; row: number; fresh: boolean; x: number; y: number } | null = null;
   constructor(host: MainHost) { super(host, 'Timeline'); this.host = host; }
 
   /** 1 = full size. A low timeline draws everything smaller, down to thin lines; from FULL px on it only gets more room. */
@@ -327,7 +370,7 @@ export class MainTimeline extends TimeCanvas {
   private get top0(): number { return ROWS * this.k; }
   private get rowGap(): number { return ROW * this.k; }
   private get rowH(): number { return ROW_H * this.k; }
-  private rowY(layer: number): number { return this.top0 + this.above + layer * this.rowGap - this.scrollY; }
+  private rowY(layer: number, above = this.above): number { return this.top0 + above + layer * this.rowGap - this.scrollY; }
   protected override rows(dy: number): boolean {
     const max = this.deep;
     if (!max && !this.scrollY) return false;
@@ -359,7 +402,9 @@ export class MainTimeline extends TimeCanvas {
     const c = this.clipAt(x, y);
     if (!c) return y < this.lane ? { tap: () => { this.host.begin(); this.host.scrub(this.t(x)); this.host.done(); } } : { tap: () => { this.host.select(null); this.host.pickThing(null); } };
     if (this.host.picking()) return { tap: () => this.host.pick(c) };
-    return { tap: () => this.host.select(this.host.selected() === c.id ? null : c.id), drag: () => { this.host.select(c.id); return doc.videoClips.includes(c) ? this.reorderDrag(c) : this.audioDrag(c, x); } };
+    const tap = () => this.host.select(this.host.selected() === c.id ? null : c.id), video = doc.videoClips.includes(c);
+    if (video && doc.videoClips.length < 2) return { tap }; // nowhere to go: a drag over it scrolls
+    return { tap, drag: () => { this.host.select(c.id); return video ? this.reorderDrag(c) : this.audioDrag(c, x, y); } };
   }
   private tileSize(n: number): number { return clamp((this.w - 32) / n, 28, 60); }
   private reorderDrag(c: TimelineClip): Drag | null {
@@ -372,16 +417,22 @@ export class MainTimeline extends TimeCanvas {
       end: ok => { const to = this.tiles?.to ?? from; this.tiles = null; if (ok && to !== from) this.host.reorder(c.id, to); },
     };
   }
-  private audioDrag(c: TimelineClip, x: number): Drag {
-    const grab = this.t(x) - c.timelineStart;
-    this.ghost = { id: c.id, start: c.timelineStart, layer: c.layerIndex, fresh: false, dx: 0 };
+  private audioDrag(c: TimelineClip, x: number, y0: number): Drag {
+    const rowAt = (y: number) => (y - this.top0 - this.above + this.scrollY) / this.rowGap, grab = this.t(x) - c.timelineStart, from = c.layerIndex, was = c.timelineStart, deep = rowAt(y0) - from;
+    this.ghost = { id: c.id, start: was, row: from, fresh: false, x: was, y: from };
     return {
       scroll: true,
       move: (t, y) => {
-        const doc = this.host.doc(), n = layerCount(doc), start = Math.max(0, t - grab), layer = clamp(Math.floor((y - this.top0 - this.above + this.scrollY) / this.rowGap), -1, n);
-        this.ghost = { id: c.id, start, layer, dx: 0, fresh: layer < 0 || layer >= n || overlaps(doc, layer, start, start + duration(c), c.id) };
+        const doc = this.host.doc(), by = t - grab - was, start = Math.max(0, was + (Math.abs(by * this.pps) < STILL ? 0 : by)), at = rowAt(y);
+        this.ghost = { id: c.id, start, x: was + by, y: at - deep, ...landing(at, layerCount(doc), from, !doc.audioClips.some(o => o.id !== c.id && o.layerIndex === from), row => overlaps(doc, row, start, start + duration(c), c.id)) };
       },
-      end: ok => { const g = this.ghost; this.ghost = null; if (ok && g) this.host.moveAudio(c.id, g.start, g.layer); },
+      end: ok => {
+        const q = this.ghost;
+        this.ghost = null;
+        if (!q) return;
+        this.glideFrom(c.id, q.y, (q.x - (ok ? q.start : was)) * this.pps);
+        if (ok && (q.fresh || q.row !== from || q.start !== was)) this.host.moveAudio(c.id, q.start, q.row, q.fresh);
+      },
     };
   }
 
@@ -393,17 +444,13 @@ export class MainTimeline extends TimeCanvas {
     g.rect(0, this.top0 - 2, this.w, this.h);
     g.clip();
     if (this.tiles) g.globalAlpha = 0.3;
-    for (let i = 0; i < layers; i++) { g.fillStyle = C.row; g.fillRect(0, this.rowY(i), this.w, this.rowH); }
-    const drawAudio = (c: TimelineClip) => this.clip(g, doc, c, this.x(c.timelineStart), this.rowY(c.layerIndex), duration(c) * this.pps, this.rowH, c.id === sel, this.ghost?.id === c.id ? 0.35 : 1);
-    doc.audioClips.filter(c => c.id !== sel).forEach(drawAudio);
-    doc.audioClips.filter(c => c.id === sel).forEach(drawAudio);
-    this.paintThings(g, this.host, this.top0 - this.scrollY, 0, THING * this.k);
-    const q = this.ghost, moved = q && doc.audioClips.find(c => c.id === q.id);
-    if (q && moved) {
-      const y = this.rowY(q.layer) + (q.layer < 0 ? this.rowGap - 10 : 0);
-      if (q.fresh) { g.fillStyle = C.accent; g.fillRect(0, y - 3, this.w, 2); }
-      this.clip(g, doc, moved, this.x(q.start), y, duration(moved) * this.pps, this.rowH, true, 0.85);
-    }
+    const above = this.glide('#rows', rowCount(this.host.things())).row * THING * this.k, q = this.ghost, moved = q && doc.audioClips.find(c => c.id === q.id);
+    for (let i = 0; i < layers; i++) { g.fillStyle = C.row; g.fillRect(0, this.rowY(i, above), this.w, this.rowH); }
+    if (q && moved) { if (q.fresh) this.opening(g, this.rowY(q.row, above) - 2); else this.slot(g, this.x(q.start), this.rowY(q.row, above), duration(moved) * this.pps, this.rowH); }
+    const drawAudio = (c: TimelineClip) => { const at = this.glide(c.id, c.layerIndex); this.clip(g, doc, c, this.x(c.timelineStart) + at.dx, this.rowY(at.row, above), duration(c) * this.pps, this.rowH, c.id === sel, 1); };
+    doc.audioClips.filter(c => c.id !== sel && c !== moved).forEach(drawAudio);
+    doc.audioClips.filter(c => c.id === sel && c !== moved).forEach(drawAudio);
+    const held = this.paintThings(g, this.host, this.top0 - this.scrollY, 0, THING * this.k);
     g.restore();
 
     g.fillStyle = C.lane;
@@ -424,6 +471,8 @@ export class MainTimeline extends TimeCanvas {
       v.filter(c => c.id === sel).forEach(one);
       for (const c of v.slice(1)) if (c.transition) { const x = this.x(c.timelineStart); g.fillStyle = C.text; g.beginPath(); g.roundRect(x - 9, this.lane + this.laneH / 2 - 9, 18, 18, 5); g.fill(); this.icon(g, 'transition', x - 6, this.lane + this.laneH / 2 - 6, 12, C.back); }
     }
+    held();
+    if (q && moved) this.clip(g, doc, moved, this.x(q.x), this.rowY(clamp(q.y, -0.8, layers - 0.2), above), duration(moved) * this.pps, this.rowH, true, 0.85);
     const x = this.w / 2;
     g.fillStyle = '#e8e8ec';
     g.beginPath();
@@ -533,7 +582,7 @@ export class CaptionTimeline extends TimeCanvas {
     if (L.ruler) this.ruler(g, L.ruler, from, to, from);
     if (!host.compact() && p && L.top - L.wave > 6) { g.fillStyle = '#4d4d58'; this.wave(g, p, this.top(p), x0, x1, L.wave, L.top - L.wave - 2, x => this.t(x)); }
     if (!host.compact()) { g.fillStyle = '#1b1b20'; g.fillRect(Math.max(0, x0), L.top, Math.min(this.w, x1) - Math.max(0, x0), L.h); }
-    if (L.things) this.paintThings(g, host, this.h - L.things, host.shift(), L.row);
+    const held = L.things ? this.paintThings(g, host, this.h - L.things, host.shift(), L.row) : null;
     const grow = host.growing(), now = this.w / 2;
     if (grow !== null) { const a = this.x(grow); g.fillStyle = '#2d3833'; g.beginPath(); g.roundRect(a, L.top, Math.max(0, now - a), L.h, 8); g.fill(); }
     const sel = host.selected(), order = [...host.blocks()].sort((a, b) => Number(a.id === sel) - Number(b.id === sel));
@@ -577,6 +626,7 @@ export class CaptionTimeline extends TimeCanvas {
       }
       g.restore();
     }
+    held?.();
     g.fillStyle = C.head;
     g.fillRect(now - 1, 0, 2, this.h);
   }

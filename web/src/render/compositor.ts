@@ -8,6 +8,7 @@ import { look } from '../rules/style.ts';
 import { FX, drawOrder, thingLayers, type Step } from '../rules/layers.ts';
 import { HEAD, NATURE as GROWN, SHEET, noisePixels, rainSheet } from './natureFx.ts';
 import { LOOKS } from './lookFx.ts';
+import { FILMS } from './filmFx.ts';
 import { glowLevels, GLOWS } from './glowFx.ts';
 import { CRACK_H, CRACK_W, cracks, frost, FROST_H, FROST_W, ICE, ice, lightWater, SHAPES3, WATERS } from './waterFx.ts';
 import { shotAt, transitionAt } from '../rules/timeline.ts';
@@ -15,7 +16,7 @@ import { drawArabic, drawElement, drawTranslation, elementsKey, inColour, layout
 import type { Placement } from '../model/document.ts';
 import type { Pose } from '../rules/motion.ts';
 
-const NATURE: Record<string, string> = { ...GROWN, ...LOOKS, ...WATERS, ...GLOWS };
+const NATURE: Record<string, string> = { ...GROWN, ...LOOKS, ...WATERS, ...GLOWS, ...FILMS };
 // While the preview moves on a slow device (Compositor.detail < 1): how each effect may be worked out smaller.
 // light = adds light or small changes: only the difference it makes is taken from a small copy, so what lies under stays sharp.
 // All others (blurs, fire, rain on glass, bends, whatever covers the picture) stay at full size: a small copy of the picture is never stretched
@@ -749,7 +750,7 @@ export class Compositor {
     let frame: Target;
     if (cover >= 0) { frame = this.take(w, h); const gl = this.gl, c = gamma(under[cover]!.raw('fill_color2')); gl.bindFramebuffer(gl.FRAMEBUFFER, frame.fb); gl.clearColor(c[0]!, c[1]!, c[2]!, 1); gl.clear(gl.COLOR_BUFFER_BIT); } // a full colour hides whatever is below it
     else frame = this.fit(input, w, h);
-    const s = shotAt(doc, time), t = { _T: time, _Shot: s.sinceShot, _SinceCut: far(s.sinceCut), _UntilCut: far(s.untilCut), _UntilEnd: far(s.untilEnd), _ShotIndex: s.index, _SinceCap: far(s.sinceCaption), _UntilCap: far(s.untilCaption) };
+    const s = shotAt(doc, time), t = { _T: time, _Shot: s.sinceShot, _SinceCut: far(s.sinceCut), _UntilCut: far(s.untilCut), _SinceScene: far(s.sinceScene), _UntilScene: far(s.untilScene), _UntilEnd: far(s.untilEnd), _ShotIndex: s.index, _SinceCap: far(s.sinceCaption), _UntilCap: far(s.untilCaption) };
     const cut = transitionAt(doc, time), cross = (apart: boolean) => {
       if (!cut || cut.apart !== apart) return;
       const next = this.take(w, h);
@@ -793,7 +794,7 @@ export class Compositor {
     let base: Target;
     if (picture?.picture) base = this.fit(picture, w, h);
     else { base = this.take(w, h); this.pass('AyahVideoFx.11', base, { _Aspect: w / h }); }
-    const out = this.apply(sampleEffect(def), base, { _T: time, _Shot: cycle, _SinceCut: cycle, _UntilCut: 3 - cycle, _UntilEnd: FAR, _ShotIndex: Math.floor(time / 3) % 2, _SinceCap: FAR, _UntilCap: FAR }, 2.6);
+    const out = this.apply(sampleEffect(def), base, { _T: time, _Shot: cycle, _SinceCut: cycle, _UntilCut: 3 - cycle, _SinceScene: cycle, _UntilScene: 3 - cycle, _UntilEnd: FAR, _ShotIndex: Math.floor(time / 3) % 2, _SinceCap: FAR, _UntilCap: FAR }, 2.6);
     this.pass('copy', null, { _MainTex: out.tex });
     this.free(base, out);
   }
