@@ -2,12 +2,12 @@
 // Each part has its own server, browser profile and port, so parts can run at the same time. Needs ffmpeg and Chrome.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const part = process.argv[2] ?? 'editor', n = ['effects', 'editor', 'export', 'capture', 'gestures', 'export_old_safari', 'start', 'finder', 'together', 'ai', 'mask', 'drop', 'water', 'scroll', 'sharp', 'template', 'pace', 'same', 'parts', 'layers', 'movable', 'unreached', 'movable_finger', 'compact', 'compact_pc', 'clear', 'film', 'fades'].indexOf(part), web = fileURLToPath(new URL('..', import.meta.url));
+const part = process.argv[2] ?? 'editor', n = ['effects', 'editor', 'export', 'capture', 'gestures', 'export_old_safari', 'start', 'finder', 'together', 'ai', 'mask', 'drop', 'water', 'scroll', 'sharp', 'template', 'pace', 'same', 'parts', 'layers', 'movable', 'unreached', 'movable_finger', 'compact', 'compact_pc', 'clear', 'film', 'fades', 'light'].indexOf(part), web = fileURLToPath(new URL('..', import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), 'ayah-web-')), out = process.env.AYAH_TEST_OUT ?? join(tmpdir(), 'ayah-web-shots'), port = 8800 + n, debug = 9330 + n;
 mkdirSync(out, { recursive: true });
 const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);
@@ -15,6 +15,7 @@ const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);
 ff('-f', 'lavfi', '-i', 'testsrc2=s=640x360:r=25:d=6', '-f', 'lavfi', '-i', 'sine=440:d=6', '-vf', 'hue=s=0', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', join(temp, 'a.mp4'));
 ff('-f', 'lavfi', '-i', 'color=c=0x2040c0:s=360x640:r=30:d=3', '-f', 'lavfi', '-i', 'sine=880:d=3', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', join(temp, 'b.mp4'));
 ff('-f', 'lavfi', '-i', "aevalsrc='0.5*sin(2*PI*300*t)*lt(mod(t,1.5),1)':d=5:s=44100", join(temp, 'c.mp3'));
+if (part === 'light') copyFileSync(join(web, '../AssetSources/templates/purple-flower/hepatica-cc0.webp'), join(temp, 'flower-photo.webp')); // a photo without a person
 
 const server = spawn(process.execPath, [join(web, process.env.AYAH_BUILT ? 'tools/preview.mjs' : 'tools/dev.mjs'), String(port)], { env: { ...process.env, AYAH_TEST_MEDIA: temp, AYAH_DIST: join(temp, 'site') }, stdio: ['ignore', 'pipe', 'inherit'] });
 const chromePath = process.env.CHROME ?? ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(existsSync);
@@ -607,6 +608,85 @@ const PARTS = {
     console.log('sound 440 Hz then 880 Hz:', levels.join(' '));
     assert.ok(levels[0] > levels[1] + 15 && levels[3] > levels[2] + 15 && levels[4] > -45);
     for (const t of [1, 3, 8]) execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(t), '-i', file, '-frames:v', '1', join(out, `${part}-${t}.png`)]);
+  },
+  // Light on black: earphones before the recitation, then person and text; every canvas shape; how dust, heat wave and glow behave; stickers; Remove background.
+  async light({ js, begin, add, caption, until, wait, click, shot, size }) {
+    const first = (start, end) => js(`ayah.doc.manualCaptions=[{...ayah.doc.manualCaptions[0],surah:3,ayah:185,startWord:0,endWord:3,start:${start},end:${end}}]; ayah.touchLook();`);
+    const parts = () => js(`return Object.fromEntries(ayah.doc.elements.filter(e=>e.part).map(e=>[e.part,{id:e.id,start:e.start,end:e.end,text:e.text,media:e.mediaAssetId,y:e.y,size:e.size,cut:e.cutFrom??''}]))`);
+    await size(1366, 768, false); await begin(); await add(['a.mp4']); await js(caption); await first(5, 5.8);
+    await js(`ayah.player.seekTo(2.5); ayah.pickClip(ayah.doc.videoClips[0])`); await until('ayah.captions', 'captions screen');
+    const apply = async () => { await click('Templates and presets'); await js(`ayah.doc.templateId=''`); await click('Light on black'); await until(`ayah.doc.templateId==='light'`, 'template in the project'); await until(`['builtin:person','builtin:earphones'].every(i=>ayah.doc.elements.every(e=>e.mediaAssetId!==i)||ayah.lib.still(i))`, 'its pictures'); await wait(1500); };
+    // What each part adds to the finished picture at a time: how many points of 640 x 360 it changes.
+    const seen = times => js(`const M=ayah, w=640,h=360, G=M.gpu.constructor, A=new G(new OffscreenCanvas(w,h),M.lib.still), pic=M.rawPicture(), out={}; M.touchLook();
+      const get=(doc,t)=>{ A.render({doc,time:t,...pic,caption:null,local:null}); const p=new Uint8Array(w*h*4); A.gl.readPixels(0,0,w,h,A.gl.RGBA,A.gl.UNSIGNED_BYTE,p); return p };
+      get(M.doc,1); await new Promise(r=>setTimeout(r,300));
+      for(const t of ${JSON.stringify(times)}) for(const e of M.doc.elements.filter(e=>e.part)){ M.touchLook(); const p=get(M.doc,t); M.touchLook(); const q=get({...M.doc,elements:M.doc.elements.filter(x=>x!==e)},t); let n=0; for(let i=0;i<p.length;i+=4) n+=Math.abs(p[i]-q[i])>8; (out[e.part]??={})[t]=n; }
+      M.touchLook(); A.dispose(); return out;`);
+    await apply(); await shot('light-app');
+    let p = await parts(), s = await seen([2.5, 4.7, 5.5]); console.log(JSON.stringify(p), JSON.stringify(s));
+    assert.deepEqual(Object.keys(p).sort(), ['earphones', 'hint', 'person']); assert.match(p.hint.text, /EARPHONES/);
+    assert.ok(p.earphones.start <= 0.5 && p.earphones.end < 5 && p.hint.end === p.earphones.end && p.person.start >= p.earphones.end && p.person.start < 5, 'earphones, then the person, then the recitation');
+    assert.ok(s.earphones[2.5] > 1000 && s.hint[2.5] > 200 && s.person[2.5] === 0, 'earphones and hint before the recitation'); assert.deepEqual([s.earphones[5.5], s.hint[5.5]], [0, 0], 'gone when the person shows'); assert.ok(s.person[5.5] > 5000, 'the person shows');
+    assert.deepEqual([s.earphones[4.7], s.hint[4.7], s.person[4.7]], [0, 0, 0], 'never both at once');
+    await first(0.2, 5.8); await apply(); p = await parts(); s = await seen([1, 5.5]); console.log(JSON.stringify(p), JSON.stringify(s));
+    assert.deepEqual(Object.keys(p), ['person'], 'no time for earphones'); assert.equal(p.person.start, 0); assert.ok(s.person[1] > 5000);
+
+    // Every canvas shape: no WebGL error, the export draws the same, no letter on the person's head.
+    const r = await js(`const M=ayah, out={}, nums=[], texts=[], glow=[]; cancelAnimationFrame(M.raf); const pic=M.rawPicture(), G=M.gpu.constructor, black={picture:null,pictureSize:[1,1],serial:0,back:'#000000'}, W=ms=>new Promise(r=>setTimeout(r,ms));
+      const read=(x,w,h,input)=>{ x.render({local:null,...input}); const g=x.gl,p=new Uint8Array(w*h*4); g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,p); return p };
+      const png=(p,w,h)=>{ const d=new ImageData(w,h); for(let y=0;y<h;y++) d.data.set(p.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4); const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').putImageData(d,0,0); return c.toDataURL('image/png') };
+      const box=(w,h,f)=>{ let x0=w,x1=-1,y0=h,y1=-1; for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(f((y*w+x)*4)){ x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,h-1-y); y1=Math.max(y1,h-1-y) } return [x0/w,x1/w,y0/h,y1/h] };
+      for(const [a,n,w,h] of [[0,'wide',1280,720],[1,'square',720,720],[2,'tall',720,900],[3,'phone',720,1280]]){ M.doc.metadata.aspectRatio=a; M.testTemplate('light'); const cap=M.doc.manualCaptions[0], A=new G(new OffscreenCanvas(w,h),M.lib.still), B=new G(new OffscreenCanvas(w,h),M.lib.still); B.fixed=true;
+        const full={doc:M.doc,time:3,...pic,caption:cap}; read(A,w,h,full); await W(500); const p=read(A,w,h,full), q=read(B,w,h,full); let far=0; for(let i=0;i<p.length;i++) far=Math.max(far,Math.abs(p[i]-q[i])); nums.push([n,far,A.gl.getError(),B.gl.getError()]); out[n]=png(p,w,h);
+        const person=M.doc.elements.find(e=>e.part==='person'), only=(elements,overlays)=>({...M.doc,elements,overlays}), glowing=M.doc.overlays.filter(o=>o.type==='nvGlow');
+        const still=async (doc,caption)=>{ let b; for(let k=0;k<3;k++){ M.touchLook(); b=read(A,w,h,{doc,time:3,...black,caption}); if(k<2) await W(200); } return b };
+        const body=await still(only([{...person,glow:0}],[]),null), pb=box(w,h,i=>body[i]>40), headEnd=pb[2]+(person.size*0.22*Math.min(w,h)/h)*0.55, head=box(w,h,i=>body[i]>40&&1-Math.floor(i/4/w)/h<headEnd);
+        for(const [name,s,ay,to] of [['short',3,185,3],['one',112,1,3],['two',5,74,4]]){ const ink=await still(only([],[]),{...cap,surah:s,ayah:ay,startWord:0,endWord:to}); let on=0; for(let i=0;i<ink.length;i+=4) on+=ink[i]>60&&body[i]>40&&1-Math.floor(i/4/w)/h<headEnd; texts.push([n,name,on,box(w,h,i=>ink[i]>60),head]); }
+        // Glow: how much lighter the black gets 3 to 10 points beside the letters, and beside the person
+        for(const [name,els,c] of [['text',[],cap],['person',[{...person,glow:0}],null]]){ const off=await still(only(els,[]),c), on=await still(only(els,glowing),c); let sum=0,count=0,far0=0,farN=0; const lit=new Uint8Array(w*h); for(let i=0;i<w*h;i++) lit[i]=off[i*4]>8; const near=(x,y,d)=>{ for(const [dx,dy] of [[d,0],[-d,0],[0,d],[0,-d]]) if(x+dx>=0&&x+dx<w&&y+dy>=0&&y+dy<h&&lit[(y+dy)*w+x+dx]) return true; return false };
+          for(let y=0;y<h;y++) for(let x=0;x<w;x++){ if(lit[y*w+x]||near(x,y,1)||near(x,y,2)) continue; if(near(x,y,6)){ sum+=on[(y*w+x)*4]-off[(y*w+x)*4]; count++; } } glow.push([n,name,+(sum/count).toFixed(1),count]); }
+        A.dispose(); B.dispose(); }
+      M.doc.metadata.aspectRatio=0; M.testTemplate('light');
+      // Heat wave: where a level line and an upright line stand in a drawn picture, over time.
+      const w=1280,h=720, X=new G(new OffscreenCanvas(w,h),M.lib.still), lines=new OffscreenCanvas(w,h), g=lines.getContext('2d'), alone=type=>({...M.doc,elements:[],overlays:M.doc.overlays.filter(o=>o.type===type)}); g.fillStyle='#000'; g.fillRect(0,0,w,h); g.fillStyle='#fff'; g.fillRect(0,h/2-10,w,20); g.fillRect(200,0,20,h);
+      const middle=(p,at,n)=>{ let a=0,b=0; for(let i=0;i<n;i++){ const v=p[at(i)*4]; a+=v; b+=v*i } return b/a }, wave=[]; M.touchLook();
+      for(let k=0;k<=80;k++){ const p=read(X,w,h,{doc:alone('nvHeatWave'),time:k*0.05,picture:lines,pictureSize:[w,h],serial:7,back:'#000000',caption:null}); wave.push([middle(p,i=>i*w+640,h),middle(p,i=>100*w+i,w)]); }
+      // Dust on black: by how much the picture has to be moved to lie best on the one 0.1 s later (up = more).
+      const score=new Float64Array(61); let dots=0; M.touchLook(); for(const t of [1,2,3,4,5]){ const [a,b]=[t,t+0.1].map(time=>read(X,w,h,{doc:alone('fxDust'),time,...black,caption:null})); for(let i=0;i<a.length;i+=4) dots+=a[i]>40; for(let y=30;y<h-30;y++) for(let x=0;x<w;x++){ const v=a[(y*w+x)*4]; if(v>12) for(let d=-30;d<=30;d++) score[d+30]+=v*b[((y+d)*w+x)*4]; } }
+      const e=X.gl.getError(); X.dispose(); M.touchLook(); M.tick(performance.now()); return {out,nums,texts,glow,wave,score:[...score],dots,e};`);
+    for (const [k, v] of Object.entries(r.out)) writeFileSync(join(out, 'light-' + k + '.png'), Buffer.from(v.split(',')[1], 'base64'));
+    for (const [n, far, a, b] of r.nums) { console.log(`${n}: preview and export differ by ${far}`); assert.deepEqual([a, b], [0, 0], n + ': WebGL error'); assert.ok(far <= 2, n + ': the export looks the same'); }
+    for (const [n, name, on, t, head] of r.texts) { console.log(`${n} ${name}: text x ${t.slice(0, 2).map(v => v.toFixed(3))} y ${t.slice(2).map(v => v.toFixed(3))}, head x ${head.slice(0, 2).map(v => v.toFixed(3))} y ${head.slice(2).map(v => v.toFixed(3))}`); assert.ok(t[1] > t[0] && head[1] > head[0], n + ' ' + name + ': both drawn'); assert.equal(on, 0, n + ' ' + name + ': letters on the head'); assert.ok(t[1] < head[0] || t[3] < head[2], n + ' ' + name + ': text beside or above the head'); }
+    for (const [n, name, more] of r.glow) { console.log(`${n}: beside the ${name} ${more} lighter`); assert.ok(more > 3, n + ': glow around the ' + name); }
+    { const y = r.wave.map(v => v[0]), x = r.wave.map(v => v[1]), swing = (Math.max(...y) - Math.min(...y)) / 2 / 720, side = Math.max(...x) - Math.min(...x);
+      let best = [Infinity, 0]; for (let T = 1.5; T < 4; T += 0.01) { let a = 0, b = 0, m = y.reduce((q, v) => q + v, 0) / y.length; const c = y.map((_, k) => Math.cos(2 * Math.PI * k * 0.05 / T)), d = y.map((_, k) => Math.sin(2 * Math.PI * k * 0.05 / T)); for (let pass = 0; pass < 20; pass++) { a = y.reduce((q, v, k) => q + (v - m - b * d[k]) * c[k], 0) / c.reduce((q, v) => q + v * v, 0); b = y.reduce((q, v, k) => q + (v - m - a * c[k]) * d[k], 0) / d.reduce((q, v) => q + v * v, 0); m = y.reduce((q, v, k) => q + v - a * c[k] - b * d[k], 0) / y.length; } const off = y.reduce((q, v, k) => q + (v - m - a * c[k] - b * d[k]) ** 2, 0); if (off < best[0]) best = [off, T]; }
+      console.log(`heat wave: ${(swing * 100).toFixed(2)} % of the height either way, one swing in ${best[1].toFixed(2)} s, sideways ${side.toFixed(2)} points`); assert.ok(Math.abs(swing - 0.009) < 0.0007, 'height of the wave'); assert.ok(Math.abs(best[1] - 2.95) < 0.05, 'time of one swing'); assert.ok(side < 0.1, 'up and down only'); }
+    { const top = r.score.indexOf(Math.max(...r.score)) - 30, up = r.score.slice(31).reduce((a, b) => a + b, 0), down = r.score.slice(0, 30).reduce((a, b) => a + b, 0); console.log(`dust: ${r.dots} bright points in 5 pictures, ${top} points higher after 0.1 s, up ${(up / down).toFixed(2)} x as good as down`); assert.equal(r.e, 0); assert.ok(r.dots > 50, 'dust is there'); assert.ok(top >= 4 && top <= 18 && up > down * 1.2, 'dust rises'); }
+
+    // Stickers: earphones where the playhead stands, undo takes them away.
+    await js(`ayah.closeCaptions(); ayah.player.seekTo(1.5)`); await wait(300); const before = await js('return JSON.stringify(ayah.doc.elements)'); await click('Text'); await wait(200); await click('Earphones'); await wait(300); await shot('light-sticker');
+    const e = await js('return ayah.doc.elements.at(-1)'); assert.equal(e.mediaAssetId, 'builtin:earphones'); assert.ok(Math.abs(e.start - 1.5) < 0.05 && Math.abs(e.end - e.start - 4) < 1e-6, 'at the playhead, 4 s'); assert.ok(e.glow > 0 && e.fadeIn > 0 && e.fadeOut > 0, 'glow and fades'); assert.equal(await js('return ayah.thing'), e.id, 'its settings are open');
+    await click('Undo'); await wait(200); assert.equal(await js('return JSON.stringify(ayah.doc.elements)'), before, 'undo takes the sticker away');
+
+    // Remove background. No photo of a person here: what is see-through stays, and without a person it says so.
+    const choose = (button, make) => js(`const file=await (async()=>{${make}})(), was=HTMLInputElement.prototype.click; HTMLInputElement.prototype.click=function(){ if(this.type!=='file') return was.call(this); const d=new DataTransfer(); d.items.add(file); this.files=d.files; this.onchange(); }; try { const b=[...document.querySelectorAll('button')].find(b=>b.offsetParent&&b.textContent.trim()==='${button}'); if(!b) throw new Error('no button ${button}'); b.click(); } finally { HTMLInputElement.prototype.click=was; }`);
+    const clear = `const c=new OffscreenCanvas(300,600),g=c.getContext('2d'); g.fillStyle='#c08040'; g.beginPath(); g.ellipse(150,330,110,270,0,0,7); g.fill(); return new File([await c.convertToBlob({type:'image/png'})],'clear.png',{type:'image/png'})`;
+    const said = async (what, title, ms) => { await until(`[...document.querySelectorAll('dialog')].some(d=>d.textContent.includes(${JSON.stringify(title)}))`, what, ms); const t = await js(`return [...document.querySelectorAll('dialog')].map(d=>d.textContent).join(' | ')`); await click('Got it'); await wait(200); return t; };
+    const old = (await parts()).person, room = o => js(`const e=ayah.doc.elements.find(e=>e.id==='${o.id}'), m=ayah.doc.media.find(m=>m.id===e.mediaAssetId), k=m?m.pixelHeight/m.pixelWidth:1, high=e.size*0.22*k; return [high,e.y+high/2]`), stood = await room(old);
+    await js(`ayah.elements.select('${old.id}')`); await wait(200); await choose('Choose the picture', clear); await until(`ayah.doc.elements.find(e=>e.id==='${old.id}').mediaAssetId!=='builtin:person'`, 'own picture'); await until(`!document.querySelector('dialog')`, 'the cut-out has looked at it'); await wait(300);
+    const own = (await parts()).person, stands = await room(own); assert.equal(own.cut, '', 'a see-through picture is not cut'); assert.ok(stands.every((v, i) => Math.abs(v - stood[i]) < 0.002), 'as high as before, feet at the same place: ' + stood + ' ' + stands);
+    await click('Remove background'); assert.match(await said('answer for a see-through picture', 'Nothing to remove'), /already has a see-through background/); assert.deepEqual((await parts()).person, own, 'left as it is');
+    await choose('Picture', `return new File([await (await fetch('/flower-photo.webp')).blob()],'flower.webp',{type:'image/webp'})`); await until(`ayah.doc.elements.at(-1).kind==='logo'&&!ayah.doc.elements.at(-1).part`, 'picture without a person'); await wait(300);
+    const plain = await js('return JSON.stringify([ayah.doc.elements, ayah.doc.media])'); await click('Remove background'); const answer = await said('answer for a picture without a person', 'Background not removed', 60000); console.log(answer); assert.match(answer, /No person was found/); assert.equal(await js('return JSON.stringify([ayah.doc.elements, ayah.doc.media])'), plain, 'left as it is'); await shot('light-cutout');
+
+    // A short film: the earphones, then person and text.
+    await js(`ayah.section('main'); ayah.doc.elements=[]; ayah.doc.videoClips[0].sourceOut=4;`); await first(2.4, 3.9); await js(`ayah.testTemplate('light')`); await wait(300); console.log(JSON.stringify(await parts()));
+    await js(`window.done=null; ayah.testExport(720,25).then(async r=>{const b=new Uint8Array(await r.blob.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768)); const v=document.createElement('video'); v.muted=true; v.src=URL.createObjectURL(r.blob); await new Promise((y,n)=>{v.onloadeddata=y;v.onerror=()=>n(new Error('not playable'))}); await v.play(); const from=v.currentTime; await new Promise(y=>setTimeout(y,700)); window.done={data:btoa(s),took:r.took,seconds:r.seconds,played:v.currentTime-from}},e=>{window.done={error:e.stack||String(e)}})`);
+    await until('window.done', 'export', 120000); const x = await js('return window.done'); assert.ok(!x.error, x.error); const file = join(out, 'light.mp4'); writeFileSync(file, Buffer.from(x.data, 'base64'));
+    const v = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v', '-show_streams', '-of', 'json', file])).streams[0]; console.log(`${x.seconds} s of video in ${x.took.toFixed(1)} s, ${v.codec_name} ${v.width}x${v.height}, ${v.nb_read_frames} frames, played ${x.played.toFixed(2)} s`); assert.deepEqual([v.codec_name, v.width, v.height, Number(v.nb_read_frames)], ['h264', 1280, 720, 100]); assert.ok(x.played > 0.3, 'plays');
+    // how many light points in the middle (earphones), on the left (text) and on the right (person)
+    const lit = t => { const b = execFileSync('ffmpeg', ['-v', 'error', '-ss', String(t), '-i', file, '-frames:v', '1', '-vf', 'scale=320:180,format=gray', '-f', 'rawvideo', '-']), n = [0, 0, 0]; ff('-ss', String(t), '-i', file, '-frames:v', '1', join(out, `light-export-${t}.png`)); for (let y = 0; y < 180; y++) for (let q = 0; q < 320; q++) if (b[y * 320 + q] > 90) n[q < 110 ? 0 : q < 210 ? 1 : 2]++; return n; };
+    const early = lit(1.2), late = lit(3.4); console.log('light points left, middle, right:', early.join(' '), 'then', late.join(' ')); assert.ok(early[1] > 300 && early[2] < 60, 'earphones first, no person'); assert.ok(late[0] > 100 && late[2] > 2000, 'then text and person');
   },
 };
 
