@@ -1,0 +1,237 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { AUZU, BISMILLAH, CapKind, newCaption, newClip, newProject, newTake, openDocument, type TapItem } from '../src/model/document.ts';
+import * as T from '../src/rules/timeline.ts';
+import { CaptionSession, Grouping, TapText, captionsFrom, moveCut, wordEdges, wordEnds } from '../src/rules/captions.ts';
+import { TapTimer, reaction, silenceBefore } from '../src/rules/tap.ts';
+import { resolveStyle, writeStyle, FIELDS } from '../src/rules/style.ts';
+import { EFFECTS, TRANSITIONS, TEMPLATES, applyTemplate, capturePreset, applyPreset, resolveEffect, setEffect, setLayer, writeEffect, newElement, wholeMask, coversAll } from '../src/rules/effects.ts';
+import { drawOrder, moveThing, roomFor, settleLayers, thingLayers } from '../src/rules/layers.ts';
+const layerOf = { 'Video only': 'video', 'Text only': 'text' } as const;
+const effectsOn = (doc: ProjectDocument, l: string): string[] => { const o = drawOrder(doc, 0); return (l === 'Video and text' ? o.above.flatMap(s => s.effect ?? []) : o[layerOf[l as 'Video only']]).map(e => e.type); };
+import { Motions, align, framePose, poseOf, tokens, translationStarts } from '../src/rules/motion.ts';
+
+const quran = JSON.parse(readFileSync(new URL('../../Assets/AyahStudio/Quran/Resources/quran-uthmani.json', import.meta.url), 'utf8'));
+const text = new TapText(s => quran.surahs[s - 1].ayahs.map((a: { text: string }) => a.text));
+const W = (book: number, word: number): TapItem => ({ book, word, thenSurah: 0, thenWord: 0 });
+const has = () => true;
+const near = (a: number[][], b: number[][]) => assert.deepEqual(a.map(x => x.map(v => +v.toFixed(2))), b);
+
+function project() {
+  const doc = newProject('Test');
+  doc.media.push({ id: 'm', fileName: 'a.mp4', playbackFileName: '', kind: 0, durationSeconds: 10, fileSizeBytes: 1, pixelWidth: 1920, pixelHeight: 1080 });
+  doc.videoClips.push(newClip({ id: 'a', mediaAssetId: 'm', sourceOut: 10 }), newClip({ id: 'b', mediaAssetId: 'm', sourceIn: 2, sourceOut: 6 }));
+  T.layoutVideo(doc);
+  return doc;
+}
+
+test('split keeps every moment, moves captions, refuses near the edge', () => {
+  const doc = project();
+  doc.manualCaptions.push(newCaption({ id: '1', mediaId: 'a', start: 1, end: 2 }), newCaption({ id: '2', mediaId: 'a', start: 3, end: 5 }), newCaption({ id: '3', mediaId: 'a', start: 6, end: 7 }));
+  assert.equal(T.split(doc, 'a', 0.05, has).ok, false);
+  const r = T.split(doc, 'a', 4, has);
+  assert.ok(r.ok);
+  assert.equal(T.projectEnd(doc), 14);
+  assert.deepEqual(doc.videoClips.map(c => c.sourceIn), [0, 4, 2]);
+  assert.equal(doc.manualCaptions.filter(c => c.mediaId === 'a').length, 2);
+  assert.equal(doc.manualCaptions.filter(c => c.mediaId === (r.ok && r.select)).length, 2);
+  // both parts speak, whichever is the chosen one; the third clip has no captions
+  const [a, second, b] = doc.videoClips;
+  assert.ok(T.goesOn(a!, second!) && !T.goesOn(second!, b!));
+  for (const chosen of [a!.id, second!.id, '']) { doc.activeCaptionMediaId = chosen; assert.deepEqual([1.5, 3.99, 4, 6.5, 11].map(t => T.captionClipAt(doc, t)?.id ?? null), ['a', 'a', second!.id, second!.id, null]); }
+});
+test('main track ripples on trim, audio stops at its neighbour, a drop on a clip opens a layer', () => {
+  const doc = project();
+  const s = T.beginTrim(doc, 'a', 'end', has);
+  assert.ok(typeof s !== 'string');
+  assert.equal(T.applyTrim(doc, s, 5), 0);
+  T.applyTrim(doc, s, -4);
+  assert.equal(doc.videoClips[1]!.timelineStart, 6);
+  doc.audioClips.push(newClip({ id: 'x', mediaAssetId: 'm', sourceIn: 1, sourceOut: 3, timelineStart: 0 }), newClip({ id: 'y', mediaAssetId: 'm', sourceOut: 3, timelineStart: 4 }));
+  const x = T.beginTrim(doc, 'x', 'end', has);
+  assert.ok(typeof x !== 'string');
+  assert.equal(T.applyTrim(doc, x, 9), 2);
+  assert.ok(T.moveAudio(doc, 'y', 1, 0).ok);
+  assert.deepEqual(['x', 'y'].map(id => T.findClip(doc, id)!.clip.layerIndex), [1, 0]);
+});
+test('canvas shape and export sizes', () => {
+  assert.equal(T.detectAspect(1080, 1920), 3);
+  assert.equal(T.detectAspect(1920, 1080), 0);
+  assert.deepEqual(T.videoSize(0, 1080), [1920, 1080]);
+  assert.deepEqual(T.videoSize(3, 720), [720, 1280]);
+  assert.deepEqual(T.videoSize(2, 1080), [1080, 1350]);
+});
+test('openers are tapped word by word and lead into the surah', () => {
+  const t = new TapTimer(text);
+  t.pick(text.opener(AUZU, W(112, 0)));
+  for (let n = 1; n <= 11; n++) t.tap(t.next(n), n);
+  assert.deepEqual(t.taps.map(x => x.item.book), [AUZU, AUZU, AUZU, AUZU, AUZU, BISMILLAH, BISMILLAH, BISMILLAH, BISMILLAH, 112, 112]);
+  const seg = t.segments(0, 20), sizes = (n: number) => Grouping.fromSegments(text, seg, 0, 20, n).map(c => (c.kind === CapKind.Phrase ? c.phraseWords : c.endWord - c.startWord + 1));
+  assert.deepEqual(sizes(0), [0, 0, 2]);
+  assert.deepEqual(sizes(3), [3, 2, 3, 1, 2]);
+  assert.equal(sizes(1).length, 11);
+});
+test('tapping: bounce, going back, seeking back, silences and the tap delay (same numbers as the app)', () => {
+  let t = new TapTimer(text);
+  t.pick(W(112, 0));
+  for (const at of [5, 6, 7]) t.tap(t.next(at), at);
+  assert.equal(t.tap(t.next(7.02), 7.02), false);
+  t.tap(W(112, 0), 8); t.tap(t.next(9), 9);
+  assert.deepEqual(t.taps.map(x => x.item.word), [0, 1, 2, 0, 1]);
+  t.seeked(5.5); assert.equal(t.next(6.1).word, 1);
+  t.tap(t.next(6.1), 6.1); assert.equal(t.taps.length, 2);
+  t.undo(); assert.equal(t.taps.length, 5); t.redo(); assert.equal(t.taps.length, 2);
+  t.seeked(60); t.tap(W(2, 500), 61);
+  assert.equal(t.segments(0, 100)[2]!.start, 60);
+
+  t = new TapTimer(text); t.pick(W(112, 0));
+  const gaps = [[0, 1], [3, 4], [6, 7], [9, 10]].map(([start, end]) => ({ start: start!, end: end! }));
+  for (const at of [2.2, 3.2, 5.2, 6.25, 9.2]) t.tap(t.next(at), at);
+  const r = reaction(t.taps, gaps)!;
+  assert.ok(Math.abs(r - 0.2) < 1e-6);
+  t.gaps = gaps;
+  near(t.segments(r, 12).map(s => [s.start, s.end]), [[1, 2], [2, 3], [4, 5], [5, 6], [7, 9]]);
+  assert.equal(silenceBefore([], t.segments(r, 12), 9.5), 9);
+  const take = newTake('m'); t.save(take);
+  const u = new TapTimer(text); u.load(structuredClone(take));
+  assert.deepEqual(u.segments(r, 12), t.segments(r, 12));
+});
+test('grouping again and again never loses a word or its time', () => {
+  const t = new TapTimer(text); t.pick(W(2, 0));
+  for (let n = 1; n <= 60; n++) t.tap(t.next(n), n);
+  const one = Grouping.fromSegments(text, t.segments(0, 99), 0, 99, 1).map((c, i) => ({ ...c, id: 'c' + i }));
+  const five = Grouping.regroup(text, one, 5).map((c, i) => ({ ...c, id: 'd' + i }));
+  const back = Grouping.regroup(text, five, 1);
+  assert.deepEqual(back.map(c => [c.ayah, c.startWord, c.endWord, c.start, c.end]), one.map(c => [c.ayah, c.startWord, c.endWord, c.start, c.end]));
+  assert.equal(Grouping.sizeOf(text, five), 5);
+  assert.deepEqual(Grouping.room(text, five, 'd1'), { less: true, more: true });
+});
+test('word cuts give and take time; a session undoes edits', () => {
+  const doc = project(), c = newCaption({ id: 'c', mediaId: 'a', surah: 112, ayah: 1, endWord: 3, start: 1, end: 5 });
+  doc.manualCaptions.push(c);
+  moveCut(c, 1, 2.5, null);
+  assert.deepEqual(wordEdges(c), [1, 2.5, 3, 4, 5]);
+  moveCut(c, 2, 2.8, 'end');
+  assert.deepEqual(wordEnds(c, wordEdges(c)), [2.5, 2.8, 4, 5]);
+  const s = new CaptionSession(doc, 'a', () => {}); s.ceiling = 10;
+  assert.ok(s.beginTrim('c')); s.moveTrim('end', 7); assert.ok(s.endTrim(true));
+  assert.equal(s.find('c')!.end, 7);
+  s.undo(); assert.equal(s.find('c')!.end, 5); s.redo(); assert.equal(s.find('c')!.end, 7);
+  assert.ok(s.beginTrim('c')); assert.equal(s.endTrim(true), false); assert.ok(s.canUndo);
+});
+test('styles: default, all captions, this caption; bad values are ignored', () => {
+  const doc = project(), c = newCaption({ id: 'c' });
+  doc.manualCaptions.push(c);
+  writeStyle(doc, c, 'arabic', 'size', '150');
+  assert.equal(resolveStyle(doc, c, 'arabic').num('size'), 150);
+  writeStyle(doc, null, 'arabic', 'size', '900');
+  assert.equal(resolveStyle(doc, c, 'arabic').num('size'), 300);
+  writeStyle(doc, null, 'arabic', 'color', 'red');
+  assert.equal(resolveStyle(doc, c, 'arabic').raw('color'), '#FFFFFF');
+  assert.equal(new Set(FIELDS.map(f => f.key)).size, FIELDS.length);
+});
+test('every template value is a real setting of a real effect, presets come back the same', () => {
+  assert.ok(EFFECTS.length >= 60);
+  assert.equal(new Set(EFFECTS.map(e => e.type)).size, EFFECTS.length);
+  for (const t of TEMPLATES) {
+    const doc = project();
+    applyTemplate(doc, t, 20);
+    for (const [type, values] of t.effects) for (const [k, v] of Object.entries(values)) assert.equal(resolveEffect(doc, type).raw(k), v, `${t.id} ${type} ${k}`);
+    const saved = capturePreset(doc, 'x'), other = project();
+    applyPreset(other, saved);
+    assert.deepEqual(other.overlays, doc.overlays);
+    assert.deepEqual(effectsOn(other, 'Video only'), effectsOn(doc, 'Video only'));
+    for (const shape of [0, 1, 2, 3] as const) { // twice on every canvas shape: one flower, one surah name, the user's own things kept
+      doc.metadata.aspectRatio = shape;
+      doc.elements.push({ ...doc.elements[0]!, id: 'own', kind: 'text', mediaAssetId: '', text: 'mine' });
+      applyTemplate(doc, t, 20); applyTemplate(doc, t, 20);
+      assert.deepEqual(doc.elements.map(e => e.kind).sort(), ['logo', 'surah', 'text']);
+      doc.elements = doc.elements.filter(e => e.kind !== 'text');
+    }
+  }
+});
+test('motion: at rest in the middle, gone at the ends, current word lit', () => {
+  const doc = project();
+  for (const e of TRANSITIONS) { assert.deepEqual(poseOf(e, 1, false), poseOf('None', 1, false)); if (e !== 'None') assert.equal(poseOf(e, 0, false).alpha, 0, e); }
+  writeEffect(doc, 'transition', 'in', 'Fade'); writeEffect(doc, 'words', 'highlight', 'Colour');
+  const m = new Motions(doc, null), at = m.at(1.5, 4, [0, 1, 2, 3], []);
+  assert.deepEqual(at.ar.marks, [0, 1, 0, 0]);
+  const end = (t: number) => { const x = new Motions(doc, null).at(t, 4, [0, 1, 2, 3], []); return [x.ar.marks[3], x.signMark]; };
+  for (const t of [2.9, 3.4, 3.95]) { const [word, sign] = end(t); assert.equal(word, sign); } // the last word and the ayah number are one
+  assert.equal(at.arabic.alpha, 1);
+  assert.equal(m.at(0, 4, [0, 1, 2, 3], []).arabic.alpha, 1); // the whole frame fades instead
+  const cap = (start: number, end: number) => newCaption({ start, end }), caps = [cap(1, 2), cap(2, 3), cap(5, 6)];
+  assert.equal(framePose(doc, caps, 2)!.alpha, 0);
+  assert.equal(framePose(doc, caps, 2.6), null);
+  assert.equal(framePose(doc, caps, 4), null);
+  writeEffect(doc, 'transition', 'layer', 'Text only');
+  assert.equal(framePose(doc, caps, 2), null);
+  assert.equal(new Motions(doc, null).at(0, 4, [0, 1, 2, 3], []).arabic.alpha, 0);
+});
+test('effects lie on video and text together unless they are kept apart', () => {
+  const doc = project(), on = (l: string) => effectsOn(doc, l);
+  for (const t of ['fxBlur', 'fxDim', 'nvShiftChannels']) if (EFFECTS.some(e => e.type === t)) setEffect(doc, t, true);
+  assert.ok(on('Video and text').includes('fxBlur'));
+  assert.deepEqual(on('Video only'), ['fxDim']);
+  setLayer(doc, 'fxBlur', 'Video only');
+  assert.ok(on('Video only').includes('fxBlur') && !on('Video and text').includes('fxBlur'));
+});
+test('heard words become captions: a repeat is its own caption, letters and doubts stay with their word', () => {
+  const w = (word: number, start: number, end: number, doubt = false) => ({ book: 1, ayah: 2, word, start, end, doubt, letters: [2, 0, 3, 0.4] });
+  const said = [w(0, 0, 1), w(1, 1.1, 2), w(2, 3, 4, true), w(1, 5, 6), w(2, 6, 7), w(3, 7, 7)], caps = captionsFrom(text, said, 0, 10, 0);
+  assert.deepEqual(caps.map(c => [c.startWord, c.endWord, c.start, c.end]), [[0, 2, 0, 4], [1, 3, 5, 7]]);
+  assert.deepEqual(caps[0]!.doubts, [2]);
+  assert.equal(caps[1]!.letters!.length, 3);
+  const small = Grouping.regroup(text, caps, 1);
+  assert.equal(small.length, 6); // the word heard in no time is there too
+  assert.deepEqual(small.map(c => c.letters!.length), [1, 1, 1, 1, 1, 1]);
+  assert.deepEqual(small.map(c => c.doubts?.length ?? 0), [0, 0, 1, 0, 0, 0]);
+  assert.deepEqual(Grouping.regroup(text, small, 0).map(c => [c.startWord, c.endWord]), [[0, 2], [1, 3]]);
+});
+test('translation words follow the recited word they mean', () => {
+  const toks = tokens('Guide us to the straight path'), of = align(toks, ['Guide us', '(to) the path', 'the straight'])!;
+  assert.equal(of[0], 0); assert.equal(of[4], 2); assert.equal(of[5], 1);
+  assert.deepEqual(translationStarts(['a', 'b'], [0, 1], [1, 2, 3], [2, 3], [0, 1]), [0, 1]);
+});
+test('documents: phone projects open, newer or damaged ones are refused', () => {
+  const doc = project();
+  assert.deepEqual(openDocument(structuredClone(doc)), doc);
+  assert.throws(() => openDocument({ ...doc, schemaVersion: 99 }), /newer/);
+  assert.throws(() => openDocument({}), /damaged/);
+  assert.equal(openDocument({ schemaVersion: 1, metadata: doc.metadata, videoClips: [{ id: 'q' }] }).videoClips[0]!.volume, 1);
+});
+test('glide: a flick goes on, a rested finger does not, a slow phone with few steps still glides', () => {
+  const run = (steps: [number, number][], lift: number) => { const f = new T.Fling(); steps.forEach(([t, x]) => f.sample(t, x)); return f.start(lift) ? Math.round(f.velocity) : 0; };
+  assert.equal(run([[0, 0], [0.016, 16], [0.032, 32], [0.048, 48]], 0.055), 1000);
+  assert.equal(run([[0, 0], [0.016, 16], [0.032, 32]], 0.4), 0);
+  assert.equal(run([[0, 0], [0.12, 120]], 0.13), 1000);
+  assert.equal(run([[0, 0], [0.05, 5]], 0.06), 0);
+});
+test('layers: nothing chosen = drawn as ever; moved up = in front; a drop on something opens a row there', () => {
+  const doc = project(), text = (id: string, start = 0, end = -1) => ({ ...newElement('text'), id, start, end }), rows = () => Object.fromEntries(thingLayers(doc).rows), order = () => { const o = drawOrder(doc, 1), n = (l: typeof o.above) => l.map(s => s.element?.id ?? s.effect!.type).join(); return n(o.below) + ' | ' + n(o.above); };
+  doc.overlays = []; doc.elements = [text('a'), text('b')];
+  for (const t of ['fxGlitch', 'fxBlur']) setEffect(doc, t, true);
+  assert.equal(order(), 'a,b | fxBlur,fxGlitch'); // blur before glitch, as they always were
+  assert.deepEqual(rows(), { 'fx:fxGlitch': 0, 'fx:fxBlur': 1, b: 2, a: 3 });
+  settleLayers(doc);
+  setEffect(doc, 'fxSnow', true); assert.equal(rows()['fx:fxSnow'], 0, 'a new effect comes in front'); settleLayers(doc);
+  doc.elements.push(text('c')); settleLayers(doc); assert.equal(order(), 'a,b,c | fxBlur,fxGlitch,fxSnow'); // a new text under the effects on everything
+  assert.ok(moveThing(doc, 'a', 0, -1, -1)); assert.equal(order(), 'b,c | fxBlur,fxGlitch,fxSnow,a');
+  assert.ok(!moveThing(doc, 'a', 0, -1, 0), 'already there'); assert.ok(!moveThing(doc, 'a', 0, -1, -1), 'a new row above the top one is the same');
+  assert.ok(moveThing(doc, 'a', 0, -1, rows()['c']!)); assert.equal(order(), 'b,a,c | fxBlur,fxGlitch,fxSnow'); assert.equal(rows()['a'], rows()['c']! + 1, 'pulled down: a row of its own behind it');
+  assert.ok(moveThing(doc, 'a', 0, -1, rows()['c']!)); assert.equal(order(), 'b,c,a | fxBlur,fxGlitch,fxSnow', 'pulled up: in front of it');
+  setEffect(doc, 'fxBlur', false); setEffect(doc, 'fxBlur', true); assert.equal(rows()['fx:fxBlur'], 0);
+});
+test('layers: things that do not meet share a row, edges stop at the neighbours, one that grew moves out', () => {
+  const doc = project(), e = (id: string, start: number, end: number) => ({ ...newElement('text'), id, start, end }), row = (id: string) => thingLayers(doc).rows.get(id);
+  doc.overlays = []; doc.elements = [e('a', 0, 2), e('b', 3, 5)];
+  settleLayers(doc); assert.equal(thingLayers(doc).count, 1);
+  assert.deepEqual(roomFor(doc, 'a'), { from: 0, to: 3 }); assert.deepEqual(roomFor(doc, 'b'), { from: 2, to: Infinity });
+  assert.ok(moveThing(doc, 'b', 1, 3, 0)); assert.equal(row('b'), 0); assert.equal(row('a'), 1); assert.equal(doc.elements[1]!.start, 1);
+  assert.ok(moveThing(doc, 'b', 2, 4, 1)); assert.equal(thingLayers(doc).count, 1, 'the empty row is gone');
+  doc.elements[0]!.end = -1; settleLayers(doc); assert.notEqual(row('a'), row('b'));
+});
+test('an effect on the whole video is a full box, and a full box is the whole video again', () => {
+  for (const a of [16 / 9, 1, 0.8, 9 / 16]) { const m = wholeMask(a); assert.ok(coversAll(m, a)); assert.ok(!coversAll({ ...m, w: m.w * 0.9 }, a)); assert.ok(!coversAll({ ...m, feather: 0.1 }, a)); }
+});

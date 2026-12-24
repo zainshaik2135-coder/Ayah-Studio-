@@ -1,0 +1,603 @@
+// The website in a real Chrome (headless), driven over its debugging port.  node tests/browser.mjs <effects|editor|export|export_old_safari|gestures|capture>
+// Each part has its own server, browser profile and port, so parts can run at the same time. Needs ffmpeg and Chrome.
+import assert from 'node:assert/strict';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const part = process.argv[2] ?? 'editor', n = ['effects', 'editor', 'export', 'capture', 'gestures', 'export_old_safari', 'start', 'finder', 'together', 'ai', 'mask', 'drop', 'water', 'scroll', 'sharp', 'template', 'pace', 'same', 'parts', 'layers', 'movable', 'unreached', 'movable_finger', 'compact', 'compact_pc', 'clear'].indexOf(part), web = fileURLToPath(new URL('..', import.meta.url));
+const temp = mkdtempSync(join(tmpdir(), 'ayah-web-')), out = process.env.AYAH_TEST_OUT ?? join(tmpdir(), 'ayah-web-shots'), port = 8800 + n, debug = 9330 + n;
+mkdirSync(out, { recursive: true });
+const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);
+// a.mp4: a bar that moves with time and a 440 Hz tone; b.mp4: another shape, 880 Hz; c.mp3: 5 s of bursts with silences
+ff('-f', 'lavfi', '-i', 'testsrc2=s=640x360:r=25:d=6', '-f', 'lavfi', '-i', 'sine=440:d=6', '-vf', 'hue=s=0', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', join(temp, 'a.mp4'));
+ff('-f', 'lavfi', '-i', 'color=c=0x2040c0:s=360x640:r=30:d=3', '-f', 'lavfi', '-i', 'sine=880:d=3', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', join(temp, 'b.mp4'));
+ff('-f', 'lavfi', '-i', "aevalsrc='0.5*sin(2*PI*300*t)*lt(mod(t,1.5),1)':d=5:s=44100", join(temp, 'c.mp3'));
+
+const server = spawn(process.execPath, [join(web, process.env.AYAH_BUILT ? 'tools/preview.mjs' : 'tools/dev.mjs'), String(port)], { env: { ...process.env, AYAH_TEST_MEDIA: temp, AYAH_DIST: join(temp, 'site') }, stdio: ['ignore', 'pipe', 'inherit'] });
+const chromePath = process.env.CHROME ?? ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(existsSync);
+const chrome = spawn(chromePath, ['--headless=new', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), `--remote-debugging-port=${debug}`, `--user-data-dir=${join(temp, 'profile')}`, '--no-first-run', '--autoplay-policy=no-user-gesture-required', '--enable-unsafe-swiftshader', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
+
+const PARTS = {
+  // How far each section has to be scrolled, on a phone and on a computer; nothing may stand out at the side or be cut off.
+  async compact({ js, begin, add, caption, until, click, wait, size, shot }) {
+    const out = {}, wide = [], small = [];
+    const see = async (at, name) => {
+      await wait(250); await shot(`compact-${at}-${name}`.replace(/ /g, '-'));
+      const r = await js(`const b=[...document.querySelectorAll('.panel-body,.tap-setup,.home')].find(e=>e.offsetParent&&e.clientHeight), over=[], tiny=[]; for(const e of document.querySelectorAll('button,.row,.group,.segments,.pills')) { if(!e.offsetParent) continue; const r=e.getBoundingClientRect(); if(!r.width) continue; if(!e.closest('.chips,.tools')&&(r.right>innerWidth+1||r.left<-1)) over.push(e.className+' '+e.textContent.slice(0,20)); if(e.tagName==='BUTTON'&&!e.closest('.word')&&Math.min(r.width,r.height)<26) tiny.push(e.className+' '+(e.title||e.textContent).slice(0,20)+' '+Math.round(r.height)); } return {all:b?.scrollHeight??0,view:b?.clientHeight??0,over,tiny}`);
+      (out[name] ??= {})[at] = r.view ? `${r.all}/${r.view} = ${(r.all / r.view).toFixed(1)}` : '-'; wide.push(...r.over.map(x => at + ' ' + name + ': ' + x)); small.push(...r.tiny.map(x => at + ' ' + name + ': ' + x));
+    };
+    await size(390, 844, true); await begin(); await add(['a.mp4', 'c.mp3']); await js(caption);
+    for (const [at, w, h] of [part === 'compact' ? ['phone', 390, 844] : ['pc', 1366, 768]]) {
+      await size(w, h, at === 'phone'); await wait(400); await see(at, 'main');
+      await click('Text'); await see(at, 'text empty'); await js(`[...document.querySelectorAll('.adds button')].find(b=>b.textContent==='Text').click()`); await see(at, 'text one'); await js(`ayah.doc.elements=[]; ayah.pickThing(null); ayah.touched(); ayah.section('main')`); await wait(200);
+      await js(`ayah.pickClip(ayah.doc.videoClips[0])`); await until('ayah.captions', 'captions screen'); await wait(300);
+      await click('Captions'); await js(`ayah.captions.showWords(false)`); await see(at, 'list'); await js(`ayah.captions.showWords(true)`); await see(at, 'tap'); await js(`ayah.captions.tap.showSetup(true)`); await see(at, 'tap setup'); await js(`ayah.captions.showWords(false)`);
+      await click('Text'); await see(at, 'style arabic'); await js(`document.querySelectorAll('.panel-body').forEach(e=>e.scrollTop=9999)`); await see(at, 'style arabic end');
+      await click('Effects'); await until(`[...document.querySelectorAll('.tile')].filter(b=>/text/i.test(b.textContent)&&b.offsetParent).slice(0,3).every(b=>{const c=b.querySelector('canvas'),p=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=0;i<p.length;i+=4)if(p[i]>90)return true})`, 'boxes of the text effects drawn', 8000); await see(at, 'effects none'); await js(`document.querySelectorAll('.tile')[1].click()`); await see(at, 'effects one'); await js(`document.querySelectorAll('.panel-body').forEach(e=>e.scrollTop=9999)`); await see(at, 'effects one end'); await js(`document.querySelectorAll('.tile')[1].click()`);
+      await click('Transition'); await see(at, 'transition'); await click('Word by word'); await see(at, 'words'); await click('Templates and presets'); await see(at, 'templates'); await click('Captions'); await wait(200);
+      await js(`ayah.closeCaptions()`); await wait(300);
+      if (await js('return !!ayah.captions')) throw new Error('still in the captions screen');
+    }
+    console.table(out); console.log('smaller than 26 px:\n' + ([...new Set(small)].join('\n') || 'none'));
+    assert.deepEqual([...new Set(wide)], [], 'stands out at the side');
+  },
+  // Every effect draws, changes the picture, and gives the same picture for the same time.
+  async effects({ js, begin, add, caption, until, shot }) {
+    await begin(); await add(['a.mp4']); await js(caption);
+    await js(`ayah.player.seekTo(1.2)`);
+    await until(`ayah.player.picture()&&!ayah.player.lanes.values().next().value.el.seeking`, 'first frame');
+    const r = await js(`
+      const M=ayah, defs=M.testEffects(), g=M.gpu.gl, w=M.canvas.width, h=M.canvas.height, out=[], c=M.doc.manualCaptions[0];
+      cancelAnimationFrame(M.raf);
+      await new Promise(r=>setTimeout(r,1500));
+      const pic=M.rawPicture(), read=()=>{M.gpu.render({doc:M.doc,time:1.2,...pic,caption:c,local:null});const p=new Uint8Array(w*h*4);g.bindFramebuffer(g.FRAMEBUFFER,null);g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,p);return p};
+      const diff=(a,b)=>{let n=0;for(let i=0;i<a.length;i+=16)if(Math.abs(a[i]-b[i])>2||Math.abs(a[i+1]-b[i+1])>2||Math.abs(a[i+2]-b[i+2])>2)n++;return n/(a.length/16)};
+      M.doc.overlays=[]; const plain=read();
+      for(const d of defs){ M.doc.overlays=[{type:d.type,enabled:true,values:{values:Object.entries(d.sample).map(([key,value])=>({key,value}))}}]; M.touchLook();
+        try{ const a=read(), b=read(), e=g.getError(); out.push([d.type,+diff(plain,a).toFixed(3),diff(a,b),e]); }catch(x){ out.push([d.type,'ERROR '+x.message]); } }
+      return {out,w,h};`);
+    console.log(r.w + 'x' + r.h, r.out.map(x => x[0] + ':' + x[1]).join(' '));
+    assert.ok(r.out.length >= 60);
+    assert.deepEqual(r.out.filter(x => typeof x[1] === 'string' || x[3]), [], 'effects that failed');
+    assert.deepEqual(r.out.filter(x => x[2] !== 0), [], 'effects that are not the same twice');
+    const still = r.out.filter(x => x[1] === 0).map(x => x[0]);
+    console.log('no change with their defaults:', still.join(' ') || 'none');
+    assert.ok(still.length <= 8);
+    await js(`ayah.doc.overlays=[{type:'textGlow',enabled:true,values:{values:[]}},{type:'fxSnow',enabled:true,values:{values:[]}}]; ayah.touchLook(); ayah.tick(performance.now()); ayah.redraw();`);
+    await new Promise(r => setTimeout(r, 900));
+    await shot('effects-glow-snow');
+  },
+  async compact_pc(t) { await PARTS.compact(t); },
+  // A finger or a wheel anywhere on the settings moves them, always; an effect never makes the preview soft.
+  async scroll({ js, begin, add, caption, until, click, cdp, wait, size, shot }) {
+    const bad = [], at = () => js(`return [...document.querySelectorAll('.panel-body,.tiles')].filter(e=>e.offsetParent).map(e=>e.scrollTop)`), reset = v => js(`for(const e of document.querySelectorAll('.panel-body,.tiles')) if(e.offsetParent) e.scrollTop=${v}`);
+    const touch = (type, x, y) => cdp('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const swipe = async (x, y, dy) => { await touch('touchStart', x, y); for (let i = 1; i <= 8; i++) { await touch('touchMove', x, y + dy * i / 8); await wait(12); } await touch('touchEnd'); await wait(140); };
+    await size(390, 844, true); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); await begin(); await add(['a.mp4']); await js(caption + `ayah.player.seekTo(1); ayah.pickClip(ayah.doc.videoClips[0]);`); await until('ayah.captions', 'captions screen');
+    for (const [tab, group] of process.env.TAB ? [[process.env.TAB, '']] : [['Effects', 'All'], ['Effects', 'Glitch'], ['Text', ''], ['Transition', ''], ['Word by word', ''], ['Templates and presets', '']]) {
+      await click(tab); await wait(300); if (group) { await click(group); await wait(150); if (!await js(`return !!document.querySelector('.tile.on')`)) await js(`document.querySelectorAll('.tile')[1].click()`); await wait(200); }
+      const [x, y, w, h, room] = await js(`const e=document.querySelector('.panel-body'), r=e.getBoundingClientRect(); return [r.x,r.y,r.width,r.height,e.scrollHeight-e.clientHeight]`);
+      if (room < 4) { console.log(tab, 'nothing to scroll'); continue; }
+      for (const fx of [0.15, 0.6]) for (const fy of [0.3, 0.7]) for (const way of [-1, 1]) for (const edge of [0, 1]) {
+        await wait(120); await reset(way < 0 ? 0 : 99999); if (edge) await js(`for(const e of document.querySelectorAll('.tiles')) if(e.offsetParent) e.scrollTop=${way < 0 ? 99999 : 0}`);
+        let a = await at(); for (let n = 0; n < 20; n++) { await wait(60); const c = await at(); if (c.join() === a.join()) break; a = c; } /* the last swipe has stopped gliding */ const y0 = y + h * fy; await swipe(x + w * fx, y0, way * Math.min(90, y0 - 4)); const b = await at();
+        const on = await js(`return document.elementFromPoint(${x + w * fx},${y0})?.closest('.cp-square,.cp-hue')?.className??''`); if (on) continue; // the colour square is dragged up and down itself
+        if (a.join() === b.join()) bad.push(a.join('/') + ' ' + [tab, group, fx, fy, way < 0 ? 'up' : 'down', edge ? 'boxes at their end' : '', await js(`const e=document.elementFromPoint(${x + w * fx},${y0}); return e.tagName+'.'+e.className`)].join(' '));
+      }
+      const box = await js(`const e=document.querySelector('.tiles'), p=document.querySelector('.panel-body'); if(!e||!e.offsetParent) return null; p.scrollTop=0; const r=e.getBoundingClientRect(), q=p.getBoundingClientRect(), up=e.scrollHeight-e.clientHeight; e.scrollTop=up-30; return up>40?[r.x+r.width/2,Math.min(r.bottom,q.bottom)-12]:null`);
+      if (box) { await wait(80); await swipe(box[0], box[1], -Math.min(150, box[1] - 6)); const moved = await js(`return document.querySelector('.panel-body').scrollTop`); if (moved < 40) bad.push(tab + ' ' + group + ': one swipe past the end of the boxes went on ' + moved); }
+    }
+    await js(`ayah.captions.back?.()`).catch(() => {});
+    console.log(bad.length + ' swipes did nothing\n' + bad.join('\n')); await shot('scroll');
+    assert.equal(bad.length, 0);
+  },
+  // The template on every canvas shape, and its picture at the reference video's own size.
+  async template({ js, begin, add, caption, until, wait, shot, click }) {
+    await begin(); await add(['a.mp4']); await js(caption + `d.manualCaptions=[{...d.manualCaptions[0],surah:3,ayah:185,startWord:0,endWord:3,start:0.2,end:5.8}]; ayah.touchLook(); ayah.player.seekTo(2); ayah.pickClip(d.videoClips[0]);`); await until('ayah.captions', 'captions screen');
+    await click('Templates and presets'); await click('Purple flower'); await wait(2500); await shot('template-app'); console.log(await js(`return [!!ayah.lib.still('builtin:flower'), ayah.doc.elements.length, ayah.canvas.width]`));
+    await js(`window.done=null; ayah.testExport(720,25).then(async r=>{const v=document.createElement('video'); v.muted=true; v.src=URL.createObjectURL(r.blob); await new Promise((y,n)=>{v.onloadeddata=y;v.onerror=()=>n(new Error('not playable'))}); const at=async t=>{v.currentTime=t; await new Promise(y=>v.onseeked=y); const c=new OffscreenCanvas(320,180).getContext('2d',{willReadFrequently:true}); c.drawImage(v,0,0,320,180); return c.getImageData(0,90,110,90).data}; const a=await at(1), b=await at(5); let lit=0, moved=0; for(let i=0;i<a.length;i+=4){ lit+=a[i+2]>90; moved+=Math.abs(a[i+2]-b[i+2])>40 } window.done={took:r.took,seconds:r.seconds,lit,moved}},e=>{window.done={error:String(e)}})`);
+    await until('window.done', 'export', 60000); const ex = await js('return window.done'); console.log(JSON.stringify(ex)); assert.ok(!ex.error, ex.error); assert.ok(ex.lit > 500 && ex.moved > 150, 'the flower is in the file and turns');
+    const pics = await js(`const M=ayah,g=M.gpu.gl,out={}; cancelAnimationFrame(M.raf); const pic=M.rawPicture(), was=[M.canvas.width,M.canvas.height];
+      const at=async(name,w,h,t)=>{ M.gpu.resize(w,h); const draw=()=>M.gpu.render({doc:M.doc,time:t,...pic,caption:M.doc.manualCaptions[0],local:null}); draw(); await new Promise(r=>setTimeout(r,500)); draw(); const p=new Uint8Array(w*h*4); g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,p); const b=new OffscreenCanvas(w,h),x=b.getContext('2d'),d=x.createImageData(w,h); for(let y=0;y<h;y++)d.data.set(p.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4); x.putImageData(d,0,0); const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(b,0,0); out[name]=c.toDataURL('image/png'); };
+      await at('ref',960,720,3); await at('wide',1280,720,3);
+      for(const [a,n,w,h] of [[1,'square',720,720],[2,'tall',720,900],[3,'phone',720,1280]]){ M.doc.metadata.aspectRatio=a; const p=M.testTemplate(); await at(n,w,h,3); } M.doc.metadata.aspectRatio=0; M.testTemplate(); return out;`);
+    for (const [k, v] of Object.entries(pics)) writeFileSync(join(out, 'template-' + k + '.png'), Buffer.from(v.split(',')[1], 'base64'));
+  },
+  // The fast way of drawing gives the exported picture of the long way.
+  async same({ js, begin, add, caption, until, wait }) {
+    await begin(); await add(['a.mp4']); await js(caption + `ayah.player.seekTo(1.2)`); await until(`ayah.player.picture()&&!ayah.player.lanes.values().next().value.el.seeking`, 'first frame'); await wait(600);
+    await js(`const keep=structuredClone(ayah.doc); ayah.testTemplate(); window.tpl=structuredClone(ayah.doc); Object.assign(ayah.doc,keep); ayah.touchLook(); await ayah.lib.builtIn('builtin:flower'); await new Promise(r=>setTimeout(r,1500));`);
+    const r = await js(`const M=ayah, pic=M.rawPicture(), G=M.gpu.constructor, w=1280, h=720, one=()=>new G(new OffscreenCanvas(w,h),M.lib.still), A=one(), B=one(), out=[]; A.slowWay=true; B.fixed=true;
+      const read=(x,doc,t)=>{ x.render({doc,time:t,...pic,caption:M.doc.manualCaptions[0],local:null}); const g=x.gl,p=new Uint8Array(w*h*4); g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,p); return p };
+      const mask=(shape,invert)=>({shape,x:.6,y:.4,w:.5,h:.6,angle:0,feather:.3,round:.2,opacity:1,invert,sides:5});
+      const cases=[['TEMPLATE',{}],['ALL BUT SNOW',{}],['nvGlow',{}],['nvGlow',{scattering:'10',low:'0.05',intensity:'3',color:'#A67CFF'}],['nvSnowFlake',{}],['nvSnowFlake',{scale:'0.5',size:'0.8',amount:'0.6',turbulence:'2'}],['nvFireFlies',{}],['nvFireFlies',{flash:'On',size:'3',amount:'30'}],['nvHeatWave',{}],['nvHeatWave',{amplitude:'0.025'}],['nvHeatWave',{amplitude:'1',scale:'2'}],['nvWater',{}],['nvRaindropPro',{}],['nvRaindropPro',{enable_dynamic:'On',strength2:'1',rotation:'40'}],['nvRaindropPro',{},mask('ellipse',true)],['nvGlow',{},mask('ellipse',false)],['nvStarChain',{}],['nvStarChain',{amount:'20',line:'1',enable_moon:'On',offset:'0.3'}],['nvSmoke',{}],['nvSmoke',{blend_mode:'Add',complexity:'10',speed:'4'}],['nvRGBBlur',{}],['nvDirectionalBlur',{}],['nvSpinBlur',{}],['nvRayBlur',{},mask('ellipse',false)],['nvCrossBlur',{}],['nvRays2',{}],['nvLightRays',{}],['nvGlitchPrism',{}],['nvGlitch1',{}],['nvInvert',{},mask('rect',false)],['nvSnowFlake',{},mask('ellipse',false)],['nvHeatWave',{},mask('ellipse',true)]];
+      for(const [type,val,m] of cases){ let far=0, sum=0, many=0, lightA=0, lightB=0; const bare={...M.doc,elements:[],overlays:[]}; for(const t of [0.4,3.3,7.9]){ const doc=type==='TEMPLATE'?window.tpl:type==='ALL BUT SNOW'?{...window.tpl,overlays:window.tpl.overlays.filter(o=>o.type!=='nvSnowFlake')}:{...M.doc,elements:[],overlays:[{type,enabled:true,values:{values:Object.entries(val).map(([key,value])=>({key,value}))},mask:m}]}; M.touchLook(); if(m){ A.slowWay=true } const a=read(A,doc,t), b=read(B,doc,t); for(let i=0;i<a.length;i++){ const d=Math.abs(a[i]-b[i]); if(d>far)far=d; sum+=d*d; if(d>8)many++; lightA+=a[i]; lightB+=b[i] } const p0=read(A,bare,t); for(let i=0;i<p0.length;i++){ lightA-=p0[i]; lightB-=p0[i] } } const mse=sum/(3*w*h*4); out.push([type+(m?' '+m.shape+(m.invert?' inverted':''):'')+' '+JSON.stringify(val),far,mse?+(10*Math.log10(65025/mse)).toFixed(1):99,+(100*many/(3*w*h*4)).toFixed(3),+(lightB/(lightA||1)).toFixed(3)]) } window.shots=[]; for(const g of [A,B]) for(const t of [2,2.5]){ const doc={...M.doc,elements:[],overlays:[{type:'nvStarChain',enabled:true,values:{values:[]}}]}; M.touchLook(); g.render({doc,time:t,...pic,caption:null,local:null}); const c=document.createElement('canvas'); c.width=640;c.height=360; c.getContext('2d').drawImage(g.canvas,0,0,640,360); shots.push(c.toDataURL('image/png')) } A.dispose(); B.dispose(); return out`);
+    (await js('return window.shots')).forEach((u, i) => writeFileSync(join(out, `stars-${i}.png`), Buffer.from(u.split(',')[1], 'base64')));
+    console.log(r.map(x => x[0] + ': furthest ' + x[1] + ' of 255, ' + x[2] + ' dB, ' + x[3] + '% off by more than 8, light x' + x[4]).join('\n'));
+    assert.deepEqual(r.filter(x => (/^(nvSnowFlake|nvStarChain|TEMPLATE)/.test(x[0]) ? Math.abs(x[4] - 1) > 0.1 : x[2] < 45)) // flakes and stars stand a little differently (rounding of their random numbers): as many as before
+      .map(x => x[0]), [], 'another picture');
+  },
+  // A clip that was split plays on over the cut without a stop, captions on both sides, in the exported file too.
+  async parts({ js, begin, add, caption, wait, cdp }) {
+    for (const kind of ['video', 'sound']) {
+      if (kind === 'sound') { await wait(900); await cdp('Page.reload'); await wait(2500); }
+      await begin(); await add([kind === 'video' ? 'a.mp4' : 'c.mp3']);
+      await js(kind === 'video' ? caption : caption.replace('d.videoClips[0]', 'd.audioClips[0]').replace('cap(3,3,1,4,5.8)', 'cap(3,3,1,4,4.9)'));
+      for (const how of ['split', 'piece taken out']) {
+        await js(`const d=ayah.doc, l=()=>d.${kind === 'video' ? 'video' : 'audio'}Clips; ayah.player.seekTo(2.5); ayah.select(l()[0].id);`); await wait(200);
+        if (how === 'split') await js(`document.querySelector('.tools [title="Split"], .tools button:nth-child(2)'); [...document.querySelectorAll('.tools button')].find(b=>b.textContent==='Split').click()`);
+        else await js(`const d=ayah.doc, l=d.${kind === 'video' ? 'videoClips' : 'audioClips'}; l[1].sourceIn+=0.8; ayah.player.edited();`);
+        const r = await js(`const M=ayah, P=M.player, out=[], clips=[...M.doc.videoClips,...M.doc.audioClips]; M.select(null); P.seekTo(1.2); await new Promise(r=>setTimeout(r,500)); P.play(); const t0=performance.now(); let last=P.time, at=performance.now(), stop=0, before='', after='', heard=0; const els=new Set();
+          while(P.time<3.9&&performance.now()-t0<9000){ await new Promise(r=>requestAnimationFrame(r)); const n=performance.now(); if(P.time>last){ if(P.time>1.6) stop=Math.max(stop,n-at); last=P.time; at=n } const c=M.shown().c; if(P.time>2.1&&P.time<2.45) before=c?.id??'none'; if(P.time>2.7&&P.time<3.4) after=c?c.surah+':'+c.ayah:'none'; for(const l of P.lanes.values()) if(l.started) els.add(l.el); } const lead=[...P.lanes.values()].find(l=>l.started), off=lead?lead.clip.timelineStart+lead.el.currentTime-lead.clip.sourceIn-P.time:9; P.pause(); return {parts:clips.length,stop:Math.round(stop),before,after,players:els.size,off:+off.toFixed(2),end:+P.time.toFixed(1)}`);
+        console.log(kind, how, JSON.stringify(r));
+        assert.equal(r.parts, 2); assert.ok(r.before !== 'none' && r.after !== 'none' && r.after, 'captions on both sides'); assert.ok(r.stop < 180, 'the clock stood still for ' + r.stop + ' ms'); assert.ok(Math.abs(r.off) < 0.12, 'sound and clock'); if (how === 'split') assert.equal(r.players, 1);
+      }
+      const seen = await js(`const M=ayah; M.doc.overlays=[]; const r=await M.testExport(720,25), v=document.createElement('video'); v.muted=true; v.src=URL.createObjectURL(r.blob); await new Promise(y=>v.onloadeddata=y); const lit=async t=>{ v.currentTime=t; await new Promise(y=>v.onseeked=y); const c=new OffscreenCanvas(320,180).getContext('2d'); c.drawImage(v,0,0,320,180); const p=c.getImageData(0,0,320,180).data; let n=0; for(let i=0;i<p.length;i+=4) n+=p[i]>235&&p[i+1]>235&&p[i+2]>235; return n }; return [await lit(1),await lit(3)]`);
+      console.log(kind, 'white points of the text in the file before and after the cut', seen.join(' ')); assert.ok(seen[0] > 40 && seen[1] > 40, 'captions in the file on both sides');
+    }
+  },
+  // The lighter preview of a slow device: every effect still looks like itself, the text stays sharp, the pace settles.
+  async pace({ js, begin, add, caption, until, wait }) {
+    await begin(); await add(['a.mp4']); await js(caption + `ayah.player.seekTo(1.2)`); await until(`ayah.player.picture()&&!ayah.player.lanes.values().next().value.el.seeking`, 'first frame'); await wait(800);
+    const r = await js(`const M=ayah, pic=M.rawPicture(), c=new OffscreenCanvas(960,540), G=new M.gpu.constructor(c,M.lib.still), g=G.gl, w=960, h=540, cap=M.doc.manualCaptions[0], out=[];
+      const read=(doc,detail)=>{ G.detail=detail; G.render({doc,time:3,...pic,caption:cap,local:null}); const p=new Uint8Array(w*h*4); g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,p); return p };
+      const small=p=>{ const o=[]; for(let y=0;y<h;y+=12)for(let x=0;x<w;x+=12){ let s=[0,0,0]; for(let j=0;j<12;j++)for(let i=0;i<12;i++){ const q=((y+j)*w+x+i)*4; s[0]+=p[q]; s[1]+=p[q+1]; s[2]+=p[q+2] } o.push(s[0]/144,s[1]/144,s[2]/144) } return o };
+      const edge=p=>{ let e=0; for(let y=1;y<h;y+=2)for(let x=1;x<w;x++){ const i=(y*w+x)*4+1; e+=(p[i]-p[i-4])**2 } return e };
+      for(const d of M.testEffects()){ if(d.type.startsWith('text')) continue; const doc={...M.doc,elements:[],overlays:[{type:d.type,enabled:true,values:{values:Object.entries(d.sample).map(([key,value])=>({key,value}))}}]}; M.touchLook(); const a=read(doc,1), b=read(doc,.36), A=small(a), B=small(b); let n=0; for(let i=0;i<A.length;i++) n+=Math.abs(A[i]-B[i]); out.push([d.type,+(n/A.length).toFixed(1),+(edge(b)/Math.max(1,edge(a))).toFixed(2)]) } G.dispose(); return out`);
+    console.log(r.map(x => x.join(' ')).join(' | '));
+    assert.deepEqual(r.filter(x => x[1] > 12).map(x => x[0]), [], 'looks like another effect');
+    const p = await js(`const P=ayah.pace.constructor, p=new P(true); p.use('a,b'); const from=p.level; p.start(); const cost=[400,300,120,60,50,38,30,25,20]; let n=0; while(n<200){ n++; const l=p.level; p.drew(cost[l]); } const at=p.level; for(let i=0;i<400;i++) p.drew(cost[p.level]); const q=new P(true); q.use('a,b,c,d,e,f,g,h,i'); const low=q.level; for(let i=0;i<400;i++) q.drew([400,300,120,60,40,33,30,25,20][q.level]); return [from,at,p.level,low,q.level]`);
+    assert.deepEqual(p, [3, 5, 5, 6, 4]); // steps down until it runs, climbs from too low to the best that runs
+  },
+  // Playback never gets soft: at every pace the canvas keeps the screen's sharpness and each effect leaves the picture as sharp as at full quality.
+  async clear({ js, begin, add, caption, until, wait }) {
+    await begin(); await add(['a.mp4']); await js(caption + `ayah.player.seekTo(1.2)`); await until(`ayah.player.picture()&&!ayah.player.lanes.values().next().value.el.seeking`, 'first frame'); await wait(800);
+    const r = await js(`const M=ayah, pic=M.rawPicture(), G=new M.gpu.constructor(new OffscreenCanvas(640,360),M.lib.still), g=G.gl, w=640, h=360, cap=M.doc.manualCaptions[0], out=[];
+      const read=(doc,detail)=>{ G.detail=detail; G.render({doc,time:3,...pic,caption:cap,local:null}); const p=new Uint8Array(w*h*4); g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,p); return p };
+      const edge=p=>{ let e=0; for(let y=1;y<h;y+=2)for(let x=1;x<w;x++){ const i=(y*w+x)*4+1; e+=(p[i]-p[i-4])**2 } return e };
+      const mask={shape:'rect',x:.25,y:.5,w:.3,h:.5,angle:0,feather:0,round:0,opacity:1,invert:false,sides:5}; // the right half is outside it
+      for(const d of M.testEffects()){ if(d.type.startsWith('text')) continue; const doc=m=>({...M.doc,elements:[],overlays:[{type:d.type,enabled:true,mask:m,values:{values:Object.entries(d.sample).map(([key,value])=>({key,value}))}}]});
+        M.touchLook(); const full=edge(read(doc(),1)), soft=[.36,.2].map(x=>+(edge(read(doc(),x))/Math.max(1,full)).toFixed(2));
+        M.touchLook(); const a=read(doc(mask),1), b=read(doc(mask),.2); let n=0; for(let y=0;y<h;y++)for(let x=w*.55|0;x<w;x++){ const i=(y*w+x)*4; if(Math.abs(a[i]-b[i])>6||Math.abs(a[i+1]-b[i+1])>6||Math.abs(a[i+2]-b[i+2])>6) n++ } out.push([d.type,soft,+(n/(w*h*.45)).toFixed(3)]) } G.dispose(); return out`);
+    console.log(r.map(x => `${x[0]} ${x[1].join('/')} outside ${x[2]}`).join('\n'));
+    const sizes = await js(`const M=ayah; M.doc.overlays=[{type:'nvGlow',enabled:true,values:{values:[]}}]; M.touchLook(); M.player.play(); const out=[]; for(let i=1;i<20;i++){ M.pace.level=Math.min(i,M.pace.constructor.last); M.tick(performance.now()); const b=M.canvas.getBoundingClientRect(), s=Math.min(devicePixelRatio,1080/Math.min(b.width,b.height)); out.push(+(M.canvas.width/b.width/s).toFixed(2)) } M.player.pause(); return out`);
+    console.log('canvas points per screen point at each pace:', sizes.join(' '));
+    assert.deepEqual(r.filter(x => x[0] !== 'nvFillColor' && Math.min(...x[1]) < 0.88).map(x => x[0]), [], 'softer while playing');
+    assert.deepEqual(r.filter(x => x[2] > 0.002).map(x => x[0]), [], 'changes the picture outside its mask');
+    assert.ok(sizes.every(x => x > 0.98), 'the canvas got coarser than the screen');
+  },
+  // How sharp the text stays under each effect (1 = as without), at several moments.
+  async sharp({ js, begin, add, caption, until }) {
+    await begin(); await add(['a.mp4']); await js(caption); await js(`ayah.player.seekTo(1.2)`); await until(`ayah.player.picture()&&!ayah.player.lanes.values().next().value.el.seeking`, 'first frame');
+    const r = await js(`
+      const M=ayah, g=M.gpu.gl, c=M.doc.manualCaptions[0]; M.doc.overlays=[{type:'nvGlitch1',enabled:true,values:{values:[]}}]; M.touchLook(); await new Promise(r=>setTimeout(r,500)); const fine=M.canvas.width/M.canvas.getBoundingClientRect().width; cancelAnimationFrame(M.raf); const w=M.canvas.width, h=M.canvas.height;
+      const read=t=>{M.gpu.render({doc:M.doc,time:t,picture:null,pictureSize:[1,1],serial:0,back:'#000000',caption:c,local:null});const p=new Uint8Array(w*h*4);g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,p);let e=0,s=0;for(let y=1;y<h;y++)for(let x=1;x<w;x++){const i=(y*w+x)*4+1,d=Math.abs(p[i]-p[i-4]),v=Math.abs(p[i]-p[i-w*4]);e+=d*d+v*v;s+=d+v}return s?e/s:0};
+      M.doc.overlays=[];M.touchLook();const plain=read(1.2),out=[];
+      for(const d of M.testEffects()){M.doc.overlays=[{type:d.type,enabled:true,values:{values:[]}}];M.touchLook();const row=[];for(const blur of ['On','Off']){if(!/Glitch/.test(d.type))break;M.doc.overlays[0].values.values=[{key:'blur',value:blur}];M.touchLook();const v=[];for(let t=0.1;t<3;t+=0.21)v.push(read(t)/plain);v.sort((a,b)=>a-b);row.push(blur+' '+v[v.length>>1].toFixed(2))}if(row.length)out.push(d.type+' '+row.join(' '))}
+      return [w+'x'+h+' finer than the screen x'+fine.toFixed(2),...out]`);
+    console.log(r.join('\n'));
+  },
+  // The water, ice and glass effects at another time and size, jumped to and played to: always the same picture.
+  async water({ js, begin, add, until, caption, shot }) {
+    await begin(); await add(['a.mp4']); await js(`ayah.player.seekTo(1.2)`); await until(`ayah.player.picture()&&!ayah.player.lanes.values().next().value.el.seeking`, 'first frame');
+    const names = ['nvGlow', 'nvSmoke', 'nvWaterCaustics', 'nvWaterCaustics2', 'nvWaterCaustics3', 'nvIceCaustics', 'nvRipple', 'nvRipplePro', 'nvRandomRipples', 'nvWaterReflection3', 'nvFrost2', 'nvCrackedGlass', 'nvRaindropPro'];
+    const r = await js(`
+      const M=ayah, g=M.gpu.gl, w=M.canvas.width, h=M.canvas.height, out=[]; cancelAnimationFrame(M.raf); await new Promise(r=>setTimeout(r,800)); const pic=M.rawPicture();
+      const read=(t,save)=>{const at=performance.now();M.gpu.render({doc:M.doc,time:t,...pic,caption:null,local:null});const p=new Uint8Array(w*h*4);g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,p);read.ms=performance.now()-at;if(save){const c=document.createElement('canvas');c.width=480;c.height=Math.round(480*h/w);const b=new OffscreenCanvas(w,h),x=b.getContext('2d'),d=x.createImageData(w,h);for(let y=0;y<h;y++)d.data.set(p.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4);x.putImageData(d,0,0);c.getContext('2d').drawImage(b,0,0,c.width,c.height);read.url=c.toDataURL('image/jpeg',.85)}return p};
+      const diff=(a,b)=>{let n=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])>6||Math.abs(a[i+1]-b[i+1])>6||Math.abs(a[i+2]-b[i+2])>6)n++;return n/(a.length/4)};
+      for(const type of ${JSON.stringify(names)}){ const d=M.testEffects().find(x=>x.type===type); M.doc.overlays=[{type,enabled:true,values:{values:Object.entries(d.sample).map(([key,value])=>({key,value}))}}]; M.touchLook(); read(0);
+        const jump=read(4,true), url=read.url, seek=read.ms; read(0); for(let i=1;i<240;i++)M.gpu.render({doc:M.doc,time:i/60,...pic,caption:null,local:null}); const played=read(4), next=(read(4+1/60),read.ms), early=read(2);
+        out.push([type,+diff(jump,played).toFixed(4),+diff(jump,early).toFixed(3),Math.round(seek),Math.round(next),url,g.getError()]); }
+      return out;`);
+    r.forEach(x => writeFileSync(join(out, 'water-' + x[0] + '.jpg'), Buffer.from(x[5].split(',')[1], 'base64')));
+    // Glow lights the bright parts of the video and the letters alike, and its mask keeps it to one place
+    await js(caption + `ayah.doc.overlays=[{type:'nvGlow',enabled:true,values:{values:[{key:'low',value:'0.4'}]},mask:{shape:'ellipse',x:.5,y:.6,w:.5,h:.6,angle:0,feather:.3,round:0,opacity:1,invert:false,sides:5}}]; ayah.touchLook(); ayah.raf=requestAnimationFrame(ayah.tick); ayah.redraw();`);
+    await new Promise(r => setTimeout(r, 700)); await shot('glow-mask');
+    const lit = await js(`const M=ayah, g=M.gpu.gl, w=M.canvas.width, h=M.canvas.height, one=M.doc.overlays, at=()=>{M.draw(); const p=new Uint8Array(w*h*4); g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,p); return p}, a=at(); M.doc.overlays=[]; M.touchLook(); const b=at(); M.doc.overlays=one; M.touchLook();
+      let inside=0, outside=0; for(let y=0;y<h;y+=3)for(let x=0;x<w;x+=3){ const i=(y*w+x)*4, d=a[i+1]-b[i+1], q=Math.hypot((x/w-.5)/.25,((1-y/h)-.6)/.3); if(q<.7)inside+=d; else if(q>1.6)outside+=Math.abs(d) } return [inside,outside,w,M.canvas.getBoundingClientRect().width]`);
+    console.log('glow inside its mask, outside:', lit.join(' ')); assert.ok(lit[0] > 20000 && lit[1] < lit[0] / 200, 'glow stays in its mask');
+    console.log(r.map(x => `${x[0]} jumped/played differ ${x[1]}, moved ${x[2]}, ${x[3]} ms jump, ${x[4]} ms next`).join('\n'));
+    assert.deepEqual(r.filter(x => x[1] > 0.004 || x[6]).map(x => x[0]), [], 'another picture when played than when jumped to');
+    assert.deepEqual(r.filter(x => x[2] === 0).map(x => x[0]), ['nvGlow', 'nvFrost2'], 'stands still');
+  },
+  // The user's way through the app, on a phone and on a computer.
+  async editor({ js, shot, size, until, click, add, begin, wait, cdp }) {
+    await shot('home'); await begin(); await shot('empty');
+    await add(['a.mp4', 'c.mp3']);
+    assert.deepEqual(await js(`return [ayah.doc.videoClips.length,ayah.doc.audioClips.length,ayah.doc.metadata.aspectRatio,+ayah.player.end.toFixed(1)]`), [1, 1, 0, 6]);
+    await wait(1500); await shot('timeline'); const fits = () => js(`return [...document.querySelectorAll('.editor button')].filter(b=>b.offsetParent&&!b.closest('.chips,.tiles')).filter(b=>{const r=b.getBoundingClientRect();return r.left<-1||r.right>innerWidth+1}).map(b=>b.textContent||b.title)`); assert.deepEqual(await fits(), [], 'cut off'); await size(330, 640, true); await wait(200); assert.deepEqual(await fits(), [], 'cut off on a tiny phone'); await size(390, 844, true); await wait(200);
+    await js(`ayah.player.play()`); await until(`ayah.player.time>1.2`, 'one second played');
+    const run = await js(`const p=ayah.player, el=[...p.lanes.values()].map(l=>l.el.currentTime); p.pause(); return [p.time,...el]`);
+    console.log('played to', run.map(v => v.toFixed(2)).join(' '));
+    assert.ok(run[0] > 0.6 && Math.abs(run[0] - run[1]) < 0.12, 'picture and clock together');
+    // split, undo, redo
+    await js(`ayah.player.seekTo(3); ayah.select(ayah.doc.videoClips[0].id)`); await click('Split');
+    assert.equal(await js(`return ayah.doc.videoClips.length`), 2);
+    await shot('split');
+    await click('Undo'); assert.equal(await js(`return ayah.doc.videoClips.length`), 1);
+    await js(`ayah.doc.audioClips[0].muted=true; ayah.select(ayah.doc.videoClips[0].id)`); await click('Captions');
+    await until(`ayah.captions`, 'captions screen'); await until(`!ayah.captions.tap.finding`, 'finder gave up on a tone', 40000); assert.equal(await js('return ayah.captions.tap.target().book'), 0); await shot('tap-setup');
+    await click('Choose the surah'); await wait(200); await shot('surah-list');
+    await js(`[...document.querySelectorAll('.list-row')].find(r=>r.textContent.includes('Al-Fatihah')).click()`); await click('Start');
+    await until(`ayah.player.playing&&ayah.player.time>0.3`, 'playing');
+    for (let i = 0; i < 6; i++) { await wait(420); await js(`const b=document.querySelector('.tap-next'); b.dispatchEvent(new PointerEvent('pointerdown',{pointerId:1,bubbles:true,cancelable:true}));`).catch(e => { if (!/setPointerCapture|pointer/i.test(e.message)) throw e; }); }
+    await shot('tapping'); await js(`ayah.player.pause()`);
+    assert.equal(await js(`return ayah.doc.tapTakes[0].taps.length`), 6);
+    await wait(150); await click('Done: make the captions'); await wait(500); await shot('captions-list');
+    assert.equal(await js(`return ayah.doc.manualCaptions.length`), 6);
+    await js(`const b=document.querySelector('.groups .size button:last-of-type'); document.querySelector('.groups [title="One word more"]').click(); document.querySelector('.groups [title="One word more"]').click();`);
+    assert.deepEqual(await js(`return ayah.doc.manualCaptions.map(c=>c.endWord-c.startWord+1)`), [3, 1, 2]);
+    await js(`ayah.captions.seek(ayah.doc.manualCaptions[0].start+0.2,false)`);
+    for (const [tab, name] of [['Text', 'style'], ['Effects', 'fx'], ['Transition', 'transition'], ['Word by word', 'words'], ['Templates and presets', 'templates']]) { await click(tab); await wait(1100); await shot('tab-' + name); }
+    await click('Text'); await click('Translation'); await click('Choose'); await wait(300);
+    await js(`[...document.querySelectorAll('.list-row')].find(r=>/Saheeh/i.test(r.textContent)).click()`); await until(`ayah.layout?.tr`, 'translation shown'); await wait(900); await shot('translation');
+    await click('Templates and presets'); await click('Purple flower'); await wait(1200); await shot('template');
+    await size(1366, 768, false); await wait(700); await shot('desktop-captions');
+    await click('Back to timeline'); await wait(500); await shot('desktop-timeline'); await click('Text'); await wait(200); await click('Surah'); await wait(900); await shot('desktop-text');
+    // it is all still there after a reload
+    await wait(900); const before = await js(`return JSON.stringify([ayah.doc.manualCaptions,ayah.doc.overlays,ayah.doc.elements])`);
+    await cdp('Page.reload'); await until(`document.querySelector('.project-open')`, 'project list'); await js(`document.querySelector('.project-open').click()`); await until('window.ayah', 'opened again');
+    assert.equal(await js(`return JSON.stringify([ayah.doc.manualCaptions,ayah.doc.overlays,ayah.doc.elements])`), before);
+    assert.ok(await js(`return ayah.lib.has(ayah.doc.media[0].id)`));
+  },
+  // The same without the browser's own sound decoder and encoder, as in Safari before version 26.
+  async export_old_safari(t) { await PARTS.export({ ...t, begin: async () => { await t.begin(); await t.js('delete window.AudioDecoder; delete window.AudioEncoder;'); } }); },
+  // A real MP4: right size, length, frame rate, pictures in order, both sounds, captions on it.
+  // Real mouse and touch input.
+  async gestures({ js, begin, add, caption, until, click, cdp, wait, size, shot }) {
+    await size(1366, 768, false); await begin(); await add(['a.mp4', 'b.mp4', 'c.mp3']); await wait(300);
+    const box = q => js(`const r=document.querySelector('${q}').getBoundingClientRect();return [r.x,r.y,r.width,r.height]`);
+    const mouse = async (x0, y0, x1, y1, hold = 0) => {
+      const m = (type, x, y) => cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+      await m('mousePressed', x0, y0); await wait(hold);
+      for (let i = 1; i <= 8 && (x0 !== x1 || y0 !== y1); i++) { await m('mouseMoved', x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8); await wait(25); }
+      await wait(120); await m('mouseReleased', x1, y1); await wait(120);
+    };
+    const [tx, ty, tw] = await box('.main-pane .timeline'), mid = tx + tw / 2, lane = ty + 54, at = t => js(`return ${tx}+ayah.timeline.x(${t})`);
+    await mouse(mid - 200, ty + 200, mid - 248, ty + 200);                               // empty space: 48 px at 16 px/s = 3 s on
+    assert.ok(Math.abs(await js('return ayah.player.time') - 3) < 0.15, 'scrub');
+    await mouse(await at(1), lane, await at(1), lane);                                    // a click selects
+    assert.equal(await js('return ayah.selected===ayah.doc.videoClips[0].id'), true);
+    await mouse(await at(6) + 8, lane, await at(4) + 8, lane);                            // end grip: 2 s shorter, the next clip follows
+    assert.deepEqual(await js('return ayah.doc.videoClips.map(c=>[+(c.sourceOut-c.sourceIn).toFixed(1),+c.timelineStart.toFixed(1)])'), [[4, 0], [3, 4]]);
+    await js(`ayah.undo()`); assert.equal(await js('return ayah.doc.videoClips[1].timelineStart'), 6);
+    await js(`ayah.select(null)`);
+    { const t = await js('return ayah.player.time'); await mouse(await at(1), lane, await at(1) + 40, lane); assert.deepEqual(await js('return ayah.doc.videoClips.map(c=>+(c.sourceOut-c.sourceIn).toFixed(1))'), [6, 3], 'without a hold it scrolls'); await js(`ayah.player.seekTo(${t}); ayah.select(null)`); await wait(80); }
+    await mouse(await at(1), lane, mid + 25, lane, 400);                                  // hold, then drag the first clip behind the second
+    assert.deepEqual(await js('return ayah.doc.videoClips.map(c=>+(c.sourceOut-c.sourceIn).toFixed(1))'), [3, 6]);
+    await js(`ayah.undo(); ayah.select(null)`);
+    await mouse(await at(1), ty + 110, await at(3), ty + 110, 400);                            // slide the sound 2 s
+    assert.ok(Math.abs(await js('return ayah.doc.audioClips[0].timelineStart') - 2) < 0.2, 'sound moved');
+    await js(`ayah.timeline.zoom(16)`);
+    await cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', x: mid, y: lane, deltaX: 0, deltaY: -200, modifiers: 2 }); await wait(100);
+    assert.ok(await js('return ayah.timeline.pps') > 20, 'ctrl + wheel zooms');
+    // captions on the preview: drag to move, corner to size
+    await js(caption + `ayah.player.seekTo(1); ayah.pickClip(ayah.doc.videoClips[0]); ayah.captions.seek(1,false)`); await until(`document.querySelector('.frame')`, 'caption box'); await wait(300);
+    let [fx, fy, fw, fh] = await box('.frame');
+    await mouse(fx + fw / 2, fy + fh / 2, fx + fw / 2, fy + fh / 2 - 150);
+    const y = await js('return ayah.doc.manualCaptions[0].placement.centerY'); assert.ok(y < 0.6, 'caption moved up: ' + y);
+    await click('Yes'); assert.ok(Math.abs(await js('return ayah.doc.captionPlacement.centerY') - y) < 1e-6);
+    [fx, fy, fw, fh] = await box('.frame');
+    await mouse(fx + fw + 6, fy + fh + 6, fx + fw + 76, fy + fh + 40);
+    assert.ok(await js('return ayah.doc.manualCaptions[0].placement.scale') > 1.08, 'caption larger');
+    await shot('desktop-frame');
+    // caption timeline: select, drag the end grip
+    await click('Captions'); await wait(200);
+    const [cx, cy, , ch] = await box('.cap-timeline .timeline'), cat = t => js(`return ${cx}+ayah.captions.timeline.x(${t})`), row = cy + ch - 30;
+    await mouse(await cat(5), row, await cat(5), row); await mouse(await cat(5.8) + 8, row, await cat(5.3) + 8, row);
+    assert.ok(Math.abs(await js('return ayah.doc.manualCaptions[2].end') - 5.3) < 0.1, 'caption trimmed');
+    await click('Undo'); assert.equal(await js('return ayah.doc.manualCaptions[2].end'), 5.8);
+    // touch: a fling glides on, two fingers zoom
+    await click('Back to timeline'); await size(390, 844, true); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 }); await js('ayah.player.seekTo(0)'); await wait(300);
+    const [px, py, pw, ph] = await box('.main-pane .timeline'), touch = (type, ...p) => cdp('Input.dispatchTouchEvent', { type, touchPoints: p.map(([x, y], id) => ({ x, y, id })) });
+    await js(`ayah.timeline.zoom(60)`); await touch('touchStart', [px + pw - 60, py + ph - 20]);
+    for (let i = 1; i <= 4; i++) await touch('touchMove', [px + pw - 60 - i * 65, py + ph - 20]); // a flick, however slowly the steps are sent
+    await touch('touchEnd'); const lifted = await js('return ayah.player.time'); await wait(600);
+    const glided = await js('return ayah.player.time'); console.log('finger lifted at', lifted.toFixed(2), 'glided to', glided.toFixed(2));
+    assert.ok(lifted > 2 && glided > lifted + 0.2, 'glide');
+    await touch('touchStart', [px + 150, py + 60], [px + 230, py + 60]); await touch('touchMove', [px + 90, py + 60], [px + 290, py + 60]); await wait(60); await touch('touchEnd');
+    assert.ok(await js('return ayah.timeline.pps') > 90, 'pinch');
+    assert.equal(await js('return ayah.player.playing'), false);
+  },
+  // A real recitation: the ayah is found by itself, again with the button, and Cancel works. Needs the app's test recordings.
+  async finder({ js, begin, until, click, shot, wait }) {
+    ff('-f', 'f32le', '-ar', '16000', '-ac', '1', '-i', join(tmpdir(), 'AyahTapParity/16.f32'), '-ar', '44100', '-b:a', '128k', join(temp, 'r.mp3'));
+    await begin(); await js(`const f=new File([await (await fetch('/r.mp3')).blob()],'r.mp3',{type:'audio/mpeg'}); await ayah.addFiles([f]);`);
+    await click('Quran captions'); await until('ayah.captions?.tap.finding', 'starts by itself'); await wait(500); await shot('finder-busy');
+    const t = Date.now(); await until('!ayah.captions.tap.finding', 'finder done', 60000); await wait(200); await shot('finder-found');
+    const got = () => js(`const x=ayah.captions.tap.target(); return x.book+':'+(x.book?ayah.captions.tap.ayahNow():0)`);
+    console.log('found', await got(), 'in', ((Date.now() - t) / 1000).toFixed(1) + ' s');
+    assert.equal(await got(), '99:1');
+    assert.ok(await js(`const b=[...document.querySelectorAll('.tap-setup button')].find(b=>b.textContent==='Start').getBoundingClientRect(); return b.bottom<=innerHeight&&b.height>30`), 'Start in view');
+    await js('ayah.captions.tap.choose(2,5)'); assert.equal(await got(), '2:5');
+    await click('Find the ayah'); await until('ayah.captions.tap.finding', 'button'); await until('!ayah.captions.tap.finding', 'found again', 60000); assert.equal(await got(), '99:1');
+    await js('ayah.captions.tap.choose(2,5)'); await click('Find the ayah'); await wait(150); await click('Cancel'); await wait(2500); assert.equal(await got(), '2:5');
+  },
+  // Video and text as one, texts and logos on the picture and on both timelines, the grips between the panes, steady lists.
+  async together({ js, begin, add, caption, until, click, cdp, wait, size, shot }) {
+    await size(1366, 768, false); await begin(); await add(['a.mp4', 'c.mp3']); await wait(300);
+    const box = q => js(`const r=document.querySelector('${q}').getBoundingClientRect();return [r.x,r.y,r.width,r.height]`);
+    const mouse = async (x0, y0, x1, y1) => {
+      const m = (type, x, y) => cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+      await m('mousePressed', x0, y0); for (let i = 1; i <= 6 && (x0 !== x1 || y0 !== y1); i++) { await m('mouseMoved', x0 + (x1 - x0) * i / 6, y0 + (y1 - y0) * i / 6); await wait(25); }
+      await wait(80); await m('mouseReleased', x1, y1); await wait(120);
+    };
+    // the grip over the timeline
+    let [x, y, w, h] = await box('.divider'); const tall = (await box('.main-pane'))[3];
+    await mouse(x + w / 2, y + h / 2, x + w / 2, y + h / 2 - 60); assert.ok(Math.abs((await box('.main-pane'))[3] - tall - 60) < 3, 'timeline taller');
+    // a text: on the timeline, moved and shortened there, moved on the picture
+    await js(caption + 'ayah.player.seekTo(1);'); await click('Text'); await wait(150); await js(`[...document.querySelectorAll('.adds button')].find(b=>b.textContent==='Text').click()`); await until(`document.querySelector('.frame')`, 'text on the picture'); await wait(250);
+    const E = () => js('const e=ayah.doc.elements[0]; return [e.start,e.end,e.x,e.y,e.size]'), at = t => js(`const r=document.querySelector('.main-pane .timeline').getBoundingClientRect(); return [r.x+ayah.timeline.x(${t}), r.y+90+12]`);
+    await js('ayah.timeline.zoom(60)'); await wait(80);
+    let [ex, ey] = await at(6); await mouse(ex + 8, ey, (await at(3))[0] + 8, ey); let e = await E(); assert.ok(Math.abs(e[1] - 3) < 0.1, 'end grip: ' + e);
+    const was = await js('return ayah.player.time'); await mouse((await at(1.5))[0], ey, (await at(2))[0], ey); // dragging over it scrolls, it stays
+    assert.deepEqual((await E()).slice(0, 2), e.slice(0, 2), 'a scroll must not move it'); assert.ok(Math.abs(await js('return ayah.player.time') - was + 0.5) < 0.1, 'scrolled');
+    await js(`ayah.player.seekTo(${was})`); await wait(80);
+    { const m = (type, x) => cdp('Input.dispatchMouseEvent', { type, x, y: ey, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 }), a = (await at(1.5))[0], b = (await at(2))[0]; await m('mousePressed', a); await wait(400); for (let i = 1; i <= 5; i++) { await m('mouseMoved', a + (b - a) * i / 5); await wait(25); } await m('mouseReleased', b); await wait(120); }
+    e = await E(); assert.ok(Math.abs(e[0] - 0.5) < 0.1 && Math.abs(e[1] - 3.5) < 0.1, 'moved in time: ' + e);
+    await shot('text-main');
+    let [fx, fy, fw, fh] = await box('.frame'); await mouse(fx + fw / 2, fy + fh / 2, fx + fw / 2 + 40, fy + fh / 2 + 50); assert.ok((await E())[3] > e[3] + 0.05, 'moved on the picture');
+    await js('ayah.undo()'); assert.ok(Math.abs((await E())[3] - e[3]) < 1e-6, 'undo');
+    // the same in the captions screen
+    await js(`ayah.pickClip(ayah.doc.videoClips[0]); ayah.captions.seek(1,false)`); await wait(400);
+    assert.ok(await js(`return document.querySelectorAll('.frame').length>=2`), 'caption and text both held');
+    await js('ayah.pickThing(ayah.doc.elements[0].id)'); await wait(300); assert.ok(await js(`return !!document.querySelector('.others .adds')`), 'Others open'); await shot('text-captions');
+    [fx, fy, fw, fh] = await box('.frame.on'); const y0 = (await E())[3]; await mouse(fx + fw / 2, fy + fh / 2, fx + fw / 2, fy + fh / 2 + 60); assert.ok((await E())[3] > y0 + 0.05, 'moved from the captions screen');
+    await click('Undo'); assert.ok(Math.abs((await E())[3] - y0) < 1e-6, 'undo there');
+    [x, y, w, h] = await box('.splitter'); const side = (await box('.captions'))[2]; await mouse(x + w / 2, y + h / 2, x + w / 2 - 80, y + h / 2); assert.ok((await box('.captions'))[2] > side + 60, 'panel wider');
+    // each pane gets very small, shuts, and opens again with a click
+    const H = q => js(`return document.querySelector('${q}').offsetHeight`), grip = async (q, dx, dy) => { const [a, b, c, d] = await box(q); await mouse(a + c / 2, b + d / 2, a + c / 2 + dx, b + d / 2 + dy); }, usual = await H('.cap-timeline');
+    await grip('.divider', 0, usual - 40); assert.ok(Math.abs(await H('.cap-timeline') - 40) < 4, 'tiny timeline ' + await H('.cap-timeline')); await wait(100); await shot('tiny');
+    await grip('.divider', 0, 200); assert.equal(await H('.cap-timeline'), 0, 'timeline shut'); await shot('shut');
+    await grip('.divider', 0, 0); assert.ok(Math.abs(await H('.cap-timeline') - usual) < 3, 'open again');
+    await grip('.divider', 0, -700); assert.ok(await H('.stage') < 5, 'video shut ' + await H('.stage')); await grip('.divider', 0, 0); assert.ok(await H('.stage') > 200, 'video back');
+    await grip('.splitter', 700, 0); assert.equal(await H('.captions'), 0, 'panel shut'); await grip('.splitter', 0, 0); assert.ok(await H('.captions') > 300, 'panel back');
+    // a phone: the same grips, up and down; and other screens
+    await size(390, 844, true); await wait(300); const strip = await H('.cap-timeline'); await shot('phone');
+    await grip('.splitter', 0, -strip); assert.equal(await H('.cap-timeline'), 0, 'phone: timeline shut'); await grip('.splitter', 0, 0); await grip('.splitter', 0, 90); assert.ok(Math.abs(await H('.cap-timeline') - strip - 90) < 4, 'phone: larger');
+    await grip('.divider', 0, -500); assert.equal(await H('.stage'), 0, 'phone: video shut'); await grip('.divider', 0, 0); await wait(100);
+    for (const [w0, h0, m0, name] of [[844, 390, true, 'landscape'], [360, 640, true, 'small'], [820, 1180, true, 'tablet'], [1920, 1080, false, 'wide']]) { await size(w0, h0, m0); await wait(350); await shot('at-' + name); assert.ok(await js(`return [...document.querySelectorAll('.editor button')].filter(b=>b.offsetParent&&!b.closest('.chips,.tiles')).every(b=>{const r=b.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1})`), name + ': a button is cut off'); }
+    await size(1366, 768, false); await wait(300);
+    // lists stay where they are
+    await click('Effects'); await wait(400);
+    await js(`const c=document.querySelector('.chips'); c.scrollLeft=9999; window.was=c.scrollLeft; const t=c.lastElementChild; t.click();`); await wait(200);
+    const chips = await js(`const c=document.querySelector('.chips'); return [window.was,c.scrollLeft]`); assert.ok(chips[0] > 50 && Math.abs(chips[0] - chips[1]) < 3, 'chips stay: ' + chips);
+    await js(`document.querySelector('.chips button').click(); const t=document.querySelector('.tiles'); t.scrollTop=400; window.was=t.scrollTop;`); await wait(150);
+    await js(`const v=document.querySelector('.tiles').getBoundingClientRect(); [...document.querySelectorAll('.tile')].find(b=>{const r=b.getBoundingClientRect();return r.top>v.top+5&&r.bottom<v.bottom}).click()`); await wait(300);
+    const onNow = () => js(`return ayah.doc.overlays.filter(o=>o.enabled).map(o=>o.type)`), one = await onNow(); assert.equal(one.length, 1, 'a click switches it on');
+    const tiles = await js(`return [window.was,document.querySelector('.tiles').scrollTop]`); assert.ok(tiles[0] > 100 && Math.abs(tiles[0] - tiles[1]) < 3, 'boxes stay: ' + tiles); await shot('effects-chosen');
+    await js(`document.querySelector('.tile.on').click()`); await wait(150); assert.deepEqual(await onNow(), [], 'a second click switches it off');
+    await js(`const t=[...document.querySelectorAll('.tile')]; t[0].click(); t[7].click();`); await wait(150); assert.equal((await onNow()).length, 2); assert.equal(await js(`return document.querySelectorAll('.on-now .opt').length`), 2); await js('ayah.captions.undo(); ayah.captions.undo()');
+    // the playhead on a caption selects nothing, a tap does
+    await click('Captions'); await js('ayah.captions.select(null,-1); ayah.captions.seek(2.5,false)'); await wait(200); assert.equal(await js(`return document.querySelectorAll('.cap-row.on,.cap-row.active').length+(ayah.captions.current()?1:0)`), 0, 'nothing selected');
+    await js('ayah.captions.select(ayah.doc.manualCaptions[1].id,-1)'); assert.equal(await js(`return document.querySelectorAll('.cap-row.on').length`), 1);
+    // an effect reaches the text, unless it is kept to the video; a transition takes the whole frame along
+    const text = await js(`
+      const M=ayah, g=M.gpu.gl, w=M.canvas.width, h=M.canvas.height, c=M.doc.manualCaptions[0]; cancelAnimationFrame(M.raf);
+      const draw=(o,pose)=>{M.doc.overlays=o;M.touchLook();M.gpu.render({doc:{...M.doc,elements:[]},time:1,picture:null,pictureSize:[1,1],serial:0,back:'#000000',caption:c,local:null,pose});const p=new Uint8Array(w*h*4);g.bindFramebuffer(g.FRAMEBUFFER,null);g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,p);let s=0,top=0;for(let i=0;i<p.length;i+=4){s+=p[i];top=Math.max(top,p[i])}return [s,top]};
+      const bw=l=>[{type:'fxBw',enabled:true,values:{values:[{key:'brightness',value:'-100'},...(l?[{key:'layer',value:l}]:[])]}}];
+      return [draw([])[1],draw(bw())[1],draw(bw('Video only'))[1],draw([],{alpha:0.5,x:0,y:0,sx:1,sy:1,angle:0})[1],draw([],{alpha:1,x:0,y:0,sx:1,sy:1,angle:0})[1]];`);
+    console.log('brightest text: plain, dark on both, dark on the video only, frame half faded, frame at rest:', text.join(' '));
+    assert.ok(text[0] > 240 && text[1] < 30 && text[2] > 240 && Math.abs(text[3] - text[0] / 2) < 4 && text[4] === text[0]);
+  },
+  // An effect as a thing on the video: its shape is moved, sized and turned on the picture, its time on the timeline.
+  async mask({ js, begin, add, caption, until, click, cdp, wait, size, shot }) {
+    await size(1366, 768, false); await begin(); await add(['b.mp4']); await wait(300); await js(caption + 'ayah.doc.metadata.aspectRatio=0; ayah.relayout(); ayah.player.seekTo(1);');
+    const box = q => js(`const r=document.querySelector('${q}').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]`), M = () => js('const o=ayah.doc.overlays.find(o=>o.type==="fxBw"); return [o.mask.x,o.mask.y,o.mask.w,o.mask.h,o.mask.angle,o.start??0,o.end??-1]');
+    const drag = async (x, y, dx, dy) => { const m = (type, a, b) => cdp('Input.dispatchMouseEvent', { type, x: a, y: b, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 }); await m('mousePressed', x, y); for (let i = 1; i <= 6; i++) { await m('mouseMoved', x + dx * i / 6, y + dy * i / 6); await wait(20); } await m('mouseReleased', x + dx, y + dy); await wait(150); };
+    await click('Effects'); await wait(300); await js(`[...document.querySelectorAll('.tile')].find(t=>t.textContent==='Black and white').click()`); await wait(200); await click('Mask'); await click('Rectangle'); await wait(300);
+    // green is in the picture only where the effect is not
+    const blue = (x, y) => js(`ayah.draw(); const g=ayah.gpu.gl, c=ayah.canvas, p=new Uint8Array(4); g.bindFramebuffer(g.FRAMEBUFFER,null); g.readPixels(Math.round(${x}*c.width),Math.round((1-${y})*c.height),1,1,g.RGBA,g.UNSIGNED_BYTE,p); return p[2]-p[0]`);
+    assert.ok(Math.abs(await blue(0.5, 0.5)) < 8, 'grey inside'); assert.ok(await blue(0.5, 0.05) > 60, 'colour outside');
+    let [x, y] = await box('.frame.mask'); await drag(x, y, 0, -120); let m = await M(); assert.ok(m[1] < 0.35, 'moved: ' + m);
+    [x, y] = await box('.frame.mask .e'); await drag(x, y, 60, 0); let n = await M(); assert.ok(n[2] > m[2] + 0.1 && Math.abs(n[3] - m[3]) < 1e-6, 'wider only: ' + n);
+    [x, y] = await box('.frame.mask .se'); await drag(x, y, 30, 25); m = await M(); assert.ok(m[2] > n[2] && m[3] > n[3], 'larger');
+    [x, y] = await box('.frame.mask .spin'); await drag(x, y, -120, -40); m = await M(); assert.ok(m[4] > 15 && m[4] < 80, 'turned: ' + m[4]); await click('Star'); await wait(250); await shot('mask-main');
+    // its block on the timeline: hold and trim
+    await js('ayah.timeline.zoom(80)'); await wait(80); const at = t => js(`const r=document.querySelector('.main-pane .timeline').getBoundingClientRect(); return [r.x+ayah.timeline.x(${t}), r.y+90+12]`), [ex, ey] = await at(3);
+    await drag(ex + 8, ey, (await at(2))[0] - ex, 0); m = await M(); assert.ok(Math.abs(m[6] - 2) < 0.15, 'ends at 2 s: ' + m); const same = () => js(`ayah.draw(); const g=ayah.gpu.gl,c=ayah.canvas,p=new Uint8Array(c.width*c.height*4); g.bindFramebuffer(g.FRAMEBUFFER,null); g.readPixels(0,0,c.width,c.height,g.RGBA,g.UNSIGNED_BYTE,p); let n=0; for(let i=0;i<p.length;i+=4) if(Math.abs(p[i]-p[i+2])<8&&p[i]>20&&p[i]<200) n++; return n`);
+    await js('ayah.player.seekTo(1)'); await wait(300); const during = await same(); await js('ayah.player.seekTo(2.6)'); await wait(300); const after = await same(); console.log('grey pixels while it shows and after its end:', during, after); assert.ok(during > 2000 && after < during / 4);
+    // the captions screen has the same block and shape; undo; one click removes it
+    await js('ayah.pickClip(ayah.doc.videoClips[0]); ayah.captions.seek(1,false)'); await wait(300); await click('Effects'); await wait(400); assert.ok(await js(`return !!document.querySelector('.frame.mask')`), 'shape in the captions screen'); await shot('mask-captions');
+    await js(`document.querySelector('.tile.on').click()`); await wait(200); assert.equal(await js(`return document.querySelectorAll('.frame.mask').length`), 0); await js('ayah.captions.undo()'); await wait(200); assert.equal(await js('return ayah.doc.overlays.find(o=>o.type==="fxBw").enabled'), true);
+    await size(390, 844, true); await wait(400); await shot('mask-phone');
+  },
+  // Everything on the picture is picked, moved and sized there; its row on the timeline is its layer (mouse, then a finger).
+  async layers({ js, begin, add, until, click, cdp, wait, size, shot }) {
+    await size(1366, 768, false); await begin(); await add(['b.mp4']); await wait(300); await js('ayah.doc.metadata.aspectRatio=0; ayah.relayout(); ayah.player.seekTo(1);'); await wait(200);
+    const m = (type, x, y) => cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+    const drag = async (x, y, X, Y, hold = 0) => { await m('mousePressed', x, y); await wait(hold); for (let i = 1; i <= 8; i++) { await m('mouseMoved', x + (X - x) * i / 8, y + (Y - y) * i / 8); await wait(20); } await m('mouseReleased', X, Y); await wait(180); };
+    const tap = async (x, y) => { await m('mousePressed', x, y); await m('mouseReleased', x, y); await wait(350); };
+    const pt = (x, y) => js(`const r=ayah.canvas.getBoundingClientRect(); return [r.x+r.width*${x}, r.y+r.height*${y}]`), O = t => js(`const o=ayah.doc.overlays.find(o=>o.type==='${t}'); return {...o, mask:o.mask??null}`), on = () => js('return ayah.thing'), rows = () => js('return Object.fromEntries(ayah.things.things().map(e=>[e.id,e.row]))');
+    // an effect without a shape: a click on the bare picture takes it, a box around the whole video shows, its corner makes it smaller
+    await js(`ayah.doc.overlays=[{type:'fxBw',enabled:true,values:{values:[]}}]; ayah.touchLook(); ayah.touched();`); await wait(200);
+    await tap(...await pt(0.3, 0.4)); assert.equal(await on(), 'fx:fxBw', 'a click on the picture'); assert.ok(await js(`return !!document.querySelector('.frame.mask.on')`)); await shot('layers-whole');
+    const inside = await js(`const s=ayah.stage.getBoundingClientRect(); return [...document.querySelectorAll('.frame.on i')].filter(i=>{const r=i.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return x<s.x||x>s.right||y<s.y||y>s.bottom}).map(i=>i.className)`); assert.deepEqual(inside, [], 'grips out of reach');
+    const G = q => js(`const r=document.querySelector('.frame.on .${q}').getBoundingClientRect(); return [r.x+r.width/2,r.y+r.height/2]`);
+    let [x, y] = await G('se'), [cx, cy] = await pt(0.5, 0.5); await drag(x, y, cx, cy); let o = (await O('fxBw')).mask; assert.ok(o && Math.abs(o.x - o.w * 0.28125) < 0.02 && o.w < 1.1, 'half as large, the other corner stays: ' + JSON.stringify(o));
+    await drag(...await pt(0.1, 0.1), ...await pt(0.4, 0.4)); let p = (await O('fxBw')).mask; assert.ok(Math.abs(p.x - o.x - 0.3) < 0.02 && Math.abs(p.y - o.y - 0.3) < 0.02 && p.w === o.w, 'moved from anywhere on it'); await shot('layers-smaller');
+    await js('ayah.undo()'); await wait(100); assert.ok(Math.abs(((await O('fxBw')).mask?.x ?? 0.5) - p.x) > 0.1, 'undo');
+    // pulled back over everything = no shape again
+    await js(`ayah.changeMask('fx:fxBw',q=>{q.x=.45;q.y=.5;q.w=16/9*.9;q.h=1}); ayah.pickThing('fx:fxBw')`); await wait(150); [x, y] = await G('e'); await drag(x, y, (await pt(1, 0.5))[0] , y); assert.equal((await O('fxBw')).mask, null, 'the whole video again');
+    // a text lies on it and is taken first; the effect beside it still is
+    await js(`ayah.pickThing(null); ayah.section('text')`); await wait(150); await js(`[...document.querySelectorAll('.adds button')].find(b=>b.textContent==='Text').click()`); await wait(300); const id = await on(); await js('ayah.pickThing(null)');
+    await tap(...await pt(0.1, 0.8)); assert.equal(await on(), 'fx:fxBw'); await tap(...await pt(0.5, 0.25)); assert.equal(await on(), id, 'the text is on top'); await tap(...await pt(0.1, 0.8)); assert.equal(await on(), 'fx:fxBw');
+    // its row is its layer: held and pulled above the effect, the text is no longer grey
+    await js(`ayah.doc.elements[0].color='#FF2020'; ayah.doc.elements[0].size=3; ayah.redraw(); ayah.timeline.zoom(80)`); await wait(200); const red = () => js(`ayah.draw(); const g=ayah.gpu.gl,c=ayah.canvas,p=new Uint8Array(c.width*c.height*4); g.bindFramebuffer(g.FRAMEBUFFER,null); g.readPixels(0,0,c.width,c.height,g.RGBA,g.UNSIGNED_BYTE,p); let n=0; for(let i=0;i<p.length;i+=4) if(p[i]-p[i+1]>120) n++; return n`);
+    const T = (t, row) => js(`const r=document.querySelector('.main-pane .timeline').getBoundingClientRect(), k=ayah.timeline.k; return [r.x+ayah.timeline.x(${t}), r.y+(90+28*${row}+13)*k]`), r0 = await rows(); assert.deepEqual([r0['fx:fxBw'], r0[id]], [0, 1]); assert.equal(await red(), 0, 'under the effect: grey');
+    await drag(...await T(1, 1), ...await T(1, -0.8)); assert.deepEqual(await rows(), r0, 'without a hold it only scrolls'); await js('ayah.player.seekTo(1)'); await wait(100);
+    { const [a, b] = await T(1, 1), [c, d] = await T(1, -0.8); await m('mousePressed', a, b); await wait(400); for (let i = 1; i <= 8; i++) { await m('mouseMoved', a + (c - a) * i / 8, b + (d - b) * i / 8); await wait(20); } await wait(60); await shot('layers-ghost'); await m('mouseReleased', c, d); await wait(200); }
+    let r = await rows(); assert.deepEqual([r[id], r['fx:fxBw']], [0, 1], 'the text is in front'); assert.ok(await red() > 500, 'and not grey any more'); await js('ayah.undo()'); await wait(100); assert.deepEqual(await rows(), r0, 'one undo step'); assert.equal(await red(), 0); await js('ayah.redo()'); await wait(100);
+    // sideways and down in one go; two that do not meet share a row
+    await js(`const e=ayah.doc.elements[0]; e.start=0; e.end=1; const o=ayah.doc.overlays[0]; o.start=0; o.end=1; ayah.touched(); ayah.player.seekTo(1)`); await wait(150); r = await rows();
+    await drag(...await T(0.5, r[id]), ...await T(1.7, r['fx:fxBw']), 400); r = await rows(); assert.equal(r[id], r['fx:fxBw'], 'one row'); const e = await js('const e=ayah.doc.elements[0]; return [e.start,e.end]'); assert.ok(Math.abs(e[0] - 1.2) < 0.06 && Math.abs(e[1] - 2.2) < 0.06, 'later: ' + e);
+    // picked on the timeline while the playhead is elsewhere: it goes there and the box shows
+    await js(`ayah.pickThing(null); ayah.player.seekTo(0.5)`); await wait(150); await tap(...await T(1.6, 0)); assert.equal(await on(), id); assert.ok(await js(`return !!document.querySelector('.frame.on')`), 'its box shows'); assert.ok(await js('return ayah.player.time') >= 1.19); await shot('layers-shared');
+    // the file has the same picture
+    await js(`const d=ayah.doc, e=d.elements[0], o=d.overlays[0]; e.start=o.start=0; e.end=o.end=-1; e.layer=0; o.layer=1; ayah.touched(); window.done=null; ayah.testExport(720,25).then(async r=>{const v=document.createElement('video'); v.muted=true; v.src=URL.createObjectURL(r.blob); await new Promise((y,n)=>{v.onloadeddata=y;v.onerror=n}); v.currentTime=1; await new Promise(y=>v.onseeked=y); const c=new OffscreenCanvas(v.videoWidth,v.videoHeight),g=c.getContext('2d'); g.drawImage(v,0,0); const p=g.getImageData(0,0,c.width,c.height).data; let n=0; for(let i=0;i<p.length;i+=4) if(p[i]-p[i+1]>100) n++; window.done={n}}).catch(e=>window.done={error:String(e)})`);
+    await until('window.done', 'export', 60000); const file = await js('return window.done'); console.log('red pixels in the file:', JSON.stringify(file)); assert.ok(file.n > 500);
+    // a finger in the captions screen: hold, up, let go
+    await size(390, 844, true); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); await js('ayah.pickClip(ayah.doc.videoClips[0])'); await wait(400); await js('ayah.captions.seek(1,false); ayah.pickThing("fx:fxBw")'); await wait(400);
+    const C = row => js(`const t=ayah.captions.timeline, r=t.canvas.getBoundingClientRect(), L=t.lanes(); return [r.x+t.x(1.3), r.bottom-L.things+L.row*(${row}+.5)]`), touch = (type, x, y) => cdp('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    { const [a, b] = await C(1), [c, d] = await C(-0.8); await touch('touchStart', a, b); await wait(400); for (let i = 1; i <= 6; i++) { await touch('touchMove', a + (c - a) * i / 6, b + (d - b) * i / 6); await wait(25); } await shot('layers-phone'); await touch('touchEnd'); await wait(200); }
+    r = await rows(); assert.deepEqual([r['fx:fxBw'], r[id]], [0, 1], 'the effect is in front again'); await js('ayah.captions.undo()'); await wait(150); r = await rows(); assert.deepEqual([r['fx:fxBw'], r[id]], [1, 0], 'undo there');
+  },
+  // Every block of the template: one click opens its settings with Delete on top, a hold moves it up, down and sideways; on both timelines.
+  // (Nothing is drawn meanwhile: this is about the fingers, and the effects are slow without a graphics card.)
+  async movable({ js, begin, add, caption, click, cdp, wait, size, shot }) {
+    await size(1366, 768, false); await begin(); await add(['a.mp4']); await wait(300); await js(caption + 'const G=ayah.gpu.constructor.prototype; window.drawn=[G.render,G.sample]; G.render=G.sample=()=>{}; ayah.testTemplate(); ayah.touchLook(); ayah.touched(); ayah.timeline.zoom(60); ayah.player.seekTo(3); window.start0=JSON.stringify([ayah.doc.overlays,ayah.doc.elements]);'); await wait(300);
+    const m = (type, x, y) => cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+    const L = () => js('return ayah.things.things().map(e=>[e.id,e.name,e.row,e.start,e.end])'), one = async id => (await L()).find(e => e[0] === id), back = () => js('const [o,e]=JSON.parse(window.start0); ayah.doc.overlays=o; ayah.doc.elements=e; ayah.touchLook(); ayah.touched(); ayah.player.seekTo(3); ayah.timeline.scrollY=0;');
+    const at = (row, dx = 0) => js(`const t=ayah.timeline, max=t.deep, r=t.canvas.getBoundingClientRect(); t.scrollY=Math.min(max,Math.max(0,28*t.k*(${row}-1))); t.dirty=true; return [r.x+r.width/2+${dx}, r.y+t.top0-t.scrollY+28*t.k*(${row}+.45)]`);
+    const hold = async (a, b, x, y) => { await m('mousePressed', a, b); await wait(380); for (let i = 1; i <= 6; i++) { await m('mouseMoved', a + (x - a) * i / 6, b + (y - b) * i / 6); await wait(15); } await m('mouseReleased', x, y); await wait(80); };
+    const all = await L(); console.log(all.map(e => e[1] + ' in row ' + e[2]).join(', ')); assert.ok(all.length >= 7);
+    for (const [id, name, row] of all) {
+      const [x, y] = await at(row); await m('mousePressed', x, y); await m('mouseReleased', x, y); await wait(250);
+      assert.equal(await js('return ayah.thing'), id, name + ': one click selects it'); const del = await js(`const b=[...document.querySelectorAll('.section [title^="Delete "]')].find(b=>b.offsetParent); if(!b) return null; const r=b.getBoundingClientRect(), q=b.closest('.part-head').querySelector('h3').textContent; return [q,r.y]`); assert.ok(del && del[0] === name, name + ': its settings with Delete: ' + del);
+      { const [a, b] = await at(row, 5); await hold(a, b, a + 90, b + 3); } let e = await one(id); assert.ok(Math.abs(e[3] - 1.5) < 0.1 && e[4] === -1 && e[2] === row, name + ' later: ' + e);
+      { const [a, b] = await at(row, 60); await hold(a, b, a - 90, b); } e = await one(id); assert.ok(e[3] < 0.05 && e[4] === -1, name + ' whole again: ' + e);
+      { const [a, b] = await at(row); await hold(a, b, a - 60, b); } e = await one(id); assert.ok(e[3] === 0 && Math.abs(e[4] - 5) < 0.1, name + ' ends sooner: ' + e); await back();
+      { const to = row ? row - 1 : 1, [a, b] = await at(row), k = await js('return 28*ayah.timeline.k'); await hold(a, b, a + 6, b + (to - row) * k); e = await one(id); assert.notEqual(row ? e[2] : e[2] - 1, row ? row : 0 - 1, name); assert.ok(JSON.stringify((await L()).map(q => q[2])) !== JSON.stringify(all.map(q => q[2])) && e[3] === 0 && e[4] === -1, name + ' other layer, same time: ' + e); await back(); }
+    }
+    await js('[ayah.gpu.constructor.prototype.render]=window.drawn; ayah.redraw()'); await at(all.find(e => e[1] === 'Flower')[2]); await js(`ayah.pickThing(ayah.doc.elements.find(e=>e.kind==='logo').id)`); await wait(300); await shot('movable-flower');
+    const n = await js('return ayah.doc.elements.length'); await click('Delete Flower'); assert.equal(await js('return ayah.doc.elements.length'), n - 1); await js('ayah.undo()'); assert.equal(await js('return ayah.doc.elements.length'), n);
+    await js(`ayah.pickThing('fx:nvSnowFlake')`); await wait(300); await shot('movable-snow'); await js(`document.querySelector('.part-head [title^="Delete "]').click()`); assert.equal(await js(`return ayah.doc.overlays.find(o=>o.type==='nvSnowFlake').enabled`), false); await js('ayah.undo()');
+  },
+  // The same with a finger in the captions screen of a phone.
+  async movable_finger({ js, begin, add, caption, click, cdp, wait, size, shot }) {
+    await size(390, 844, true); await begin(); await add(['a.mp4']); await wait(300); await js(caption + 'const G=ayah.gpu.constructor.prototype; window.drawn=[G.render,G.sample]; G.render=G.sample=()=>{}; ayah.testTemplate(); ayah.touchLook(); ayah.touched();');
+    const L = () => js('return ayah.things.things().map(e=>[e.id,e.name,e.row,e.start,e.end])'), one = async id => (await L()).find(e => e[0] === id), all = await L();
+    await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); await js('ayah.pickClip(ayah.doc.videoClips[0])'); await wait(400); await js('ayah.captions.seek(3,false); ayah.captions.timeline.zoom(60)'); await click('Effects'); await wait(400);
+    const C = (row, dx) => js(`const t=ayah.captions.timeline, r=t.canvas.getBoundingClientRect(), L=t.lanes(); return [r.x+r.width/2+${dx}, r.bottom-L.things+L.row*(${row}+.5), L.row]`), touch = (type, x, y) => cdp('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    for (const [id, name] of all) { const was = await one(id), [a, b, h] = await C(was[2], 10), up = was[2] ? -1 : 1; await touch('touchStart', a, b); await wait(380); for (let i = 1; i <= 5; i++) { await touch('touchMove', a + 12 * i, b + up * h * i / 5); await wait(15); } await touch('touchEnd'); await wait(100); const e = await one(id); assert.ok(Math.abs(e[3] - 1) < 0.1 && e[4] === -1, name + ' by finger, later: ' + e); await js('ayah.captions.undo()'); await wait(60); assert.deepEqual(await one(id), was, name + ' undone'); }
+    await js('[ayah.gpu.constructor.prototype.render]=window.drawn; ayah.redraw()'); await js(`ayah.pickThing(ayah.doc.elements.find(e=>e.kind==='logo').id)`); await wait(400); await shot('movable-phone');
+  },
+  // The listening file does not arrive at first: it is asked for again; never there: the message says what is wrong.
+  async unreached({ js, begin, add, cdp, wait, until, click }) {
+    await begin(); await js(`const f=new File([await (await fetch('/c.mp3')).blob()],'c.mp3',{type:'audio/mpeg'}); await ayah.addFiles([f]);`); await cdp('Network.enable'); await cdp('Network.setBlockedURLs', { urls: ['*finder.js*'] });
+    await click('Quran captions'); await until('ayah.captions?.tap.finding', 'starts by itself'); await wait(700); await cdp('Network.setBlockedURLs', { urls: [] });
+    await until('!ayah.captions.tap.finding', 'heard after all', 60000); await wait(100); const said = await js(`return [...document.querySelectorAll('[class*=toast]')].map(e=>e.textContent).join()`); console.log('said:', said); assert.ok(/^Found|not recognised/.test(said), 'it did listen (to a tone): ' + said);
+    await cdp('Page.reload'); await until(`document.querySelector('.project-open')`, 'home'); await js(`document.querySelector('.project-open').click()`); await until('window.ayah', 'open'); await cdp('Network.setBlockedURLs', { urls: ['*finder.js*'] }); await click('Quran captions'); await until('ayah.captions', 'captions'); await until('!ayah.captions.tap.finding', 'gave up', 20000);
+    await js(`ayah.captions.ai()`); await until(`/cannot be reached/.test(document.body.textContent)`, 'the reason', 20000);
+  },
+  // Moving things on the picture is never taken for dropping a file; real files still can be dropped.
+  async drop({ js, begin, add, until, click, cdp, wait, size }) {
+    await size(1366, 768, false); await begin(); await add(['a.mp4']); await wait(300); await click('Text'); await wait(200);
+    await js(`[...document.querySelectorAll('.adds button')].find(b=>b.textContent==='Text').click(); window.seen=[]; new MutationObserver(()=>{if(ayah.root.classList.contains('dropping'))window.seen.push(1)}).observe(ayah.root,{attributes:true}); addEventListener('dragstart',e=>window.seen.push('drag '+e.defaultPrevented));`); await until(`document.querySelector('.frame')`, 'text'); await wait(250);
+    const y0 = await js('return ayah.doc.elements[0].y'), m = (type, x, y) => cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+    for (const select of [false, true]) { // also with page text marked, as after a double click
+      if (select) await js(`getSelection().selectAllChildren(document.body)`);
+      const [x, y] = await js(`const r=document.querySelector('.frame').getBoundingClientRect(); return [r.x+r.width/2,r.y+r.height/2]`);
+      await m('mousePressed', x, y); for (let i = 1; i <= 10; i++) { await m('mouseMoved', x + i * 3, y + i * 5); await wait(25); } console.log('while dragging', select ? 'with marked text:' : ':', JSON.stringify(await js('return window.seen'))); await m('mouseReleased', x + 30, y + 50); await wait(150);
+    }
+    assert.ok(!(await js('return window.seen.includes(1)')), '"Drop to add" came up'); assert.ok(await js('return ayah.doc.elements[0].y') > y0 + 0.15, 'moved both times');
+    const drag = (type, file) => js(`const d=new DataTransfer(); ${file ? "d.items.add(new File(['x'],'a.txt'))" : "d.setData('text/plain','x')"}; ayah.stage.dispatchEvent(new DragEvent('${type}',{bubbles:true,cancelable:true,dataTransfer:d})); return ayah.root.classList.contains('dropping')`);
+    assert.equal(await drag('dragover', false), false, 'text is not a file'); assert.equal(await drag('dragover', true), true, 'a file is'); assert.equal(await drag('dragleave', true), false, 'it goes away again');
+  },
+  // AI captions on one real recitation, phone size, start to finish.
+  async ai({ js, begin, until, click, shot, wait, size }) {
+    ff('-f', 'f32le', '-ar', '16000', '-ac', '1', '-t', '25', '-i', join(tmpdir(), 'AyahTapParity/16.f32'), '-ar', '44100', '-b:a', '128k', join(temp, 'r.mp3'));
+    await begin(); await js(`const f=new File([await (await fetch('/r.mp3')).blob()],'r.mp3',{type:'audio/mpeg'}); await ayah.addFiles([f]);`);
+    await click('Quran captions'); await until('ayah.captions', 'captions screen'); const t = Date.now(); await click('AI captions');
+    await wait(1500); await shot('ai-busy'); await until('ayah.doc.manualCaptions.length', 'captions made', 120000); await wait(400);
+    const r = await js(`return ayah.doc.manualCaptions.map(c=>[c.surah,c.ayah,c.startWord,c.endWord,+c.start.toFixed(2),+c.end.toFixed(2),c.letters?.length??0,c.doubts?.length??0].join(' '))`);
+    console.log(((Date.now() - t) / 1000).toFixed(1) + ' s\n' + r.join('\n')); await shot('ai-list');
+    assert.ok(r.some(x => x.startsWith('99 1 0')), 'az-Zalzalah 1'); assert.ok(r.every(x => { const [, , a, b] = x.split(' '); return a === b; }), 'word by word');
+    const row = () => js(`return ayah.captions.timeline.host.blocks().length`);
+    assert.equal(await row(), r.length); await js(`document.querySelector('.groups .nav button').click()`); await wait(400); assert.ok(await js(`return ayah.captions.tapping`), 'went back to the words'); await shot('ai-back'); assert.equal(await row(), r.length, 'still on the timeline after going back'); await js(`ayah.captions.showWords(false)`); await wait(200);
+    await js('ayah.captions.toggle()'); await wait(1300); await shot('ai-letters'); await js('ayah.player.pause()');
+    await size(1366, 768, false); await wait(500); await shot('ai-desktop'); await click('Undo'); assert.equal(await js('return ayah.doc.manualCaptions.length'), 0);
+  },
+  // Start, create, reopen: also for the finished build (AYAH_BUILT=1).
+  async start({ js, begin, cdp, until, shot }) {
+    await begin(); await cdp('Page.reload'); await until(`document.querySelector('.project-open')`, 'project kept'); await js(`document.querySelector('.project-open').click()`); await until('window.ayah', 'opened again'); await shot('start');
+  },
+  async capture({ js, begin, add, until }) {
+    await begin(); await add(['a.mp4']);
+    console.log(await js(`
+      const M=ayah, G=M.gpu.constructor, c=new OffscreenCanvas(64,64), g=new G(c,()=>null), out=[];
+      for (const col of ['#ff0000','#00ff00','#0000ff','#ffffff']) {
+        g.render({doc:{...M.doc,videoClips:[],elements:[],overlays:[]},time:0,picture:null,pictureSize:[1,1],serial:0,back:col,caption:null,local:null});
+        const f=new VideoFrame(c,{timestamp:0}), t=new OffscreenCanvas(1,1).getContext('2d'); t.drawImage(f,0,0,1,1); out.push(col+' -> '+[...t.getImageData(0,0,1,1).data].slice(0,3).join()); f.close();
+        await new Promise(r=>setTimeout(r));
+      }
+      return out.join('\\n');`));
+    // timestamps the demuxer gives
+    console.log(await js(`const f=await ayah.testFrames(ayah.doc.videoClips[0],[0,0.04,0.08,0.5,0.52,0.56]); return JSON.stringify(f)`));
+  },
+  async export({ js, begin, add, caption, until }) {
+    await begin(); await add(['a.mp4', 'b.mp4', 'c.mp3']); await js(caption);
+    await js(`ayah.doc.overlays.push({type:'textGold',enabled:true,values:{values:[]}},{type:'words',enabled:false,values:{values:[{key:'highlight',value:'Colour'}]}}); ayah.touchLook();`);
+    await js(`window.done=null; ayah.testExport(720,25).then(async r=>{const b=new Uint8Array(await r.blob.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));window.done={data:btoa(s),took:r.took,seconds:r.seconds}},e=>{window.done={error:e.stack||e.message}})`);
+    await until('window.done', 'export', 140000);
+    const r = await js('return window.done');
+    assert.ok(!r.error, r.error);
+    const file = join(out, part + '.mp4');
+    writeFileSync(file, Buffer.from(r.data, 'base64'));
+    const probe = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_frames', '-show_streams', '-of', 'json', file]));
+    const v = probe.streams.find(s => s.codec_type === 'video'), a = probe.streams.find(s => s.codec_type === 'audio');
+    console.log(`${r.seconds.toFixed(1)} s of video in ${r.took.toFixed(1)} s:`, v.codec_name, v.width + 'x' + v.height, v.nb_read_frames + ' frames', a?.codec_name, a?.duration);
+    assert.deepEqual([v.codec_name, v.width, v.height, Number(v.nb_read_frames), a.codec_name], ['h264', 1280, 720, 225, 'aac']);
+    assert.ok(Math.abs(Number(a.duration) - 9) < 0.15);
+    // Frame by frame against the source: the picture above the captions must be nearest to the source frame of the same number.
+    const grab = (f, k, scale) => execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-vf', `select=eq(n\\,${k}),${scale ? 'scale=1280:720:flags=bilinear,' : ''}crop=1280:360:0:0,scale=160:45,format=gray`, '-frames:v', '1', '-f', 'rawvideo', '-'], { maxBuffer: 1e7 });
+    for (const k of [13, 63, 138]) {
+      const x = grab(file, k), near = [-2, -1, 0, 1, 2].map(o => { const y = grab(join(temp, 'a.mp4'), k + o, true); return +(x.reduce((s, z, i) => s + Math.abs(z - y[i]), 0) / x.length).toFixed(2); });
+      console.log(`frame ${k}, difference to source frames 2 before .. 2 after:`, near.join(' '));
+      assert.equal(near.indexOf(Math.min(...near)), 2, 'another frame than asked for');
+      assert.ok(near[2] < 4);
+    }
+    const tone = (from, hz) => Number(/mean_volume: (-?[\d.]+)/.exec(spawnSync('ffmpeg', ['-ss', String(from), '-t', '1', '-i', file, '-af', `bandpass=f=${hz}:w=30,volumedetect`, '-f', 'null', '-']).stderr)[1]);
+    const levels = [tone(1, 440), tone(7, 440), tone(1, 880), tone(7, 880), tone(0.1, 300)];
+    console.log('sound 440 Hz then 880 Hz:', levels.join(' '));
+    assert.ok(levels[0] > levels[1] + 15 && levels[3] > levels[2] + 15 && levels[4] > -45);
+    for (const t of [1, 3, 8]) execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(t), '-i', file, '-frames:v', '1', join(out, `${part}-${t}.png`)]);
+  },
+};
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let failed = false;
+const guard = setTimeout(() => { console.error(part + ': took too long'); stop(1); }, 170000);
+function stop(code) { clearTimeout(guard); chrome.kill(); server.kill(); setTimeout(() => { try { rmSync(temp, { recursive: true, force: true, maxRetries: 3 }); } catch { /* Chrome may still hold its profile: it is in the temp folder */ } process.exit(code); }, 600); }
+
+try {
+  await new Promise((ok, no) => { server.stdout.on('data', d => String(d).includes('http://') && ok()); server.once('exit', () => no(new Error('the server did not start'))); });
+  let target;
+  for (let i = 0; i < 60 && !target; i++) { await wait(200); target = await fetch(`http://127.0.0.1:${debug}/json`).then(r => r.json()).then(l => l.find(t => t.type === 'page')).catch(() => null); }
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise(ok => { ws.onopen = ok; });
+  let id = 0;
+  const calls = new Map(), errors = [];
+  ws.onmessage = m => {
+    const d = JSON.parse(m.data);
+    if (d.id) { const c = calls.get(d.id); calls.delete(d.id); if (d.error) c.no(new Error(d.error.message)); else c.ok(d.result); }
+    if (d.method === 'Runtime.exceptionThrown') { // ours come from app.js; the injected scripts sit in the page itself
+      const e = d.params.exceptionDetails, text = e.exception?.description ?? e.text;
+      if (/app\.js|finder\.js|part-/.test(text + (e.url ?? ''))) errors.push(text); else console.log('(not ours)', text.split('\n')[0]);
+    }
+    if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push(d.params.args.map(a => a.value ?? a.description).join(' '));
+  };
+  const cdp = (method, params = {}) => new Promise((ok, no) => { calls.set(++id, { ok, no }); ws.send(JSON.stringify({ id, method, params })); });
+  const js = async code => { const r = await cdp('Runtime.evaluate', { expression: `(async()=>{${code}})()`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
+  const shot = async name => writeFileSync(join(out, name + '.png'), Buffer.from((await cdp('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+  const size = (width, height, mobile) => cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile });
+  const until = async (code, what, ms = 20000) => { for (const end = Date.now() + ms; Date.now() < end; await wait(60)) if (await js('return !!(' + code + ')')) return; throw new Error('never happened: ' + what); };
+  const click = text => js(`const all=[...document.querySelectorAll('dialog button, button')].filter(b=>b.offsetParent!==null||b.closest('dialog'));const b=all.find(b=>b.textContent.trim()===${JSON.stringify(text)}||b.title===${JSON.stringify(text)}); if(!b) throw new Error('no button: '+${JSON.stringify(text)}); b.click();`);
+  const add = names => js(`const f=await Promise.all(${JSON.stringify(names)}.map(async n=>new File([await (await fetch('/'+n)).blob()],n,{type:n.endsWith('mp3')?'audio/mpeg':'video/mp4'}))); await ayah.addFiles(f);`);
+  await cdp('Runtime.enable'); await cdp('Page.enable'); await cdp('Network.enable');
+  await cdp('Network.setBlockedURLs', { urls: ['*adblock360*'] }); // a program on the development PC that writes into every page
+  await size(390, 844, true);
+  await cdp('Page.navigate', { url: `http://localhost:${port}/` });
+  await until(`document.querySelector('.home button')`, 'home screen');
+  const begin = async () => { await click('New project'); await js(`document.querySelector('dialog input').value='Test video'`); await click('Create project'); await until('window.ayah', 'editor'); };
+  // Four captions of al-Fatihah on the first clip, words timed.
+  const caption = `const d=ayah.doc, c=d.videoClips[0], cap=(i,ayah,to,a,b)=>({id:'cap'+i,kind:0,mediaId:c.id,surah:1,ayah,startWord:0,endWord:to,phraseKey:'',phraseWords:0,start:a,end:b,hasPlacement:false,placement:null,arabicStyle:{values:[]},translationStyle:{values:[]},overlayStyle:{values:[]},translationText:'',wordCuts:[],wordEnds:[]});
+    d.manualCaptions.push(cap(1,1,3,0.2,2),cap(2,2,3,2,4),cap(3,3,1,4,5.8)); d.activeCaptionMediaId=c.id;`;
+  await PARTS[part]({ js, shot, size, until, click, add, begin, caption, cdp, wait });
+  assert.deepEqual(errors, [], 'errors in the page');
+  console.log(part + ': passed');
+} catch (e) { failed = true; console.error(part + ': FAILED\n' + (e.stack ?? e)); }
+stop(failed ? 1 : 0);

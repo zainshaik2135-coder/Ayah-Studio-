@@ -1,0 +1,260 @@
+// Effects, transitions, word by word, templates and presets: ported from the app's OverlayCatalog, OverlayRules,
+// CaptionTransitions, CaptionWordEffects, CaptionTemplates, LookPresets, ElementRules.
+// Types, keys and option names are stored in projects: never rename.
+import {
+  CapKind, clone, getOv, newId, overrides, removeOv, setOv,
+  type Caption, type EffectMask, type OverlayEffect, type Placement, type ProjectDocument, type ProjectElement,
+} from '../model/document.ts';
+import { cho, col, look, normalize, num, styleFrom, Values, type Field } from './style.ts';
+import { placeAll } from './captions.ts';
+import { NODE_EFFECTS } from '../generated/nodeEffects.ts';
+import { NATURE_EFFECTS } from './natureEffects.ts';
+
+export interface EffectDef {
+  type: string; label: string; group: string; fields: readonly Field[]; section: 'video' | 'text';
+  /** Drawing order of video effects. */ slot: number; moves: boolean; sample: Record<string, string>;
+  /** Shader pass: file and number. */ pass: number; node: boolean;
+}
+const OFF_ON = ['Off', 'On'] as const, M = '';
+const pct = (key: string, label: string, def: number, min = 0, max = 100): Field => num(key, label, M, def, min, max, 1, '%');
+const colour = (hex: string, label = 'Colour', key = 'color'): Field => col(key, label, M, hex);
+const onAr = cho('arabic', 'Arabic', M, OFF_ON, 1), onTr = cho('translation', 'Translation', M, OFF_ON, 1);
+const text = (type: string, label: string, group: string, moves: boolean, sample: Record<string, string>, ...fields: Field[]): EffectDef =>
+  ({ type, label, group, fields: [onAr, onTr, ...fields], section: 'text', slot: 0, moves, sample, pass: -1, node: false });
+const video = (type: string, label: string, group: string, slot: number, pass: number, moves: boolean, sample: Record<string, string>, ...fields: Field[]): EffectDef =>
+  ({ type, label, group, fields, section: 'video', slot, moves, sample, pass, node: false });
+
+const LIST: readonly EffectDef[] = [
+  video('fxDim', 'Dim layer', 'Basics', 6500, 15, false, { shape: 'Bottom' }, pct('amount', 'Strength', 50), colour('#000000'),
+    cho('shape', 'Shape', M, ['Even', 'Bottom', 'Top', 'Middle', 'Left', 'Right'], 0), pct('size', 'Reach', 75, 5), pct('softness', 'Softness', 100)),
+  { type: 'nvGlow', label: 'Glow', group: 'Shine', section: 'video', slot: 6080, moves: false, sample: {}, pass: -1, node: true, fields: [cho('video', 'Video', M, OFF_ON, 1), onAr, onTr,
+    num('scattering', 'Scattering', M, 7, 1, 10, 0.01), num('low', 'Threshold low', M, 0.3, 0, 1, 0.01), num('high', 'Threshold high', M, 1, 0, 1, 0.01), num('intensity', 'Intensity', M, 1, 0, 10, 0.05), colour('#FFFFFF', 'Glow colour')] },
+  text('textGlow', 'Text glow', 'Shine', false, {}, num('scattering', 'Scattering', M, 10, 1, 10, 0.01), num('low', 'Threshold low', M, 0.1, 0, 1, 0.01),
+    num('high', 'Threshold high', M, 1, 0, 1, 0.01), num('intensity', 'Intensity', M, 0.6, 0, 10, 0.1), colour('#FFFFFF', 'Glow colour')),
+  text('textSweep', 'Text light sweep', 'Shine', true, { every: '2' }, pct('strength', 'Strength', 80), pct('width', 'Width', 35, 5),
+    num('every', 'Every', M, 4, 1.5, 12, 0.5, ' s'), colour('#FFD166')),
+  text('textGold', 'Gold text', 'Colour correction', false, {}, pct('strength', 'Strength', 100), colour('#FFF1B8', 'Light gold', 'light'), colour('#B9812A', 'Dark gold', 'dark')),
+  text('textGlitch', 'Text glitch', 'Glitch', true, { often: '100', strength: '80' }, pct('strength', 'Strength', 45), pct('often', 'How often', 60), pct('split', 'Colour split', 50)),
+  video('fxZoom', 'Slow zoom', 'Camera', 500, 12, true, { speed: '40' }, num('speed', 'Speed', M, 2.5, 0.5, 40, 0.5, '%'), pct('amount', 'Largest', 12, 1, 40)),
+  video('fxStreak', 'Light streak', 'Shine', 4100, 14, false, { amount: '100' }, pct('amount', 'Strength', 60, 0, 200), pct('reach', 'Length', 60, 10),
+    pct('threshold', 'Brightest only', 70, 0, 95), colour('#5CC8FF')),
+  video('fxCuts', 'Cuts and fades', 'Cuts and fades', 7000, 13, true, {}, cho('cut', 'At cuts', M, ['None', 'Flash', 'Dip to black', 'Glitch'], 1),
+    cho('atCaptions', 'Also when a caption changes', M, OFF_ON, 0), num('length', 'Cut length', M, 0.7, 0.1, 2, 0.05, ' s'), colour('#EAF2FF', 'Flash colour'),
+    cho('fadeIn', 'Fade in at start', M, OFF_ON, 1), cho('fadeOut', 'Fade out at end', M, OFF_ON, 1), num('fade', 'Fade length', M, 0.5, 0.1, 3, 0.05, ' s')),
+  video('fxSnow', 'Snowfall', 'Nature', 3000, 8, true, { shape: 'Flakes', amount: '60' }, cho('shape', 'Shape', M, ['Dots', 'Flakes'], 0), pct('amount', 'Amount', 45),
+    pct('size', 'Size', 100, 30, 300), pct('speed', 'Speed', 100, 10, 300), colour('#FFFFFF')),
+  video('fxRain', 'Rain', 'Nature', 3100, 9, true, { strength: '100' }, pct('amount', 'Amount', 60), pct('strength', 'Strength', 70), pct('size', 'Drop length', 100, 30, 300),
+    pct('speed', 'Speed', 100, 30, 200), pct('wind', 'Wind', 12, -60, 60), colour('#DCE8F5')),
+  video('fxDots', 'Glowing dots', 'Nature', 3200, 10, true, { amount: '60', speed: '250' }, pct('amount', 'Amount', 35), pct('size', 'Size', 100, 30, 300),
+    pct('speed', 'Speed', 100, 10, 400), colour('#FFFFFF')),
+  video('fxBw', 'Black and white', 'Colour correction', 2000, 1, false, {}, pct('amount', 'Amount', 100), pct('brightness', 'Brightness', 0, -100), pct('contrast', 'Contrast', 10, -50),
+    colour('#FFFFFF', 'Shadow tint', 'tint'), cho('clips', 'Clips', M, ['All clips', 'First clip only'], 0)),
+  video('fxVignette', 'Soft vignette', 'Stylize', 2100, 2, false, { amount: '100' }, pct('amount', 'Amount', 75), pct('size', 'Size', 50)),
+  video('fxBlur', 'Soft blur', 'Blur', 1000, 6, false, { amount: '70' }, pct('amount', 'Amount', 40)),
+  video('fxLeak', 'Light leak', 'Shine', 4000, 4, true, { speed: '250' }, pct('strength', 'Strength', 50), pct('speed', 'Speed', 100, 10, 400), colour('#FF6A2B')),
+  video('fxFilm', 'Film scratches', 'Stylize', 5000, 3, true, { amount: '100', strength: '100' }, pct('strength', 'Strength', 70), pct('amount', 'Amount', 50), pct('grain', 'Grain', 30)),
+  video('fxGlitch', 'Glitch', 'Glitch', 6000, 5, true, { often: '100', strength: '100' }, pct('strength', 'Strength', 50), pct('often', 'How often', 60), pct('split', 'Colour split', 50)),
+  // Node smears these two on purpose; the switch is ours.
+  ...NODE_EFFECTS.map(d => (d.type === 'nvGlitchPrism' || d.type === 'nvGlitchWind' ? { ...d, fields: [...d.fields, cho('blur', 'Blur', M, OFF_ON, 1)] } : d)), ...NATURE_EFFECTS,
+];
+/** Our first guesses, replaced by effects that match Node's: offered only where a project already uses them. */
+export const REPLACED: ReadonlySet<string> = new Set(['fxSnow', 'fxRain', 'fxDots', 'fxGlitch', 'fxZoom', 'fxCuts', 'textGlow']);
+/** The picture and everything written on it are one: an effect lies on both, unless the user keeps the text apart. */
+export const TOGETHER = 'Video and text', VIDEO_ONLY = 'Video only', TEXT_ONLY = 'Text only';
+const targeted = (fields: readonly Field[]): boolean => fields.some(f => f.key === 'video');
+export const EFFECTS: readonly EffectDef[] = LIST.map(d => (d.section === 'text' ? d
+  : { ...d, fields: [...d.fields, cho('layer', 'Apply to', M, targeted(d.fields) ? [TOGETHER, VIDEO_ONLY, TEXT_ONLY] : [TOGETHER, VIDEO_ONLY], d.type === 'fxDim' ? 1 : 0)] }));
+
+// ---------------------------------------------------------------- transitions and word by word: settings, not cards
+export const NONE = 'None';
+export const TRANSITIONS = [NONE, 'Fade', 'Appear', 'Slide up', 'Slide down', 'Slide left', 'Slide right', 'Zoom in', 'Zoom out', 'Pop', 'Bounce',
+  'Elastic', 'Spin', 'Swing', 'Roll', 'Flip', 'Unfold', 'Stretch', 'Flicker', 'Soft zoom', 'Settle'] as const;
+export const HIGHLIGHTS = [NONE, 'Colour', 'Box', 'Underline', 'Glow', 'Grow', 'Pop', 'Lift', 'Bounce', 'Swing', 'Dim others', 'Only this word'] as const;
+export const usesColour = (h: string): boolean => h === 'Colour' || h === 'Box' || h === 'Underline' || h === 'Glow';
+const secs = (key: string, def: number, min = 0.1, label = 'Duration'): Field => num(key, label, M, def, min, 2, 0.05, ' s');
+const setting = (type: string, label: string, ...fields: Field[]): EffectDef =>
+  ({ type, label, group: '', fields, section: 'text', slot: 0, moves: false, sample: {}, pass: -1, node: false });
+export const TRANSITION = setting('transition', 'Transition', cho('in', 'In', M, TRANSITIONS, 0), secs('inTime', 0.4), cho('out', 'Out', M, TRANSITIONS, 0), secs('outTime', 0.4), onAr, onTr, cho('layer', 'Apply to', M, [TOGETHER, TEXT_ONLY], 0));
+export const WORDS = setting('words', 'Word by word', cho('appear', 'Appear', M, TRANSITIONS, 0), secs('appearTime', 0.3), cho('appearWhen', 'Timing', M, ['As recited', 'One by one'], 0),
+  cho('highlight', 'Highlight', M, HIGHLIGHTS, 0), colour('#FFD27A', 'Colour', 'colour'), cho('reach', 'Highlighted', M, ['Current word', 'All recited words'], 0),
+  secs('ramp', 0.12, 0.05, 'Light up time'), cho('accents', 'Key word colours', M, ['Off', 'Every other word'], 0), colour('#39FF14', 'Key colour 1', 'accent1'), colour('#D4F03C', 'Key colour 2', 'accent2'),
+  cho('leave', 'Disappear', M, TRANSITIONS, 0), secs('leaveTime', 0.3), cho('leaveWhen', 'Timing', M, ['After each word', 'One by one'], 0),
+  onAr, cho('translation', 'Translation', M, OFF_ON, 0), cho('number', 'Ayah number', M, OFF_ON, 1));
+
+const BY_TYPE = new Map([...EFFECTS, TRANSITION, WORDS].map(d => [d.type, d]));
+export const effectDef = (type: string): EffectDef | undefined => BY_TYPE.get(type);
+export const picksTarget = (d: EffectDef): boolean => d.section === 'video' && d.fields.some(f => f.key === 'video');
+
+// ---------------------------------------------------------------- rules
+export class Effect extends Values {
+  readonly def: EffectDef; readonly enabled: boolean;
+  readonly mask: EffectMask | undefined; readonly start: number;
+  constructor(def: EffectDef, enabled: boolean, map: Record<string, string>, mask?: EffectMask, start = 0) { super(map); this.def = def; this.enabled = enabled; this.mask = mask; this.start = start; }
+  get onArabic(): boolean { return this.enabled && this.map['arabic'] !== 'Off'; }
+  get onTranslation(): boolean { return this.enabled && this.map['translation'] !== 'Off'; }
+}
+const find = (doc: ProjectDocument, type: string): OverlayEffect | undefined => doc.overlays.find(o => o.type === type);
+const captionKey = (type: string, key: string): string => type + '/' + key;
+
+/** Default, then the project's value, then the caption's own (null = project level). */
+export function resolveEffect(doc: ProjectDocument, type: string, c: Caption | null = null): Effect {
+  const def = effectDef(type)!, o = find(doc, type), map: Record<string, string> = {};
+  for (const f of def.fields) {
+    let v = normalize(f, getOv(o?.values, f.key));
+    if (v === null && f.key === 'arabic' && getOv(o?.values, 'target') === 'Translation only') v = 'Off'; // older projects
+    map[f.key] = normalize(f, getOv(c?.overlayStyle, captionKey(type, f.key))) ?? v ?? f.def;
+  }
+  if (targeted(def.fields) && getOv(o?.values, 'layer') === undefined) map['layer'] = map['video'] === 'Off' ? TEXT_ONLY : map['arabic'] === 'Off' && map['translation'] === 'Off' ? VIDEO_ONLY : TOGETHER; // set in the phone app
+  const own = getOv(c?.overlayStyle, captionKey(type, 'on'));
+  return new Effect(def, own !== undefined ? own === '1' : !!o?.enabled, map, o?.mask, o?.start);
+}
+export function sampleEffect(def: EffectDef): Effect {
+  return new Effect(def, true, { ...Object.fromEntries(def.fields.map(f => [f.key, f.def])), ...def.sample });
+}
+function project(doc: ProjectDocument, type: string): OverlayEffect {
+  let o = find(doc, type);
+  if (!o) doc.overlays.push((o = { type, enabled: false, values: overrides() }));
+  return o;
+}
+const clearOwn = (doc: ProjectDocument, key: string): void => { for (const c of doc.manualCaptions) removeOv(c.overlayStyle, key); };
+
+export function setEffect(doc: ProjectDocument, type: string, on: boolean, c: Caption | null = null): void {
+  if (c) setOv(c.overlayStyle, captionKey(type, 'on'), on ? '1' : '0');
+  else { const o = project(doc, type); if (on && !o.enabled) delete o.layer; /* switched on = in front */ o.enabled = on; clearOwn(doc, captionKey(type, 'on')); }
+  look.touch();
+}
+export function writeEffect(doc: ProjectDocument, type: string, key: string, value: string, c: Caption | null = null): void {
+  const f = effectDef(type)?.fields.find(x => x.key === key), v = f ? normalize(f, value) : null;
+  if (!f || v === null) return;
+  if (c) setOv(c.overlayStyle, captionKey(type, key), v);
+  else {
+    const o = project(doc, type);
+    if (key === 'arabic') removeOv(o.values, 'target');
+    if (v === f.def) removeOv(o.values, key); else setOv(o.values, key, v);
+    clearOwn(doc, captionKey(type, key));
+  }
+  look.touch();
+}
+export function resetEffect(doc: ProjectDocument, type: string, c: Caption | null = null): void {
+  for (const f of effectDef(type)?.fields ?? []) if (c) removeOv(c.overlayStyle, captionKey(type, f.key)); else clearOwn(doc, captionKey(type, f.key));
+  const o = find(doc, type);
+  if (!c && o) { o.values = overrides(); delete o.mask; delete o.start; delete o.end; }
+  look.touch();
+}
+/** An effect has its time on the timeline, like a text. */
+export const effectShows = (o: OverlayEffect, t: number): boolean => t >= (o.start ?? 0) && ((o.end ?? -1) < 0 || t < o.end!);
+/** The effects that lie on the picture and are on: blocks on the timelines. */
+export const placedEffects = (doc: ProjectDocument): OverlayEffect[] => doc.overlays.filter(o => o.enabled && effectDef(o.type)?.section === 'video');
+/** The whole canvas as a shape: how an effect without a mask is held on the picture (aspect = width / height). */
+export const wholeMask = (aspect: number): EffectMask => ({ ...newMask('rect'), w: Math.max(1, aspect), h: Math.max(1, 1 / aspect), feather: 0 });
+/** A plain rectangle over the whole canvas is no mask at all. */
+export const coversAll = (m: EffectMask, aspect: number, near = 0.015): boolean => {
+  const a = wholeMask(aspect), w = (m.w / a.w) / 2, h = (m.h / a.h) / 2;
+  return m.shape === 'rect' && !m.invert && !m.angle && !m.feather && !m.round && m.opacity === 1 && m.x - w <= near && m.x + w >= 1 - near && m.y - h <= near && m.y + h >= 1 - near;
+};
+export const newMask = (shape: EffectMask['shape']): EffectMask => ({ shape, x: 0.5, y: 0.5, w: 0.6, h: 0.6, angle: 0, feather: 0.1, round: 0, sides: 5, opacity: 1, invert: false });
+/** Where an effect lies; also says it in the phone app's own settings. */
+export function setLayer(doc: ProjectDocument, type: string, layer: string, c: Caption | null = null): void {
+  writeEffect(doc, type, 'layer', layer, c);
+  if (targeted(effectDef(type)!.fields)) for (const k of ['video', 'arabic', 'translation']) writeEffect(doc, type, k, layer === TOGETHER || (k === 'video') === (layer === VIDEO_ONLY) ? 'On' : 'Off', c);
+}
+
+// ---------------------------------------------------------------- templates
+export interface Template {
+  id: string; name: string; arabic: Record<string, string>; translation: Record<string, string>; wantsTranslation: boolean;
+  /** Effects with their settings and where they lie. */
+  effects: [string, Record<string, string>, EffectMask?][];
+  /** Where things stand, by the shape of the canvas (16:9, 1:1, 4:5, 9:16). */
+  places: readonly TemplatePlace[];
+  elements(p: TemplatePlace): Partial<ProjectElement>[];
+}
+/** Text: centre, width, size; translation: centre height, width. */
+interface TemplatePlace { x: number; y: number; w: number; size: number; trY: number; trW: number; surahY: number; flower: [number, number, number]; clear: [number, number, number, number] }
+const BOTH = { arabic: 'On', translation: 'On' };
+export const FLOWER = 'builtin:flower';
+export const TEMPLATES: readonly Template[] = [
+  {
+    // From the user's reference video (2026-12-24), measured: the flower turns 6.45 degrees a second, the heat wave moves things 2 px of 720.
+    id: 'flower', name: 'Purple flower', wantsTranslation: true,
+    arabic: { bar: '1', barColor: '#2E1470', barHeight: '46', barLength: '36', barRadius: '7', shadowOn: '0' },
+    translation: { font: 'Copperplate', size: '115', letterSpacing: '1.5', lineSpacing: '125', shadowOn: '0' },
+    places: [
+      { x: 0.6, y: 0.375, w: 0.66, size: 0.84, trY: 0.515, trW: 0.68, surahY: 0.15, flower: [0.17, 0.735, 2.25], clear: [0.6, 0.34, 0.8, 0.8] },
+      { x: 0.6, y: 0.36, w: 0.74, size: 0.72, trY: 0.475, trW: 0.72, surahY: 0.15, flower: [0.24, 0.77, 2], clear: [0.6, 0.32, 0.95, 0.68] },
+      { x: 0.57, y: 0.36, w: 0.8, size: 0.76, trY: 0.46, trW: 0.8, surahY: 0.17, flower: [0.28, 0.79, 2.15], clear: [0.57, 0.32, 1, 0.56] },
+      { x: 0.5, y: 0.4, w: 0.92, size: 0.9, trY: 0.475, trW: 0.92, surahY: 0.24, flower: [0.34, 0.79, 2.7], clear: [0.5, 0.36, 1.2, 0.5] },
+    ],
+    elements: p => [
+      { kind: 'logo', mediaAssetId: FLOWER, x: p.flower[0], y: p.flower[1], size: p.flower[2], spin: 6.45, opacity: 0.72, shadow: false, color: '#5A34D8' },
+      { kind: 'surah', x: p.x, y: p.surahY, size: 1.35 * p.size, color: '#4A3A92', showLatin: false, shadow: false },
+    ],
+    effects: [
+      ['nvFillColor', { layer: VIDEO_ONLY, fill_color2: '#000000', fill_blend: 'Alpha' }],
+      ['nvSnowFlake', { layer: TOGETHER, color: '#7C78E8', opacity: '0.5', size: '0.4' }],
+      ['nvHeatWave', { layer: TOGETHER, speed: '0.2', amplitude: '0.025' }],
+      ['nvRaindropPro', { layer: TOGETHER, amount: '8', intensity: '0.5' }],
+      ['nvGlow', { layer: TOGETHER, scattering: '7', low: '0.1', high: '1', intensity: '0.3', color: '#A67CFF' }],
+      ['transition', { in: 'Fade', inTime: '0.5', out: 'Fade', outTime: '0.5', ...BOTH }],
+    ],
+  },
+];
+const dropOwnLooks = (doc: ProjectDocument): void => {
+  for (const c of doc.manualCaptions) { c.arabicStyle = overrides(); c.translationStyle = overrides(); c.overlayStyle = overrides(); }
+};
+/** Replaces the whole look for every caption. The caller makes it one undo step. */
+export function applyTemplate(doc: ProjectDocument, t: Template, english: number): void {
+  const p = t.places[doc.metadata.aspectRatio] ?? t.places[0]!;
+  doc.captionLook = { arabic: styleFrom(t.arabic, 'arabic'), translation: styleFrom(t.translation, 'translation'), translationId: doc.captionLook.translationId || (t.wantsTranslation ? english : 0) };
+  dropOwnLooks(doc);
+  doc.overlays = [];
+  for (const [type, values, mask] of t.effects) {
+    if (type !== 'transition' && type !== 'words') setEffect(doc, type, true);
+    if (effectDef(type)!.section === 'video') setLayer(doc, type, values['layer'] ?? VIDEO_ONLY); else if (type === 'transition') writeEffect(doc, type, 'layer', TEXT_ONLY); // made for text that stands still
+    for (const [k, v] of Object.entries(values)) writeEffect(doc, type, k, v);
+    const o = doc.overlays.find(x => x.type === type);
+    if (o && mask) o.mask = { ...mask };
+    else if (o && type === 'nvRaindropPro') o.mask = { ...newMask('ellipse'), x: p.clear[0], y: p.clear[1], w: p.clear[2], h: p.clear[3], feather: 0.3, invert: true }; // everywhere but on the words
+  }
+  placeAll(doc, { ...doc.captionPlacement, centerX: p.x, centerY: p.y, width: p.w, scale: p.size, trDetached: true, trX: p.x, trY: p.trY, trWidth: p.trW, trScale: p.size });
+  const name = doc.elements.find(e => e.kind === 'surah')?.surah ?? 0; // the surah somebody chose stays chosen
+  doc.elements = [...doc.elements.filter(e => e.kind !== 'surah' && e.mediaAssetId !== FLOWER), ...t.elements(p).map(e => ({ ...newElement(e.kind!), ...e, ...(e.kind === 'surah' ? { surah: name } : {}) }))];
+  doc.templateId = t.id;
+  look.touch();
+}
+
+// ---------------------------------------------------------------- the user's own presets
+export interface Preset {
+  id: string; name: string; captionLook: ProjectDocument['captionLook']; overlays: OverlayEffect[]; captionPlacement: Placement; captionScript: number; elements: ProjectElement[];
+}
+export const capturePreset = (doc: ProjectDocument, name: string): Preset => clone({
+  id: newId(), name: name.trim().slice(0, 40) || 'My look', captionLook: doc.captionLook, overlays: doc.overlays, captionPlacement: doc.captionPlacement,
+  captionScript: doc.captionScript, elements: doc.elements.filter(e => e.kind !== 'logo' || e.mediaAssetId === FLOWER),
+});
+export function applyPreset(doc: ProjectDocument, preset: Preset): void {
+  const p = clone(preset);
+  doc.captionLook = p.captionLook;
+  doc.captionScript = p.captionScript;
+  dropOwnLooks(doc);
+  doc.overlays = p.overlays;
+  placeAll(doc, p.captionPlacement);
+  doc.elements = [...doc.elements.filter(e => e.kind === 'logo' && e.mediaAssetId !== FLOWER), ...p.elements.map(e => ({ ...e, id: newId() }))];
+  doc.templateId = '';
+  look.touch();
+}
+
+// ---------------------------------------------------------------- elements (surah name, reciter, own text, logo)
+export const ELEMENT_LABEL = { surah: 'Surah name', reciter: 'Reciter', text: 'Text', logo: 'Logo' } as const;
+export function newElement(kind: ProjectElement['kind']): ProjectElement {
+  const e: ProjectElement = {
+    id: newId(), kind, text: '', arabic: '', surah: 0, showArabic: true, showLatin: true, mediaAssetId: '', start: 0, end: -1,
+    x: 0.5, y: 0.12, size: 1, opacity: 1, color: '#FFFFFF', font: 'Default', bold: false, shadow: true,
+  };
+  if (kind === 'reciter') Object.assign(e, { y: 0.88, size: 0.9, opacity: 0.85 });
+  if (kind === 'logo') Object.assign(e, { x: 0.88, y: 0.08, size: 0.6, shadow: false });
+  if (kind === 'text') Object.assign(e, { y: 0.25, text: 'Your text' });
+  return e;
+}
+/** Its own choice, else the first captioned ayah's surah (0 = none yet). */
+export const surahOf = (doc: ProjectDocument, e: ProjectElement): number =>
+  e.surah >= 1 && e.surah <= 114 ? e.surah : doc.manualCaptions.find(c => c.kind === CapKind.Words && c.surah >= 1)?.surah ?? 0;
+export const elementShows = (e: ProjectElement, t: number): boolean => t >= e.start && (e.end < 0 || t < e.end);

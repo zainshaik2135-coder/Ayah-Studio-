@@ -1,0 +1,299 @@
+// Lays out and draws one caption (Arabic and translation) and the project's elements on 2D canvases. The ONE path for
+// preview and export: everything is a part of the canvas size, so both show the same picture. Rules from the app's
+// CaptionOverlay, WordLooks and ElementsView.
+import { CapKind, type Caption, type Placement, type ProjectDocument, type ProjectElement } from '../model/document.ts';
+import { effectivePlacement, wordEdges, wordEnds } from '../rules/captions.ts';
+import { ALIGN, BASMALA, CAPS, POSITION, ayahNumber, fontKey, look, numbered, resolveStyle, type Values } from '../rules/style.ts';
+import { ELEMENT_LABEL, elementShows, surahOf } from '../rules/effects.ts';
+import { Motions, tokens, translationStarts, wordsOfTokens, type Motion, type Pose, type Side } from '../rules/motion.ts';
+import { COMMON, NUMBERS, SURAH_NAME, fontReady, fonts, gapEm, quran, scriptOf, translationFont, type Run } from '../quran/quran.ts';
+
+type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+export interface Rect { x: number; y: number; w: number; h: number }
+interface Piece { text: string; font: string; size: number; x: number; y: number; w: number; h: number; base: number; gapL: number; gapR: number; line: number; colour: string; marker: boolean }
+interface Block { rect: Rect; pieces: Piece[]; size: number; opacity: number; style: Values; rtl: boolean; spacing: number }
+export interface Layout { ar: Block; tr: Block | null; canvas: [number, number]; placement: Placement; starts: number[]; trStarts: number[]; motions: Motions; caption: Caption }
+
+const probe = new OffscreenCanvas(8, 8).getContext('2d')!;
+const SPACING = 'letterSpacing' in probe;
+const fontOf = (family: string, px: number, italic = false): string => `${italic ? 'italic ' : ''}${px}px "${family}"`;
+const segmenter = 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'word' }) : null;
+
+interface Item { text: string; font: string; size: number; gap: number; marker: boolean; glued: boolean }
+/** Wraps items into lines inside `room`; the largest factor that keeps them within `limit` lines shrinks the text. */
+function flow(items: Item[], room: number, limit: number, italic: boolean, spacing: number, lineSpacing: number, align: string, rtl: boolean, colour: (i: Item) => string): { pieces: Piece[]; height: number; fit: number } {
+  const measure = (fit: number) => items.map(i => {
+    probe.font = fontOf(i.font, i.size * fit, italic);
+    if (SPACING) (probe as unknown as { letterSpacing: string }).letterSpacing = `${spacing * fit}px`;
+    const m = probe.measureText(i.text);
+    return { w: m.width + (SPACING ? 0 : spacing * fit * [...i.text].length), up: m.fontBoundingBoxAscent, down: m.fontBoundingBoxDescent, gap: i.gap * fit };
+  });
+  const lines = (sizes: ReturnType<typeof measure>): number[][] => {
+    const out: number[][] = [[]];
+    let x = 0;
+    sizes.forEach((s, k) => {
+      const w = s.w + s.gap * 2;
+      if (x > 0 && x + w > room + 0.5 && !(items[k]!.glued && x + s.w <= room)) { out.push([]); x = 0; }
+      out[out.length - 1]!.push(k);
+      x += w;
+    });
+    return out;
+  };
+  let fit = 1, sizes = measure(1), rows = lines(sizes);
+  if (limit > 0 && items.length && (rows.length > limit || sizes.some(s => s.w > room))) {
+    let lo = 0.2, hi = 1;
+    for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2, s = measure(mid); if (lines(s).length <= limit && !s.some(z => z.w > room + 0.5)) lo = mid; else hi = mid; }
+    fit = lo; sizes = measure(fit); rows = lines(sizes);
+  }
+  const pieces: Piece[] = [];
+  let y = 0;
+  rows.forEach((row, line) => {
+    if (!row.length) return;
+    const heights = row.map(k => sizes[k]!.up + sizes[k]!.down + (lineSpacing - 1) * items[k]!.size * fit), h = Math.max(...heights), total = row.reduce((s, k) => s + sizes[k]!.w + sizes[k]!.gap * 2, 0);
+    let x = align === ALIGN[1] ? room - total : align === ALIGN[2] ? 0 : (room - total) / 2;
+    for (const k of rtl ? [...row].reverse() : row) {
+      const s = sizes[k]!, i = items[k]!, own = s.up + s.down;
+      pieces[k] = { text: i.text, font: i.font, size: i.size * fit, x: x + s.gap, y: y + (h - own) / 2, w: s.w, h: own, base: s.up, gapL: s.gap, gapR: s.gap, line, colour: colour(i), marker: i.marker };
+      x += s.w + s.gap * 2;
+    }
+    y += h;
+  });
+  return { pieces, height: y, fit };
+}
+
+export function layoutCaption(doc: ProjectDocument, c: Caption, W: number, H: number, placed?: Placement): Layout | null {
+  if (c.kind === CapKind.Silence) return null;
+  const script = scriptOf(doc.captionScript), p = placed ?? effectivePlacement(doc, c), side = Math.min(W, H), u = H / 640;
+  const ar = resolveStyle(doc, c, 'arabic'), tr = resolveStyle(doc, c, 'translation'), motions = new Motions(doc, c);
+  let runs: Run[] = quran.runs(c, script);
+  if (!runs.length) return null;
+  const words = runs.filter(r => !r.marker).length;
+  const size = side * 0.1 * p.scale * Math.min(1, Math.max(0.62, 1 - 0.035 * (runs.length - 5))) * (ar.num('size') / 100);
+  if (c.kind === CapKind.Phrase && c.phraseKey === 'bismillah' && !c.phraseWords && ar.raw('basmalaStyle') === BASMALA[1] && fontReady(COMMON))
+    runs = [{ text: '\uFDFD', font: COMMON, marker: false, basmala: true }];
+  const own = ayahNumber(ar.raw('ayahSign'), ar.raw('digits'), c.ayah);
+  if (own !== null) runs = runs.flatMap(r => (!r.marker ? [r] : own && fontReady(NUMBERS) ? [{ text: own, font: NUMBERS, marker: true }] : []));
+
+  const box = (s: Values, x: number, y: number) => { const b = s.on('textBox') ? s.num('textBoxPadding') * u : 0; return { x: x * u + b, y: y * u + b }; };
+  const build = (items: Item[], s: Values, width: number, pad: { x: number; y: number }, rtl: boolean, spacing: number, base: number): Block => {
+    const colour = s.raw('color'), number = s.on('numberColorOn') ? s.raw('numberColor') : colour;
+    const f = flow(items, Math.max(8, width - pad.x * 2), Number(s.raw('maxLines')) || 0, s.on('italic'), spacing, s.num('lineSpacing') / 100, s.raw('lineAlign'), rtl, i => (i.marker ? number : colour));
+    for (const q of f.pieces) { q.x += pad.x; q.y += pad.y; }
+    return { rect: { x: 0, y: 0, w: width, h: f.height + pad.y * 2 }, pieces: f.pieces, size: base * f.fit, opacity: s.num('opacity') / 100, style: s, rtl, spacing: spacing * f.fit };
+  };
+  const gap = (size * gapEm(script) * 0.5 * ar.num('wordGap')) / 100;
+  const A = build(runs.map(r => ({ text: r.text, font: r.font, size: r.basmala ? (size * ar.num('basmalaSize')) / 100 : size, gap, marker: r.marker, glued: false })), ar,
+    Math.max(20 * u, p.width * W), box(ar, 10, 6), true, 0, size);
+
+  // The translation.
+  const info = quran.translation(doc.captionLook.translationId), line = info && tr.on('show') ? quran.line(c, info.id) : null;
+  let T: Block | null = null, trStarts: number[] = [];
+  const e = wordEdges(c), ends = wordEnds(c, e), starts = runs[0]?.basmala ? [0] : quran.units(c, script).map(([from]) => e[from]! - e[0]!).slice(0, words);
+  if (info && line?.text) {
+    const split = motions.splitsTranslation, family = translationFont(fontKey(tr.raw('font'), info.font), tr.on('bold')), regular = translationFont(fontKey(tr.raw('font'), info.font), false);
+    const font = fontReady(family) ? family : fontReady(regular) ? regular : 'sans-serif', px = side * 0.042 * (p.trDetached ? p.trScale : p.scale) * (tr.num('size') / 100);
+    const spacing = tr.num('letterSpacing') * u, caps = tr.raw('caps');
+    // The ayah's number once, on the caption that starts the ayah; not while its words light up one by one.
+    let text = !split && c.kind === CapKind.Words && c.startWord === 0 ? numbered(line.text, tr.raw('trNumber'), tr.raw('digits'), c.surah, c.ayah) : line.text;
+    if (caps === CAPS[1]) text = text.toUpperCase(); else if (caps === CAPS[2]) text = text.toLowerCase();
+    const toks = tokens(text);
+    probe.font = fontOf(font, px, tr.on('italic'));
+    const space = probe.measureText(' ').width / 2 + spacing / 2 + (tr.num('wordSpacing') * u) / 2;
+    const room = Math.max(20 * u, (p.trDetached ? p.trWidth : p.width) * W), pad = box(tr, 6, 0), items: Item[] = [];
+    for (const t of toks) {
+      if (!split && segmenter && probe.measureText(t).width > room - pad.x * 2) // Thai, Khmer: no spaces between words
+        for (const s of segmenter.segment(t)) items.push({ text: s.segment, font, size: px, gap: 0, marker: false, glued: true });
+      else items.push({ text: t, font, size: px, gap: space, marker: false, glued: false });
+    }
+    T = build(items, tr, room, pad, info.rtl, spacing, px);
+    if (split) trStarts = translationStarts(toks, wordsOfTokens(toks, line.glosses, line.meanings), e, ends, starts);
+  }
+
+  // Place both boxes: one stack around the placement's centre until the user moves one of them.
+  const at = (b: Block, cx: number, cy: number) => { b.rect.x = cx - b.rect.w / 2; b.rect.y = cy - b.rect.h / 2; };
+  if (T && p.trDetached) { at(A, p.centerX * W, p.centerY * H); at(T, p.trX * W, p.trY * H); }
+  else {
+    const space = T ? tr.num('gap') * u : 0, total = A.rect.h + space + (T?.rect.h ?? 0), top = p.centerY * H - total / 2, above = !!T && tr.raw('position') === POSITION[1];
+    at(A, p.centerX * W, top + (above ? T!.rect.h + space : 0) + A.rect.h / 2);
+    if (T) at(T, p.centerX * W, top + (above ? 0 : A.rect.h + space) + T.rect.h / 2);
+  }
+  return { ar: A, tr: T, canvas: [W, H], placement: p, starts, trStarts, motions, caption: c };
+}
+export const layoutKey = (doc: ProjectDocument, c: Caption, W: number, H: number): string =>
+  [c.id, c.surah, c.ayah, c.startWord, c.endWord, c.phraseKey, c.phraseWords, c.start, c.end, c.wordCuts.length, doc.captionScript, look.version, fonts.version, W, H].join(':');
+
+// ---------------------------------------------------------------- drawing
+const hex = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const rgba = (h: string, a: number): string => `rgba(${hex(h).join(',')},${a})`;
+function mix(a: string, b: string, t: number): string {
+  if (t <= 0) return a;
+  const x = hex(a), y = hex(b);
+  return `rgb(${x.map((v, i) => Math.round(v + (y[i]! - v) * t)).join(',')})`;
+}
+/** Move, turn and size around a centre; false = nothing to draw. */
+function pose(ctx: Ctx, p: Pose, unit: number, cx: number, cy: number): boolean {
+  if (p.alpha <= 0.001 || !p.sx || !p.sy) return false;
+  ctx.globalAlpha *= Math.min(1, p.alpha);
+  if (p.x || p.y || p.sx !== 1 || p.sy !== 1 || p.angle) {
+    ctx.translate(cx + p.x * unit, cy + p.y * unit);
+    ctx.rotate((p.angle * Math.PI) / 180);
+    ctx.scale(p.sx, p.sy);
+    ctx.translate(-cx, -cy);
+  }
+  return true;
+}
+function glyphs(ctx: Ctx, q: Piece, b: Block, fill: string, shadow: { colour: string; blur: number; d: number } | null, u: number): void {
+  const s = b.style, spaced = b.spacing !== 0;
+  ctx.font = fontOf(q.font, q.size, s.on('italic'));
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  ctx.direction = b.rtl && !(q.marker && q.font === NUMBERS) ? 'rtl' : 'ltr';
+  if (SPACING) (ctx as unknown as { letterSpacing: string }).letterSpacing = `${b.spacing}px`;
+  const draw = (stroke: boolean) => {
+    const put = (t: string, x: number) => (stroke ? ctx.strokeText(t, x, q.y + q.base) : ctx.fillText(t, x, q.y + q.base));
+    if (SPACING || !spaced) { put(q.text, q.x); return; }
+    let x = q.x;
+    for (const ch of q.text) { put(ch, x); x += ctx.measureText(ch).width + b.spacing; }
+  };
+  const cast = () => { if (shadow) { ctx.shadowColor = shadow.colour; ctx.shadowBlur = shadow.blur; ctx.shadowOffsetX = ctx.shadowOffsetY = shadow.d; } };
+  if (s.on('outlineOn')) {
+    cast();
+    ctx.strokeStyle = s.raw('outlineColor');
+    ctx.lineWidth = s.num('outlineWidth') * u * 2;
+    ctx.lineJoin = 'round';
+    draw(true);
+    ctx.shadowColor = 'transparent';
+  } else cast();
+  ctx.fillStyle = fill;
+  draw(false);
+  ctx.shadowColor = 'transparent';
+}
+
+function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion | null, canvas: [number, number]): void {
+  const { rect: r, style: s } = b, u = canvas[1] / 640;
+  ctx.save();
+  ctx.globalAlpha = b.opacity;
+  if (s.on('textBox')) {
+    ctx.fillStyle = rgba(s.raw('textBoxColor'), s.num('textBoxOpacity') / 100);
+    ctx.beginPath();
+    ctx.roundRect(r.x, r.y, r.w, r.h, Math.min(s.num('textBoxRadius') * u, r.h / 2));
+    ctx.fill();
+  }
+  ctx.translate(r.x, r.y);
+  if (pose(ctx, whole, Math.min(...canvas) * 0.12, r.w / 2, r.h / 2)) {
+    const shadow = s.on('shadowOn') ? { colour: s.raw('shadowColor'), blur: s.num('shadowBlur') * u, d: s.num('shadowDistance') * u } : null;
+    if (s.on('bar')) { // one strip per line of text, as long as that line
+      const rows = new Map<number, [number, number, number]>();
+      for (const q of b.pieces) { const was = rows.get(q.line); rows.set(q.line, [Math.min(was?.[0] ?? Infinity, q.x), Math.max(was?.[1] ?? -Infinity, q.x + q.w), Math.max(was?.[2] ?? 0, q.y + q.base)]); }
+      const more = s.num('barLength') * u, high = (b.size * s.num('barHeight')) / 100;
+      ctx.fillStyle = rgba(s.raw('barColor'), s.num('barOpacity') / 100);
+      for (const [x0, x1, base] of rows.values()) if (x1 - x0 + more * 2 > 0) { ctx.beginPath(); ctx.roundRect(x0 - more, base - b.size * (0.2 + s.num('barPlace') / 100) - high / 2, x1 - x0 + more * 2, high, Math.min(s.num('barRadius') * u, high / 2)); ctx.fill(); }
+    }
+    const n = side?.poses.length ?? 0;
+    b.pieces.forEach((q, i) => {
+      const sign = q.marker && n > 0, at = Math.min(i, n - 1), p = !n ? null : sign ? m!.sign : side!.poses[at]!;
+      const mark = !n ? 0 : sign ? m!.signMark : side!.marks[at] ?? 0, colour = !n ? '' : sign ? m!.signColour : side!.colours[at]!, kind = m?.highlight;
+      ctx.save();
+      if (!p || pose(ctx, p, b.size, q.x + q.w / 2, q.y + q.h / 2)) {
+        if (mark > 0 && (kind === 'Box' || kind === 'Underline')) {
+          // One mark runs on into the neighbour that means the same recited word (or the ayah number).
+          const next = b.pieces[i + 1], prev = b.pieces[i - 1];
+          const on = !!next && next.line === q.line && (side!.joined[i] || (next.marker && m!.signMark > 0)), from = !!prev && prev.line === q.line && (side!.joined[i - 1] || (q.marker && mark > 0));
+          const [left, right] = b.rtl ? [on, from] : [from, on], x0 = q.x - (left ? q.gapL : 0), x1 = q.x + q.w + (right ? q.gapR : 0);
+          if (kind === 'Box') {
+            const rad = b.size * 0.22;
+            ctx.fillStyle = rgba(colour, 0.45 * mark);
+            ctx.beginPath();
+            ctx.roundRect(x0, q.y, x1 - x0, q.h, [left ? 0 : rad, right ? 0 : rad, right ? 0 : rad, left ? 0 : rad]);
+            ctx.fill();
+          } else {
+            const thick = Math.max(1, b.size * 0.06), mid = (x0 + x1) / 2, half = ((x1 - x0) / 2) * mark;
+            ctx.fillStyle = colour;
+            ctx.fillRect(mid - half, q.y + q.h - thick, half * 2, thick);
+          }
+        }
+        const fill = mark > 0 && kind === 'Colour' ? mix(q.colour, colour, mark) : mark > 0 && kind === 'Glow' ? mix(q.colour, colour, mark * 0.5) : q.colour;
+        glyphs(ctx, q, b, fill, mark > 0 && kind === 'Glow' ? { colour: rgba(colour, mark), blur: b.size * 0.5, d: 0 } : shadow, u);
+      }
+      ctx.restore();
+    });
+  }
+  ctx.restore();
+}
+
+/** local = seconds since the caption's start; null = at rest. Equal keys = the same picture. */
+export function motionOf(l: Layout, local: number | null): Motion | null {
+  return local === null || !l.motions.any ? null : l.motions.at(local, l.caption.end - l.caption.start, l.starts, l.trStarts);
+}
+export const motionKey = (m: Motion | null): string => (m ? JSON.stringify(m, (_, v) => (typeof v === 'number' ? Math.round(v * 500) / 500 : v)) : 'rest');
+export function drawArabic(ctx: Ctx, l: Layout, m: Motion | null): void { drawBlock(ctx, l.ar, m?.arabic ?? REST_POSE, m?.ar ?? null, m, l.canvas); }
+export function drawTranslation(ctx: Ctx, l: Layout, m: Motion | null): void { if (l.tr) drawBlock(ctx, l.tr, m?.translation ?? REST_POSE, m?.tr ?? null, m, l.canvas); }
+const REST_POSE: Pose = { alpha: 1, x: 0, y: 0, sx: 1, sy: 1, angle: 0 };
+
+// ---------------------------------------------------------------- elements
+export type Pictures = (mediaId: string) => CanvasImageSource & { width: number; height: number } | null;
+export const elementsKey = (doc: ProjectDocument, t: number, turning = true): string =>
+  doc.elements.filter(e => elementShows(e, t)).map(e => JSON.stringify(e) + (e.kind === 'surah' ? surahOf(doc, e) : '') + (e.spin && turning ? turned(e, t).toFixed(2) : '')).join() + fonts.version;
+export const turned = (e: ProjectElement, t: number): number => ((e.spin ?? 0) * t) % 360;
+/** A picture in one colour: its own light and dark kept. */
+const tinted = new Map<string, OffscreenCanvas>();
+export function inColour(img: NonNullable<ReturnType<Pictures>>, id: string, colour: string): NonNullable<ReturnType<Pictures>> {
+  const key = id + colour, had = tinted.get(key);
+  if (had) return had;
+  const c = new OffscreenCanvas(img.width, img.height), g = c.getContext('2d')!;
+  g.drawImage(img, 0, 0); g.globalCompositeOperation = 'color'; g.fillStyle = colour; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(img, 0, 0);
+  if (tinted.size > 8) tinted.clear();
+  tinted.set(key, c);
+  return c;
+}
+export function elementFonts(doc: ProjectDocument): string[] {
+  return doc.elements.flatMap(e => (e.kind === 'logo' ? [] : [translationFont(fontKey(e.font, 'latin'), e.bold), ...(e.kind === 'surah' ? [SURAH_NAME] : []), ...(e.kind === 'reciter' ? [NUMBERS] : [])]));
+}
+/** Draws an element (when a context is given) and returns where it lies. */
+export function drawElement(ctx: Ctx | null, doc: ProjectDocument, e: ProjectElement, W: number, H: number, pictures: Pictures, time = 0): Rect | null {
+  const side = Math.min(W, H), px = side * 0.045 * Math.max(0.1, e.size), cx = e.x * W, cy = e.y * H;
+  if (e.kind === 'logo') {
+    const img = pictures(e.mediaAssetId);
+    if (!img) return null;
+    const w = side * 0.22 * Math.max(0.1, e.size), h = (w * img.height) / Math.max(1, img.width);
+    if (ctx) { ctx.save(); ctx.globalAlpha = e.opacity; ctx.translate(cx, cy); ctx.rotate((turned(e, time) * Math.PI) / 180); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(e.tint ? inColour(img, e.mediaAssetId, e.color) : img, -w / 2, -h / 2, w, h); ctx.restore(); }
+    return { x: cx - w / 2, y: cy - h / 2, w, h };
+  }
+  const latin = translationFont(fontKey(e.font, 'latin'), e.bold), lines: { text: string; font: string; px: number }[] = [];
+  if (e.kind === 'surah') {
+    const n = surahOf(doc, e);
+    if (n < 1) return null;
+    if (e.showArabic) lines.push({ text: String.fromCharCode(0xe000 + n) + ' \uE000', font: SURAH_NAME, px: px * 2.2 });
+    if (e.showLatin) lines.push({ text: 'Surah ' + quran.surah(n)!.transliteration, font: latin, px: px * 0.8 });
+  } else if (e.kind === 'reciter') {
+    if (e.arabic.trim()) lines.push({ text: e.arabic, font: NUMBERS, px: px * 1.1 });
+    if (e.text.trim()) lines.push({ text: e.text, font: latin, px: px * 0.85 });
+  } else for (const part of e.text.split('\n')) {
+    probe.font = fontOf(latin, px);
+    let row = '';
+    for (const w of tokens(part)) { const next = row ? row + ' ' + w : w; if (row && probe.measureText(next).width > W * 0.92) { lines.push({ text: row, font: latin, px }); row = w; } else row = next; }
+    lines.push({ text: row, font: latin, px });
+  }
+  if (!lines.some(l => l.text)) return null;
+  if (!lines.map(l => fontReady(l.font)).every(Boolean)) return null; // never a stand-in font: its glyphs could be other letters
+  const rows = lines.map(l => { probe.font = fontOf(l.font, l.px); const m = probe.measureText(l.text); return { ...l, w: m.width, up: m.fontBoundingBoxAscent, h: m.fontBoundingBoxAscent + m.fontBoundingBoxDescent + l.px * 0.1 }; });
+  const w = Math.max(...rows.map(r => r.w)), h = rows.reduce((n, r) => n + r.h, 0);
+  if (ctx) {
+    ctx.save();
+    ctx.globalAlpha = e.opacity;
+    ctx.fillStyle = e.color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    let y = cy - h / 2;
+    for (const r of rows) {
+      ctx.font = fontOf(r.font, r.px);
+      ctx.direction = r.font === NUMBERS ? 'rtl' : 'ltr';
+      if (e.shadow) { ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = r.px * 0.25; ctx.shadowOffsetY = r.px * 0.06; }
+      ctx.fillText(r.text, cx, y + r.up);
+      y += r.h;
+    }
+    ctx.restore();
+  }
+  return { x: cx - w / 2, y: cy - h / 2, w, h };
+}
+export { ELEMENT_LABEL };

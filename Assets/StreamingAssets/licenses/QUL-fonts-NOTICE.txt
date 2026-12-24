@@ -1,0 +1,8 @@
+Surah name font (surah-name-v4.ttf)
+Source: Quranic Universal Library (QUL) by Tarteel, https://qul.tarteel.ai/resources/font
+Licence: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+Used unchanged to draw surah names in Ayah Studio.
+
+Quran common glyphs font (quran-common.ttf: Bismillah calligraphy)
+Source: Quranic Universal Library (QUL) by Tarteel, https://qul.tarteel.ai/resources/font
+Used unchanged. Licence terms to be confirmed before a paid release.

@@ -173,4 +173,19 @@ def load(path, start=0.0, seconds=max(LISTEN)):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    print(Finder().find(load(sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else 0.0)))
+    args = sys.argv[1:]
+    out = None
+    if "--json" in args:  # Unity Editor: python find_passage.py <media> <from s> --json <result file>
+        k = args.index("--json")
+        out = args[k + 1]
+        del args[k:k + 2]
+    start = float(args[1]) if len(args) > 1 else 0.0
+    r = Finder().find(load(args[0], start))
+    if out is None:
+        print(r)
+    else:
+        import json
+        with open(out, "w", encoding="utf-8") as f:  # the phone's StartFinder fields: ayah 0 = Bismillah, time = media time
+            json.dump({"ok": bool(r["ok"]), "surah": int(r.get("surah", 0)), "ayah": 0 if "bismillah" in r.get("opener", "") else int(r.get("ayah", 0)),
+                       "word": int(r.get("word", 0)), "auzubillah": "auzubillah" in r.get("opener", ""),
+                       "time": round(start + r.get("time", 0.0), 3)}, f)
