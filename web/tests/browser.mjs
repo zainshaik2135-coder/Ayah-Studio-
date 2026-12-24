@@ -160,7 +160,7 @@ const PARTS = {
     for (const [name, edit, seconds] of [['all', `d.audioClips=[]`, 6], ['video-only', `d.audioClips=[]; d.ends.textApart=true; d.videoClips[1].textApart=true`, 6], ['long-sound', `sound.timelineStart=3; d.audioClips=[sound]; d.ends.textApart=false; d.videoClips[1].textApart=false`, 8], ['effects', `d.audioClips=[]; d.overlays=['fxFilmFrame','fxFaded'].map(type=>({type,enabled:true,values:{values:[]}}))`, 6]]) {
       await js(`const d=ayah.doc; ${edit}; ayah.touchLook(); ayah.player.edited(); window.done=null; ayah.testExport(720,25).then(async r=>{const b=new Uint8Array(await r.blob.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));window.done={data:btoa(s),seconds:r.seconds}},e=>{window.done={error:e.stack||e.message}})`);
       await until('window.done', 'export', 60000); const r = await js('return window.done'); assert.ok(!r.error, r.error); assert.ok(Math.abs(r.seconds - seconds) < 0.05, name + ' is ' + r.seconds + ' s'); const file = join(out, `fades-${name}.mp4`); writeFileSync(file, Buffer.from(r.data, 'base64'));
-      const W = 320, H = 180, frames = [0, 8, 12, 40, 65, 70, 75, 80, 85, 110, seconds * 25 - 20, seconds * 25 - 12, seconds * 25 - 1], line = [];
+      const W = 320, H = 180, frames = [0, 8, 12, 40, 65, 70, 75, 80, 85, 110, 130, 138, 149, ...(seconds > 6 ? [165, seconds * 25 - 1] : [])], line = [];
       for (const k of frames) {
         await js(`ayah.player.seekTo(${k / 25 + 0.001})`); await until(`[...ayah.player.lanes.values()].every(l=>!l.el.seeking&&(l.el.tagName!=='VIDEO'||l.el.readyState>=2))`, 'sought'); await wait(120);
         const p = Buffer.from(await js(`ayah.redraw(); ayah.tick(performance.now()); const c=new OffscreenCanvas(${W},${H}).getContext('2d'); c.imageSmoothingQuality='high'; c.drawImage(ayah.canvas,0,0,${W},${H}); let s=''; for(const v of c.getImageData(0,0,${W},${H}).data) s+=String.fromCharCode(v); return btoa(s)`), 'base64');
@@ -170,6 +170,7 @@ const PARTS = {
       }
       console.log(name); console.table(line);
       assert.deepEqual(line.filter(x => x.apart > 4), [], name + ': the file differs from the preview');
+      for (const x of line.slice(12)) assert.ok(x.file.split(' ').every((v, i) => Math.abs(v - [128, 96, 32][i]) <= 4), `${name}: faded out where the video ends, and stays so (${x.file})`);
       const flat = [line[0], line[6]].map(x => +x.lightest.split(' / ')[1]); for (const v of flat) assert.ok(name === 'video-only' ? v > 200 : v < 140, `${name}: the text ${name === 'video-only' ? 'stays' : 'fades too'} (${v})`);
     }
   },
