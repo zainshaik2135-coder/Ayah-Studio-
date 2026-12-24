@@ -387,10 +387,10 @@ export class Editor {
       see();
     }
     // How the whole video begins and ends, with its first and last clip.
-    const e = this.doc.ends, first = this.doc.videoClips[0] === c, last = this.doc.videoClips.at(-1) === c, to = last ? () => T.projectEnd(this.doc) - e.fadeOut / 2 : () => e.fadeIn / 2;
-    if (first) m.body.append(numberRow('Fade in at the start', 0, 3, 0.1, () => e.fadeIn, v => change(() => { e.fadeIn = v; }, v / 2), time));
-    if (last) m.body.append(numberRow('Fade out at the end', 0, 3, 0.1, () => e.fadeOut, v => change(() => { e.fadeOut = v; }, T.projectEnd(this.doc) - v / 2), time));
-    if (first || last) m.body.append(colourRow('Colour at start and end', e.colour, hex => change(() => { e.colour = hex; }, to())), apply(() => e.textApart, v => change(() => { e.textApart = v; }, to()), 'Start and end apply to'));
+    const e = this.doc.ends, first = this.doc.videoClips[0] === c, last = this.doc.videoClips.at(-1) === c, to = () => (last && (!first || e.fadeOut > 0 || !e.fadeIn) ? T.projectEnd(this.doc) - e.fadeOut / 2 : e.fadeIn / 2); // to a fade that is really there
+    if (first) m.body.append(numberRow('Fade in at start', 0, 3, 0.1, () => e.fadeIn, v => change(() => { e.fadeIn = v; }, v / 2), time));
+    if (last) m.body.append(numberRow('Fade out at end', 0, 3, 0.1, () => e.fadeOut, v => change(() => { e.fadeOut = v; }, T.projectEnd(this.doc) - v / 2), time));
+    if (first || last) m.body.append(colourRow('Start/end colour', e.colour, hex => change(() => { e.colour = hex; }, to())), apply(() => e.textApart, v => change(() => { e.textApart = v; }, to()), 'Start/end affects'));
     m.actions.append(button('Done', () => m.close(), 'primary'));
     m.onclose = () => { if (this.snap() !== before) { this.remember(before); this.touched(); } };
   }
