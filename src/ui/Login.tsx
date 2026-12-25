@@ -1,6 +1,7 @@
 import React from "react";
 import { C, body, head } from "../theme";
 import { EMAIL, EMAIL_T, PASS_LEN, PASS_T, p, typed } from "../timeline";
+import { Logo } from "../Logo";
 import { Box } from "./Shell";
 
 const field = (on: boolean): React.CSSProperties => ({ border: `1px solid ${on ? "#111" : "#9A9A9A"}`, boxShadow: on ? "0 0 0 1px #111" : "none", borderRadius: 6, background: "#fff", fontSize: 14, color: "#111", display: "flex", alignItems: "center", paddingLeft: 13 });
@@ -8,11 +9,11 @@ const Caret: React.FC<{ on: boolean }> = ({ on }) => <span style={{ width: 1.5, 
 
 export const Login: React.FC<{ t: number }> = ({ t }) => {
   const e = typed(t, EMAIL_T, EMAIL.length), w = typed(t, PASS_T, PASS_LEN);
-  const k = p(t, 3.6, 4.35);
+  const k = p(t, 3.85, 4.5);
   const onE = t > 4.75 && t < 6.1, onP = t >= 6.1 && t < 7.1;
   const press = p(t, 7.05, 7.12) - p(t, 7.14, 7.3);
   return (
-    <div style={{ position: "absolute", inset: 0, fontFamily: body, translate: `0px ${(1 - k) * 90}px`, opacity: p(t, 3.6, 3.95) }}>
+    <div style={{ position: "absolute", inset: 0, fontFamily: body, translate: `0px ${(1 - k) * 90}px`, opacity: 1 }}>
       <Box x={456} y={88} w={424} h={576} style={{ background: "#fff", border: "1px solid #E4E2DD", borderRadius: 10, boxShadow: "0 24px 50px -18px rgba(60,45,20,.22)" }} />
       <Box x={456} y={211} w={424} style={{ textAlign: "center", fontFamily: head, fontWeight: 700, fontSize: 25, lineHeight: "28px", letterSpacing: "-.02em", color: "#111" }}>Welcome to Al-Noor Attendance<br />Manager</Box>
       <Box x={456} y={275} w={424} style={{ textAlign: "center", fontSize: 14, color: "#666" }}>Sign in to continue</Box>
@@ -29,7 +30,7 @@ export const Login: React.FC<{ t: number }> = ({ t }) => {
       <Box x={481} y={507} w={374} h={36} style={{ ...field(onP), letterSpacing: 2 }}>{w ? "•".repeat(w) : onP ? "" : <span style={{ color: "#999" }}>••••••••</span>}<Caret on={onP} /></Box>
       <Box x={481} y={559} w={374} h={36} style={{ background: "#0E0E0E", color: "#fff", borderRadius: 6, display: "grid", placeItems: "center", fontSize: 14, fontWeight: 600, scale: String(1 - press * 0.03) }}>Sign in</Box>
       <Box x={456} y={620} w={424} style={{ textAlign: "center", fontSize: 14, color: "#666" }}>New here? <span style={{ color: "#4157C9", textDecoration: "underline" }}>Create an account</span></Box>
-      <Box x={0} y={0} style={{ color: C.ink }} />
+      <Box x={617} y={113} w={102} h={81} style={{ background: C.cream, borderRadius: 6 }}><Logo w={102} /></Box>
     </div>
   );
 };

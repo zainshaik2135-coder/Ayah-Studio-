@@ -1,6 +1,6 @@
 import React from "react";
-import { Img, staticFile } from "remotion";
 import { BookOpen, Calendar, ChevronRight, CircleUserRound, FileText, LayoutDashboard, LogOut, MessageSquare, Star, Users } from "lucide-react";
+import { Logo } from "../Logo";
 import { C, TEACHER, body, head } from "../theme";
 import { S, mix, out, p } from "../timeline";
 
@@ -35,7 +35,7 @@ export const Sidebar: React.FC<{ t: number }> = ({ t }) => {
   const y = mix(NAV[Math.max(0, idx - 1)][2] === NAV[idx][2] ? idx : idx - 1, idx, p(t, NAV[idx][2], NAV[idx][2] + 0.28)) * 44;
   return (
     <Box x={0} y={0} w={288} h={752} style={{ background: "#fff", borderRight: `1px solid ${C.line}`, fontFamily: body }}>
-      <Box x={24} y={27} w={40} h={33} style={{ background: C.cream, overflow: "hidden" }}><Img src={staticFile("logo.png")} style={{ width: 40 }} /></Box>
+      <Box x={24} y={27} w={40} h={33} style={{ background: C.cream, overflow: "hidden" }}><Logo w={40} /></Box>
       <Box x={76} y={25} style={{ fontFamily: head, fontWeight: 700, fontSize: 16.5, color: C.ink }}>ALNOOR</Box>
       <Box x={76} y={48} style={{ fontSize: 12, color: C.mute }}>Attendance</Box>
       <Box x={0} y={88} w={288} h={1} style={{ background: C.line }} />

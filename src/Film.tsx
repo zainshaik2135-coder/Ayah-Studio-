@@ -1,38 +1,13 @@
 import React from "react";
-import { AbsoluteFill, Easing, Img, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { C, PEOPLE, body, head } from "./theme";
-import { AWARD_PICK, POINTER, RANK_START, RANK_STEP, RANK_WIDE, S, camera, inOut, mix, out, p, toPicture } from "./timeline";
+import { AbsoluteFill, Easing, useCurrentFrame, useVideoConfig } from "remotion";
+import { C, PEOPLE, TEACHER, body, head } from "./theme";
+import { AWARD_PICK, INTRO_END, INTRO_TITLE, OUTRO_TITLE, POINTER, RANK_START, RANK_STEP, RANK_WIDE, S, camera, inOut, mix, out, p, toPicture } from "./timeline";
 import { Sidebar } from "./ui/Shell";
 import { Login } from "./ui/Login";
 import { Attendance, Dashboard, Messages, Students } from "./ui/Pages1";
 import { Points, Profile, Quran, RankCard, Reports } from "./ui/Pages2";
+import { Lattice, LogoSlide, TitleSlide } from "./Logo";
 import { Sound } from "./Sound";
-
-/** The academy mark, revealed like a sunrise: sun, then mosque, then name. Starts at `at`. */
-const Mark: React.FC<{ t: number; at: number; w: number }> = ({ t, at, w }) => {
-  const h = w * (808 / 1024), sun = p(t, at, at + 0.85), mosque = p(t, at + 0.45, at + 1.25, inOut), name = p(t, at + 0.95, at + 1.7, inOut);
-  return (
-    <div style={{ position: "relative", width: w, height: h }}>
-      <div style={{ position: "absolute", inset: `0 0 ${h * 0.385}px 0`, overflow: "hidden" }}>
-        <div style={{ position: "absolute", left: w * 0.2563, top: h * 0.1165 + (1 - sun) * h * 0.55, width: w * 0.4727, height: w * 0.4727, borderRadius: "50%", background: "#FF9400", opacity: mosque < 1 ? 1 : 0 }} />
-      </div>
-      <Img src={staticFile("logo.png")} style={{ position: "absolute", width: w, clipPath: `inset(${mix(73, 1.5, mosque)}% 2% 27% 2%)` }} />
-      <Img src={staticFile("logo.png")} style={{ position: "absolute", width: w, clipPath: `inset(73% ${mix(98, 2, name)}% 2% 2%)` }} />
-    </div>
-  );
-};
-
-/** Eight-point star lattice, drawn in thin lines a little darker than the cream. */
-const Lattice: React.FC<{ x: number; y: number }> = ({ x, y }) => (
-  <svg width={2400} height={1500} style={{ position: "absolute", left: -240 - x, top: -210 - y }}>
-    <defs><pattern id="s" width="180" height="180" patternUnits="userSpaceOnUse"><g fill="none" stroke="#F3E3CB" strokeWidth="2.2">
-      <rect x="50" y="50" width="80" height="80" /><rect x="50" y="50" width="80" height="80" transform="rotate(45 90 90)" />
-      <path d="M90 0v33.4M90 146.6V180M0 90h33.4M146.6 90H180" />
-      <path d="M0 0l50 50M180 0l-50 50M0 180l50-50M180 180l-50-50" />
-    </g></pattern></defs>
-    <rect width="2400" height="1500" fill="url(#s)" />
-  </svg>
-);
 
 const Pointer: React.FC<{ t: number; z: number }> = ({ t, z }) => {
   if (t < POINTER[0].t || t > S.outro) return null;
@@ -44,7 +19,7 @@ const Pointer: React.FC<{ t: number; z: number }> = ({ t, z }) => {
   const down = c ? p(t, c.t - 0.08, c.t) - p(t, c.t + 0.03, c.t + 0.2) : 0, ring = c ? p(t, c.t, c.t + 0.45) : 0;
   const u = 1.75 / z;
   return (
-    <div style={{ position: "absolute", left: mix(a.x, b.x, k), top: mix(a.y, b.y, k) - arc, opacity: p(t, 4.1, 4.4) }}>
+    <div style={{ position: "absolute", left: mix(a.x, b.x, k), top: mix(a.y, b.y, k) - arc, opacity: p(t, 4.1, 4.4) * (1 - p(t, 7.28, 7.42) + p(t, 8.6, 8.9)) }}>
       {ring > 0 && ring < 1 && <div style={{ position: "absolute", left: -26 * u, top: -26 * u, width: 52 * u, height: 52 * u, borderRadius: "50%", border: `${3 * u}px solid ${C.orange}`, boxSizing: "border-box", scale: String(0.25 + ring * 0.9), opacity: 1 - ring }} />}
       <svg width={30 * u} height={36 * u} viewBox="0 0 30 36" style={{ position: "absolute", left: -3 * u, top: -2 * u, scale: String(1 - down * 0.16), transformOrigin: "10% 6%", filter: `drop-shadow(0 ${2 * u}px ${2.5 * u}px rgba(0,0,0,.3))` }}>
         <path d="M3 2l0 25 6.4-5.6 4.4 10.2 5-2.2-4.4-10 8.6-.8z" fill="#111" stroke="#fff" strokeWidth="2.2" strokeLinejoin="round" />
@@ -65,23 +40,39 @@ const Portal: React.FC<{ t: number }> = ({ t }) => {
   </>);
 };
 
+/** Eight-point stars opening outwards from the middle of the frame, one after another. */
+const StarBurst: React.FC<{ t: number; x: number; y: number; u: number; fade: number }> = ({ t, x, y, u, fade }) => (
+  <div style={{ position: "absolute", left: x, top: y, opacity: fade }}>
+    {[0, 1, 2, 3, 4, 5].map((i) => {
+      const k = p(t, 7.2 + i * 0.1, 8.5 + i * 0.1, Easing.bezier(0.2, 0.6, 0.3, 1)), r = (90 + k * (420 + i * 210)) * u;
+      return (
+        <svg key={i} width={r * 2} height={r * 2} viewBox="-100 -100 200 200" style={{ position: "absolute", left: -r, top: -r, overflow: "visible", rotate: `${(1 - p(t, 7.2, 8.6)) * -45}deg`, opacity: Math.min(1, k * 5) * (1 - k * 0.45) }}>
+          <g fill="none" stroke={i === 1 ? C.orange : "rgba(255,255,255,.34)"} strokeWidth={(i === 1 ? 4 : 2.5) * u} vectorEffect="non-scaling-stroke">
+            <rect x="-70" y="-70" width="140" height="140" vectorEffect="non-scaling-stroke" /><rect x="-70" y="-70" width="140" height="140" transform="rotate(45)" vectorEffect="non-scaling-stroke" />
+          </g>
+        </svg>
+      );
+    })}
+  </div>
+);
+
 const World: React.FC<{ t: number }> = ({ t }) => {
   const c = camera(t), login = t < 7.72, flat = !c.rx && !c.ry;
   const modal = Math.max(p(t, 20.0, 20.4) * (t < S.attendance ? 1 : 0), p(t, 41.42, 41.78) * (t < RANK_START + 0.2 ? 1 : 0));
-  // Sign in: the button's green floods the frame, then settles into the dashboard banner.
-  const g1 = p(t, 7.12, 7.72, Easing.bezier(0.6, 0, 0.7, 1)), g2 = p(t, 7.78, 8.55, inOut), size = 60 + g1 * 3400;
-  const box = t < 7.72
+  // Sign in: the button's green opens the frame, the greeting appears, then both settle into the dashboard banner.
+  const g1 = p(t, 7.12, 7.6, Easing.bezier(0.5, 0, 0.6, 1)), g2 = p(t, 8.0, 8.75, inOut), size = 60 + g1 * 3400;
+  const box = t < 7.6
     ? { left: 668 - size / 2, top: 577 - size / 2, width: size, height: size, borderRadius: size }
     : { left: mix(-900, 320, g2), top: mix(-700, 32, g2), width: mix(3200, 984, g2), height: mix(2200, 247, g2), borderRadius: mix(0, 24, g2) };
-  const intro = p(t, 3.25, 4.1, inOut), lw = mix(470, 108, intro);
+  const big = 132 / 30 / c.z, gs = mix(big, 1, g2);
+  const gx = mix(c.x - 99 * big, 352, g2), gy = mix(c.y - 26 * big, 65, g2);
   return (
     <div style={{ position: "absolute", left: 0, top: 0, width: 2672, height: 1504, transformOrigin: "0 0", transform: `translate(960px, 500px) ${flat ? "" : `perspective(2600px) rotateX(${c.rx}deg) rotateY(${c.ry}deg) `}scale(${c.z / 2}) translate(${-c.x * 2}px, ${-c.y * 2}px)` }}>
       {/* Laid out at double size so text stays crisp when the camera pushes in. */}
       <div style={{ position: "relative", width: 1336, height: 752, zoom: 2, fontFamily: body }}>
       {login ? <>
-        <div style={{ position: "absolute", left: -900, top: -700, width: 3200, height: 2200, background: "#FAF9F7", opacity: p(t, 3.5, 4.3) }} />
+        <div style={{ position: "absolute", left: -900, top: -700, width: 3200, height: 2200, background: "#FAF9F7", }} />
         <Login t={t} />
-        <div style={{ position: "absolute", left: 668 - lw / 2, top: mix(372, 152, intro) - (lw * 808) / 2048 }}><Mark t={t} at={0.25} w={lw} /></div>
       </> : (
         <div style={{ position: "absolute", inset: 0, isolation: "isolate", borderRadius: 18, overflow: "hidden", boxShadow: "0 40px 90px -30px rgba(80,55,15,.38), 0 0 0 1px rgba(80,55,15,.08)" }}>
           <div style={{ position: "absolute", inset: 0, zIndex: modal > 0 ? 0 : 1, pointerEvents: "none" }}><Sidebar t={t} /></div>
@@ -90,7 +81,17 @@ const World: React.FC<{ t: number }> = ({ t }) => {
             {/* the diary pop-up reaches 4 px over the sidebar edge */}</div>}
         </div>
       )}
-      {t > 7.12 && t < 8.8 && <div style={{ position: "absolute", background: C.green, opacity: 1 - p(t, 8.5, 8.8, (x) => x), ...box }} />}
+{t > 7.12 && t < 9 && (
+        <div style={{ position: "absolute", overflow: "hidden", background: C.green, opacity: 1 - p(t, 8.75, 9, (x) => x), ...box }}>
+          <StarBurst t={t} x={c.x - box.left} y={c.y - box.top} u={1 / c.z} fade={1 - g2} />
+        </div>
+      )}
+      {t > 7.3 && t < 9 && (
+        <div style={{ position: "absolute", left: gx, top: gy, width: 400, transformOrigin: "0 0", scale: String(gs), color: "#fff", whiteSpace: "nowrap", opacity: 1 - p(t, 8.75, 9, (x) => x) }}>
+          <div style={{ overflow: "hidden", height: 16 }}><div style={{ fontSize: 11, fontWeight: 600, letterSpacing: 1.8, opacity: 0.8, translate: `0px ${(1 - p(t, 7.36, 7.8)) * 17}px` }}>ASSALAMU ALAIKUM</div></div>
+          <div style={{ position: "absolute", left: 0, top: 20, height: 42, overflow: "hidden" }}><div style={{ fontFamily: head, fontWeight: 700, fontSize: 30, letterSpacing: "-.02em", translate: `0px ${(1 - p(t, 7.44, 7.92)) * 42}px` }}>{TEACHER.name}</div></div>
+        </div>
+      )}
       <Pointer t={t} z={c.z} />
       </div>
     </div>
@@ -139,26 +140,21 @@ const Label: React.FC<{ t: number }> = ({ t }) => (<>{LABELS.filter(([a, b]) => 
 
 const Outro: React.FC<{ t: number }> = ({ t }) => {
   if (t < S.outro) return null;
-  const k = p(t, S.outro + 0.05, S.outro + 0.75, inOut), a = S.outro + 0.55;
-  return (
-    <AbsoluteFill style={{ background: C.cream, clipPath: `circle(${k * 1150}px at 960px 500px)`, alignItems: "center" }}>
-      <AbsoluteFill style={{ alignItems: "center", scale: String(1 + 0.035 * p(t, a, 58.6, (x) => x)) }}>
-        <div style={{ marginTop: 130 }}><Mark t={t} at={a} w={690} /></div>
-        <div style={{ marginTop: 34, overflow: "hidden" }}><div style={{ fontFamily: head, fontWeight: 700, fontSize: 76, letterSpacing: "-.025em", color: C.ink, lineHeight: "96px", translate: `0px ${(1 - p(t, a + 1.35, a + 2.05)) * 100}px` }}>Teachers Portal</div></div>
-        <div style={{ marginTop: 14, overflow: "hidden" }}><div style={{ fontFamily: body, fontWeight: 500, fontSize: 40, color: C.green, lineHeight: "54px", translate: `0px ${(1 - p(t, a + 1.75, a + 2.45)) * 60}px` }}>Everything your class needs, in one place</div></div>
-      </AbsoluteFill>
-    </AbsoluteFill>
-  );
+  const k = p(t, S.outro + 0.05, S.outro + 0.6, inOut);
+  return (<>
+    <AbsoluteFill style={{ clipPath: `inset(${(1 - k) * 100}% 0 0 0)` }}><LogoSlide t={t} at={S.outro + 0.35} /></AbsoluteFill>
+    <TitleSlide t={t} at={OUTRO_TITLE} tagline="Everything your class needs, in one place" />
+  </>);
 };
 
 export const Film: React.FC = () => {
   const { fps } = useVideoConfig(), t = toPicture(useCurrentFrame() / fps), c = camera(t);
-  const hello = p(t, 1.75, 2.35) * (1 - p(t, 3.25, 3.6, inOut));
   return (
     <AbsoluteFill style={{ background: C.cream, overflow: "hidden" }}>
       {t > 7.7 && <Lattice x={(c.x - 668) * 0.22} y={(c.y - 376) * 0.22} />}
       <World t={t} />
-      <div style={{ position: "absolute", left: 0, right: 0, top: 842, textAlign: "center", overflow: "hidden", opacity: t < 3.7 ? 1 : 0 }}><div style={{ fontFamily: head, fontWeight: 700, fontSize: 76, letterSpacing: "-.025em", color: C.ink, lineHeight: "100px", translate: `0px ${(1 - hello) * 105}px` }}>Teachers Portal</div></div>
+      {t < INTRO_TITLE + 0.6 && <LogoSlide t={t} at={0.15} />}
+      <TitleSlide t={t} at={INTRO_TITLE} end={INTRO_END} />
       <Ranks t={t} />
       <Label t={t} />
       <Outro t={t} />

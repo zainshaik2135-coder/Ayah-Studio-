@@ -15,7 +15,7 @@ const btn = (k: number) => String(1 - k * 0.06);
 const press = (t: number, at: number) => p(t, at - 0.05, at) - p(t, at + 0.02, at + 0.22);
 
 export const Dashboard: React.FC<{ t: number }> = ({ t }) => {
-  const a = S.dashboard + 0.35;
+  const a = S.dashboard + 0.65;
   const q: [string, string, typeof Users, boolean][] = [["Messages", "Chat with parents", MessageSquare, false], ["Daily Diary", "Log each student's progress", Users, true], ["Mark Attendance", "Take today's attendance", Calendar, false]];
   return (<>
     <Hero h={247}>

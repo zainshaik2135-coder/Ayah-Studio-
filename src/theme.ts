@@ -3,6 +3,8 @@ import { loadFont as jakarta } from "@remotion/google-fonts/PlusJakartaSans";
 import { loadFont as amiri } from "@remotion/google-fonts/AmiriQuran";
 import { loadFont as arabicSans } from "@remotion/google-fonts/NotoSansArabic";
 export const digits = arabicSans("normal", { weights: ["700"], subsets: ["arabic"] }).fontFamily;
+import { loadFont as outfit } from "@remotion/google-fonts/Outfit";
+export const logoFont = outfit("normal", { weights: ["600"], subsets: ["latin"] }).fontFamily;
 export const body = inter("normal", { weights: ["400", "500", "600", "700", "800"], subsets: ["latin"] }).fontFamily;
 export const head = jakarta("normal", { weights: ["500", "600", "700", "800"], subsets: ["latin"] }).fontFamily;
 export const quran = amiri("normal", { weights: ["400"], subsets: ["arabic", "latin"] }).fontFamily;

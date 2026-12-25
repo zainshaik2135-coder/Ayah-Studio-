@@ -71,8 +71,8 @@ export const POINTER: { t: number; x: number; y: number; click?: boolean }[] = [
   { t: 21.25, x: 372, y: 393, click: true }, { t: 21.7, x: 380, y: 398 }, { t: 22.5, x: 590, y: 482, click: true }, { t: 23.2, x: 600, y: 488 },
   { t: 24.2, x: 958, y: 648, click: true }, { t: 24.9, x: 940, y: 640 }, { t: 25.6, x: 118, y: 259, click: true }, { t: 26.2, x: 200, y: 280 },
   { t: 27.05, x: 1296, y: 364, click: true }, { t: 27.6, x: 1190, y: 428, click: true }, { t: 28.4, x: 1180, y: 520 }, { t: 30.0, x: 1000, y: 560 },
-  { t: 30.65, x: 104, y: 303, click: true }, { t: 31.2, x: 740, y: 190, click: true }, { t: 31.7, x: 700, y: 285, click: true }, { t: 33.05, x: 706, y: 473, click: true }, { t: 33.7, x: 760, y: 520 },
-  { t: 35.6, x: 760, y: 520 }, { t: 36.25, x: 112, y: 347, click: true }, { t: 37.0, x: 420, y: 420 }, { t: 39.3, x: 700, y: 480 },
+  { t: 30.65, x: 104, y: 303, click: true }, { t: 31.2, x: 740, y: 190, click: true }, { t: 31.7, x: 700, y: 285, click: true }, { t: 33.05, x: 701, y: 548, click: true }, { t: 33.35, x: 701, y: 549 }, { t: 33.95, x: 868, y: 560 },
+  { t: 35.6, x: 868, y: 560 }, { t: 36.25, x: 112, y: 347, click: true }, { t: 37.0, x: 420, y: 420 }, { t: 39.3, x: 700, y: 480 },
   { t: 40.05, x: 1246, y: 62, click: true }, { t: 40.8, x: 106, y: 391, click: true }, { t: 41.4, x: 686, y: 560, click: true }, { t: 41.95, x: 836, y: 452, click: true }, { t: 42.7, x: 850, y: 470 },
   { t: 47.3, x: 700, y: 600 }, { t: 48.6, x: 478, y: 329, click: true }, { t: 48.95, x: 548, y: 329, click: true },
   { t: 49.3, x: 520, y: 439, click: true }, { t: 49.6, x: 672, y: 439, click: true }, { t: 50.0, x: 640, y: 552, click: true }, { t: 50.85, x: 812, y: 646, click: true }, { t: 51.6, x: 830, y: 660 },
@@ -97,3 +97,7 @@ export const toPicture = (film: number) => interpolate(film, FILM, PIC, clamp);
 export const toFilm = (pic: number) => interpolate(pic, PIC, FILM, clamp);
 export const AWARD_OPEN = 41.4;
 export const AWARD_PICK = 41.95;
+/** Title slides: logo first, then "Teachers Portal" on its own. */
+export const INTRO_TITLE = 2.45;
+export const INTRO_END = 3.8;
+export const OUTRO_TITLE = 53.65;
