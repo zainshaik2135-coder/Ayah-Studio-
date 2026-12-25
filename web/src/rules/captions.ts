@@ -339,8 +339,8 @@ export class CaptionSession {
   find(id: string | null | undefined): Caption | null { return (id && this.captions.find(c => c.id === id)) || null; }
 
   private snap(): Snap {
-    const { manualCaptions, captionPlacement, captionLook, overlays, templateId, captionScript, elements } = this.doc;
-    return clone({ manualCaptions, captionPlacement, captionLook, overlays, templateId, captionScript, elements });
+    const { manualCaptions, captionPlacement, captionLook, overlays, templateId, templateLooks, captionScript, elements } = this.doc;
+    return clone({ manualCaptions, captionPlacement, captionLook, overlays, templateId, templateLooks, captionScript, elements });
   }
   mark(): void { this.past.push(this.snap()); if (this.past.length > 100) this.past.shift(); this.future = []; }
   /** Nothing changed after all. */

@@ -3,7 +3,7 @@
 // Types, keys and option names are stored in projects: never rename.
 import {
   CapKind, clone, getOv, newId, overrides, removeOv, setOv,
-  type Caption, type EffectMask, type OverlayEffect, type Placement, type ProjectDocument, type ProjectElement,
+  type Caption, type EffectMask, type OverlayEffect, type Placement, type TemplateLook, type ProjectDocument, type ProjectElement,
 } from '../model/document.ts';
 import { cho, col, look, normalize, num, styleFrom, Values, type Field } from './style.ts';
 import { placeAll } from './captions.ts';
@@ -90,18 +90,21 @@ export const WORDS = setting('words', 'Word by word', cho('appear', 'Appear', M,
   onAr, cho('translation', 'Translation', M, OFF_ON, 0), cho('number', 'Ayah number', M, OFF_ON, 1));
 
 const BY_TYPE = new Map([...EFFECTS, TRANSITION, WORDS].map(d => [d.type, d]));
-export const effectDef = (type: string): EffectDef | undefined => BY_TYPE.get(type);
+/** What an effect is called everywhere: its type, and for another one of the same its copy too ("nvGlow~ab12"). Whatever takes a type takes this. */
+export const effectKey = (o: OverlayEffect): string => (o.copy ? o.type + '~' + o.copy : o.type);
+export const effectType = (key: string): string => key.split('~', 1)[0]!;
+export const effectDef = (key: string): EffectDef | undefined => BY_TYPE.get(effectType(key));
 export const picksTarget = (d: EffectDef): boolean => d.section === 'video' && d.fields.some(f => f.key === 'video');
 
 // ---------------------------------------------------------------- rules
 export class Effect extends Values {
   readonly def: EffectDef; readonly enabled: boolean;
-  readonly mask: EffectMask | undefined; readonly start: number;
-  constructor(def: EffectDef, enabled: boolean, map: Record<string, string>, mask?: EffectMask, start = 0) { super(map); this.def = def; this.enabled = enabled; this.mask = mask; this.start = start; }
+  readonly mask: EffectMask | undefined; readonly start: number; readonly key: string;
+  constructor(def: EffectDef, enabled: boolean, map: Record<string, string>, mask?: EffectMask, start = 0, key = def.type) { super(map); this.key = key; this.def = def; this.enabled = enabled; this.mask = mask; this.start = start; }
   get onArabic(): boolean { return this.enabled && this.map['arabic'] !== 'Off'; }
   get onTranslation(): boolean { return this.enabled && this.map['translation'] !== 'Off'; }
 }
-const find = (doc: ProjectDocument, type: string): OverlayEffect | undefined => doc.overlays.find(o => o.type === type);
+const find = (doc: ProjectDocument, type: string): OverlayEffect | undefined => doc.overlays.find(o => effectKey(o) === type);
 const captionKey = (type: string, key: string): string => type + '/' + key;
 
 /** Default, then the project's value, then the caption's own (null = project level). */
@@ -114,14 +117,14 @@ export function resolveEffect(doc: ProjectDocument, type: string, c: Caption | n
   }
   if (targeted(def.fields) && getOv(o?.values, 'layer') === undefined) map['layer'] = map['video'] === 'Off' ? TEXT_ONLY : map['arabic'] === 'Off' && map['translation'] === 'Off' ? VIDEO_ONLY : TOGETHER; // set in the phone app
   const own = getOv(c?.overlayStyle, captionKey(type, 'on'));
-  return new Effect(def, own !== undefined ? own === '1' : !!o?.enabled, map, o?.mask, o?.start);
+  return new Effect(def, own !== undefined ? own === '1' : !!o?.enabled, map, o?.mask, o?.start, type);
 }
 export function sampleEffect(def: EffectDef): Effect {
   return new Effect(def, true, { ...Object.fromEntries(def.fields.map(f => [f.key, f.def])), ...def.sample });
 }
 function project(doc: ProjectDocument, type: string): OverlayEffect {
   let o = find(doc, type);
-  if (!o) doc.overlays.push((o = { type, enabled: false, values: overrides() }));
+  if (!o) { const [t, copy] = type.split('~') as [string, string?]; doc.overlays.push((o = { type: t, enabled: false, values: overrides(), ...(copy ? { copy } : {}) })); }
   return o;
 }
 const clearOwn = (doc: ProjectDocument, key: string): void => { for (const c of doc.manualCaptions) removeOv(c.overlayStyle, key); };
@@ -129,6 +132,37 @@ const clearOwn = (doc: ProjectDocument, key: string): void => { for (const c of 
 export function setEffect(doc: ProjectDocument, type: string, on: boolean, c: Caption | null = null): void {
   if (c) setOv(c.overlayStyle, captionKey(type, 'on'), on ? '1' : '0');
   else { const o = project(doc, type); if (on && !o.enabled) delete o.layer; /* switched on = in front */ o.enabled = on; clearOwn(doc, captionKey(type, 'on')); }
+  look.touch();
+}
+/** Every one of an effect that is on (for a caption: also what only this caption has), in the order they were added. */
+export const effectKeys = (doc: ProjectDocument, type: string, c: Caption | null = null): string[] =>
+  [...new Set([...(find(doc, type) ? [] : [type]), ...doc.overlays.filter(o => o.type === type).map(effectKey)])].filter(k => resolveEffect(doc, k, c).enabled);
+/** All effects that are on, copies side by side. */
+export const activeEffects = (doc: ProjectDocument, c: (d: EffectDef) => Caption | null = () => null): string[] => EFFECTS.flatMap(d => effectKeys(doc, d.type, c(d)));
+/** Its name, with a number from the second one on. */
+export function effectLabel(doc: ProjectDocument, key: string, c: Caption | null = null): string {
+  const n = effectKeys(doc, effectType(key), c).indexOf(key);
+  return effectDef(key)!.label + (n > 0 ? ' ' + (n + 1) : '');
+}
+/** One more of an effect, with its own settings, place, time and layer. Gives its key. */
+export function addEffect(doc: ProjectDocument, type: string, c: Caption | null = null): string {
+  if (!effectKeys(doc, type, c).length) { setEffect(doc, type, true, c); return type; }
+  if (!resolveEffect(doc, type, c).enabled) { resetEffect(doc, type, c); setEffect(doc, type, true, c); return type; } // the first was taken away: a fresh one in its place
+  const key = type + '~' + newId().slice(0, 8);
+  project(doc, key);
+  setEffect(doc, key, true, c);
+  return key;
+}
+/** Takes one away; a copy leaves nothing behind. */
+export function removeEffect(doc: ProjectDocument, key: string, c: Caption | null = null): void {
+  setEffect(doc, key, false, c);
+  const o = find(doc, key), own = (x: Caption) => x.overlayStyle.values.some(v => v.key.startsWith(key + '/'));
+  if (!o?.copy) return;
+  if (c && !o.enabled) c.overlayStyle.values = c.overlayStyle.values.filter(v => !v.key.startsWith(key + '/'));
+  if (!o.enabled && !(c && doc.manualCaptions.some(own))) {
+    doc.overlays = doc.overlays.filter(x => x !== o);
+    for (const x of doc.manualCaptions) x.overlayStyle.values = x.overlayStyle.values.filter(v => !v.key.startsWith(key + '/'));
+  }
   look.touch();
 }
 export function writeEffect(doc: ProjectDocument, type: string, key: string, value: string, c: Caption | null = null): void {
@@ -151,8 +185,10 @@ export function resetEffect(doc: ProjectDocument, type: string, c: Caption | nul
 }
 /** An effect has its time on the timeline, like a text. */
 export const effectShows = (o: OverlayEffect, t: number): boolean => t >= (o.start ?? 0) && ((o.end ?? -1) < 0 || t < o.end!);
-/** The effects that lie on the picture and are on: blocks on the timelines. */
-export const placedEffects = (doc: ProjectDocument): OverlayEffect[] => doc.overlays.filter(o => o.enabled && effectDef(o.type)?.section === 'video');
+/** The effects that are on for the whole project: blocks on the timelines. */
+export const placedEffects = (doc: ProjectDocument): OverlayEffect[] => doc.overlays.filter(o => o.enabled && EFFECTS.some(d => d.type === o.type));
+/** Text effects have their time too; one that only a caption has shows with it. */
+export const effectOnNow = (doc: ProjectDocument, key: string, t: number): boolean => { const o = find(doc, key); return !o || effectShows(o, t); };
 /** The whole canvas as a shape: how an effect without a mask is held on the picture (aspect = width / height). */
 export const wholeMask = (aspect: number): EffectMask => ({ ...newMask('rect'), w: Math.max(1, aspect), h: Math.max(1, 1 / aspect), feather: 0 });
 /** A plain rectangle over the whole canvas is no mask at all. */
@@ -310,7 +346,7 @@ export function applyTemplate(doc: ProjectDocument, t: Template, english: number
   placeAll(doc, { ...doc.captionPlacement, centerX: p.x, centerY: p.y, width: p.w, scale: p.size, trDetached: !p.together, trX: p.x, trY: p.trY, trWidth: p.trW, trScale: p.size });
   const name = doc.elements.find(e => e.kind === 'surah')?.surah ?? 0; // the surah somebody chose stays chosen
   const parts = doc.elements.filter(e => e.part), made = things.map(e => { // what the user put into a part of a template stays in it
-    const x: ProjectElement = { ...newElement(e.kind!), ...e, ...(e.kind === 'surah' ? { surah: name } : {}) }, old = parts.find(q => q.part && q.part === x.part && madeOwn(q));
+    const x: ProjectElement = { ...newElement(e.kind!), ...e, made: t.id, ...(e.kind === 'surah' ? { surah: name } : {}) }, old = parts.find(q => q.part && q.part === x.part && madeOwn(q));
     if (old) Object.assign(x, { text: old.text, mediaAssetId: old.mediaAssetId, ...(old.cutFrom ? { cutFrom: old.cutFrom } : {}) });
     if (x.part === 'person') stand(doc, x, x.size, x.y);
     return x;
@@ -318,6 +354,40 @@ export function applyTemplate(doc: ProjectDocument, t: Template, english: number
   doc.elements = [...doc.elements.filter(e => !(names && e.kind === 'surah') && !(e.mediaAssetId === FLOWER && !e.part) && !(e.part && (!madeOwn(e) || things.some(x => x.part === e.part)))), ...made];
   doc.templateId = t.id;
   look.touch();
+}
+
+/** The surah name a template brings, by its own first place. */
+const bringsSurah = (id: string): boolean => { const t = TEMPLATES.find(x => x.id === id); return !!t?.elements(t.places[0]!).some(e => e.kind === 'surah'); };
+/** Brought by the template that is on (older projects: known by what it is). */
+const brought = (doc: ProjectDocument, e: ProjectElement): boolean => !!e.made || !!e.part || e.mediaAssetId === FLOWER || (e.kind === 'surah' && bringsSurah(doc.templateId));
+/** Keeps how the template that is on looks now, with everything the user changed. */
+export function leaveTemplate(doc: ProjectDocument): void {
+  const { templateId: id, captionLook, captionPlacement, overlays, elements } = doc;
+  if (!id) return;
+  const captions = doc.manualCaptions.map(({ id, arabicStyle, translationStyle, overlayStyle, hasPlacement, placement }) => ({ id, arabicStyle, translationStyle, overlayStyle, hasPlacement, placement }));
+  doc.templateLooks = [...doc.templateLooks.filter(l => l.id !== id), clone({ id, captionLook, captionPlacement, overlays, elements: elements.filter(e => brought(doc, e)), captions })];
+}
+/** Chosen by the user: as it was left the last time, else as it was made. The one that is on stays exactly as it is. */
+export function chooseTemplate(doc: ProjectDocument, t: Template, english: number): void {
+  if (doc.templateId === t.id) return;
+  leaveTemplate(doc);
+  const was: TemplateLook | undefined = clone(doc.templateLooks.find(l => l.id === t.id));
+  if (!was) { applyTemplate(doc, t, english); return; }
+  const mine = doc.elements.filter(e => !brought(doc, e)), parts = doc.elements.filter(e => e.part && madeOwn(e));
+  doc.captionLook = { ...was.captionLook, translationId: doc.captionLook.translationId || was.captionLook.translationId };
+  doc.captionPlacement = was.captionPlacement;
+  doc.overlays = was.overlays;
+  dropOwnLooks(doc);
+  for (const c of doc.manualCaptions) { const { id: _, ...own } = was.captions.find(x => x.id === c.id) ?? { id: '', hasPlacement: false, placement: null }; Object.assign(c, own); }
+  for (const e of was.elements) { const now = parts.find(q => q.part === e.part); if (now && !madeOwn(e)) { if (e.part === 'person') { doc.elements = [...mine, ...was.elements]; changePicture(doc, e, now.mediaAssetId); if (now.cutFrom) e.cutFrom = now.cutFrom; } else Object.assign(e, { text: now.text, mediaAssetId: now.mediaAssetId }); } }
+  doc.elements = [...mine, ...was.elements];
+  doc.templateId = t.id;
+  look.touch();
+}
+/** Back to how it was made. What the user put into its parts (the person's picture, own words) stays, as do own texts. */
+export function originalTemplate(doc: ProjectDocument, t: Template, english: number): void {
+  doc.templateLooks = doc.templateLooks.filter(l => l.id !== t.id);
+  applyTemplate(doc, t, english);
 }
 
 // ---------------------------------------------------------------- the user's own presets
@@ -329,6 +399,7 @@ export const capturePreset = (doc: ProjectDocument, name: string): Preset => clo
   captionScript: doc.captionScript, elements: doc.elements.filter(e => e.kind !== 'logo' || builtIn(e.mediaAssetId) || e.part === 'person').map(e => (builtIn(e.mediaAssetId) || e.kind !== 'logo' ? e : { ...e, mediaAssetId: PERSON, cutFrom: '' })),
 });
 export function applyPreset(doc: ProjectDocument, preset: Preset): void {
+  leaveTemplate(doc);
   const p = clone(preset);
   doc.captionLook = p.captionLook;
   doc.captionScript = p.captionScript;

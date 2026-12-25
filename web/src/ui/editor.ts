@@ -4,7 +4,7 @@ import { Backdrop, CapKind, MediaKind, clipEnd, findMedia, newClip, type Caption
 import * as T from '../rules/timeline.ts';
 import { ClipMap, captionsOf, shownAt } from '../rules/captions.ts';
 import { look } from '../rules/style.ts';
-import { EFFECTS, TEMPLATES, applyTemplate, coversAll, effectDef, effectShows, placedEffects, setEffect, wholeMask } from '../rules/effects.ts';
+import { EFFECTS, TEMPLATES, applyTemplate, coversAll, effectDef, effectKey, effectLabel, effectShows, placedEffects, removeEffect, wholeMask } from '../rules/effects.ts';
 import { FX, drawOrder, moveThing, roomFor, settleLayers, thingLayers } from '../rules/layers.ts';
 import { elementFonts, drawElement, layoutCaption, type Layout, type Rect } from '../render/captionDraw.ts';
 import { Compositor, type FrameInput } from '../render/compositor.ts';
@@ -81,7 +81,7 @@ export class Editor {
 
   readonly things: Things = {
     things: () => { const { rows } = thingLayers(this.doc), row = (id: string) => rows.get(id) ?? 0; return [...this.doc.elements.map(e => ({ row: row(e.id), id: e.id, start: e.start, end: e.end, name: elementName(e), icon: e.kind === 'logo' ? 'image' as const : 'style' as const, effect: false })),
-      ...placedEffects(this.doc).map(o => ({ row: row(FX + o.type), id: FX + o.type, start: o.start ?? 0, end: o.end ?? -1, name: effectDef(o.type)!.label, icon: 'effects' as const, effect: true }))]; },
+      ...placedEffects(this.doc).map(o => ({ row: row(FX + effectKey(o)), id: FX + effectKey(o), start: o.start ?? 0, end: o.end ?? -1, name: effectLabel(this.doc, effectKey(o)), icon: 'effects' as const, effect: true }))]; },
     last: () => this.player.end, thing: () => this.thing, pickThing: id => this.pickThing(id), trimThing: (id, edge) => this.trimThing(id, edge),
     holdThing: id => { this.player.pause(); this.selected = null; if (id.startsWith(FX)) chooseEffect(id.slice(FX.length)); this.thingHost.select(id); }, moveThing: (id, start, end, row, fresh) => this.moveThing(id, start, end, row, fresh),
   };
@@ -637,17 +637,17 @@ export class Editor {
       },
     };
   }
-  private effectOf(id: string | null): OverlayEffect | undefined { return id?.startsWith(FX) ? this.doc.overlays.find(o => o.type === id.slice(FX.length)) : undefined; }
+  private effectOf(id: string | null): OverlayEffect | undefined { return id?.startsWith(FX) ? this.doc.overlays.find(o => effectKey(o) === id.slice(FX.length)) : undefined; }
   /** The effects panel shows this one's settings: its block and its mask are the selected ones. */
   effectChosen(type: string): void {
-    const id = type && effectDef(type)?.section === 'video' ? FX + type : null;
+    const id = type && this.effectOf(FX + type)?.enabled ? FX + type : null;
     if (id !== this.thing && (id || this.thing?.startsWith(FX))) this.thingHost.select(id);
   }
   private get aspect(): number { return T.ratioOf(this.doc.metadata.aspectRatio); }
   /** Everything that can be held on the picture now, the front one first. An effect without a mask covers the whole picture. */
   held(): Held[] {
     const { width: W, height: H } = this.canvas, side = Math.min(W, H), o = drawOrder(this.doc, this.player.time), l = this.captions ? this.layout : null, out: Held[] = [];
-    const effect = (e: OverlayEffect) => { const m = e.mask ?? wholeMask(this.aspect); out.push({ id: FX + e.type, mask: m, whole: !e.mask || m.invert, rect: { x: m.x * W - (m.w * side) / 2, y: m.y * H - (m.h * side) / 2, w: m.w * side, h: m.h * side } }); };
+    const effect = (e: OverlayEffect) => { if (effectDef(e.type)!.section === 'text') return; /* lies on the captions: they are held themselves */ const m = e.mask ?? wholeMask(this.aspect); out.push({ id: FX + effectKey(e), mask: m, whole: !e.mask || m.invert, rect: { x: m.x * W - (m.w * side) / 2, y: m.y * H - (m.h * side) / 2, w: m.w * side, h: m.h * side } }); };
     const steps = (list: typeof o.below) => { for (const s of [...list].reverse()) if (s.effect) effect(s.effect); else { const r = drawElement(null, this.doc, s.element, W, H, this.lib.still); if (r) out.push({ id: s.element.id, rect: r, mask: null, whole: false }); } };
     steps(o.above);
     [...o.text].reverse().forEach(effect);
@@ -661,7 +661,7 @@ export class Editor {
   changeMask(id: string, change: (m: EffectMask) => void): void { this.editThing(id + 'drag', () => { const o = this.effectOf(id); if (o) { change((o.mask ??= wholeMask(this.aspect))); look.touch(); } }); }
   /** Let go over the whole picture again = the whole video again. */
   settleMask(id: string): void { const o = this.effectOf(id); if (o?.mask && coversAll(o.mask, this.aspect)) { delete o.mask; look.touch(); this.touched(); } }
-  private removeThing(): void { const id = this.thing, fx = this.effectOf(id); this.editThing('delete' + id, () => { if (fx) setEffect(this.doc, fx.type, false); else this.doc.elements = this.doc.elements.filter(x => x.id !== id); }); this.thingHost.select(null); }
+  private removeThing(): void { const id = this.thing, fx = this.effectOf(id); this.editThing('delete' + id, () => { if (fx) removeEffect(this.doc, effectKey(fx)); else this.doc.elements = this.doc.elements.filter(x => x.id !== id); }); this.thingHost.select(null); }
   private thingRoom = -1;
   /** The timelines grow by the rows of texts and logos (three at most, more scroll). */
   private roomForThings(): void { const n = Math.min(3, rowCount(this.things.things())) * THING; if (n !== this.thingRoom) { this.thingRoom = n; this.root.style.setProperty('--things', n + 'px'); } }

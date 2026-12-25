@@ -127,9 +127,11 @@ export class CaptionsScreen {
     return t === null || this.showsTaps ? null : framePose(this.ed.doc, captionsOf(this.ed.doc, this.clip.id).filter(c => c.kind !== CapKind.Silence), t);
   }
   /** The texts and logos in the Text tab. */
-  openOthers(): void { if (this.ed.player.playing) this.ed.player.pause(); this.setTab('style'); (this.panels.style as StylePanel).openOthers(); }
+  openOthers(): void { if (this.ed.player.playing) this.ed.player.pause(); if (this.inTemplate()) return; this.setTab('style'); (this.panels.style as StylePanel).openOthers(); }
   /** The settings of the effect that was picked. */
-  openEffect(): void { if (this.ed.player.playing) this.ed.player.pause(); this.setTab('effects'); }
+  openEffect(): void { if (this.ed.player.playing) this.ed.player.pause(); if (!this.inTemplate()) this.setTab('effects'); }
+  /** With the template's settings open they show there. */
+  private inTemplate(): boolean { return tab === 'templates' && (this.panels.templates as TemplatePanel).takes(this.ed.thing); }
   newGesture(): void { this.burst.key = ''; }
   /** An edit of a text or logo: part of this screen's undo. */
   editThing(key: string, change: () => void): void {
@@ -312,11 +314,11 @@ export class CaptionsScreen {
     tab = t;
     this.tabs.refresh();
     if (t !== 'captions') this.tap?.closed();
-    if (t !== 'effects') { (this.panels.effects as EffectsPanel).close(); this.ed.effectChosen(''); }
+    if (t !== 'effects') { (this.panels.effects as EffectsPanel).close(); if (t !== 'templates') this.ed.effectChosen(''); }
     this.root.dataset['tab'] = this.timelineBox.dataset['tab'] = t;
     show(this.extra, t !== 'captions');
     if (t === 'captions') { this.content.replaceChildren(this.tapping ? this.tap!.root : this.groups); if (!this.tapping) this.fillList(); }
-    else { const p = this.panels[t]; this.content.replaceChildren(p.root); if (p instanceof Panel) p.rebuild(); }
+    else { const p = this.panels[t]; this.content.replaceChildren(p.root); if (p instanceof Panel) p.rebuild(); else if (p instanceof TemplatePanel) p.show(this.ed.thing); }
     this.refreshHistory();
     this.timeline.dirty = true;
     this.ed.relayout();

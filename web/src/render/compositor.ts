@@ -3,7 +3,7 @@
 // same inputs, so they give the same frame. Everything moves with the timeline time only.
 import shaderText from '../generated/shaders.json';
 import { getOv, type Caption, type EffectMask, type ProjectDocument, type ProjectElement } from '../model/document.ts';
-import { effectDef, effectShows, EFFECTS, TEXT_ONLY, picksTarget, elementLight, resolveEffect, sampleEffect, type Effect, type EffectDef } from '../rules/effects.ts';
+import { Effect, effectDef, effectKey, effectKeys, effectOnNow, effectShows, EFFECTS, TEXT_ONLY, picksTarget, elementLight, resolveEffect, sampleEffect, type EffectDef } from '../rules/effects.ts';
 import { look } from '../rules/style.ts';
 import { FX, drawOrder, thingLayers, type Step } from '../rules/layers.ts';
 import { HEAD, NATURE as GROWN, SHEET, noisePixels, rainSheet } from './natureFx.ts';
@@ -75,6 +75,12 @@ NATURE['fxFilmFrame'] = FILMS['fxOldFilm']!; // the same step: what it has no se
 NATURE['fxFaded'] = 'uniform float _fade; uniform vec4 _black, _white; void main() { vec4 c = texture(_MainTex, uv); o = vec4(mix(c.rgb, mix(_black.rgb, _white.rgb, c.rgb), _fade), c.a); }';
 NATURE['fadeTo'] = 'uniform float _Left; uniform vec4 _To; void main() { vec4 c = texture(_MainTex, uv); o = vec4(mix(_To.rgb, c.rgb, _Left), c.a); }';
 NATURE['faint'] ='uniform float _Faint; void main() { o = texture(_MainTex, uv) * _Faint; }';
+// A second gold (and more) over letters that are gold already: the same metal as the app's own pass, on text in linear light.
+NATURE['goldAgain'] = `uniform vec4 _ArBox, _TrBox, _Which, _Gold, _GoldLight, _GoldDark;
+float away(vec4 b) { vec2 d = abs(uv - b.xy - b.zw * 0.5) - b.zw * 0.5; d.x *= _Aspect; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
+void main() { vec4 c = texture(_MainTex, uv); bool ar = _Which.y < 0.5 || away(_ArBox) <= away(_TrBox); vec4 b = ar ? _ArBox : _TrBox; vec2 p = (uv - b.xy) / b.zw;
+  float s = clamp((cos((dot(p.yx, vec2(1.7, 0.35)) - 0.2) * TAU) * 0.5 + 0.45) / 0.9, 0.0, 1.0); s = s * s * (3.0 - 2.0 * s);
+  o = vec4(mix(c.rgb, mix(_GoldDark.rgb, _GoldLight.rgb, s) * max(c.r, max(c.g, c.b)), ar ? _Gold.x : _Gold.y), c.a); }`;
 NATURE['merge'] = 'uniform sampler2D _Before, _After; void main() { vec4 c = texture(_MainTex, uv); o = vec4(clamp(c.rgb + texture(_After, uv).rgb - texture(_Before, uv).rgb, 0.0, 1.0), c.a); }';
 const SHADERS = shaderText as Record<string, { f: string; v?: string }>;
 type V = number | readonly number[] | WebGLTexture;
@@ -381,7 +387,7 @@ export class Compositor {
   /** Bent by a small map. Strong ones would show its steps: in an export those are worked out at every point. */
   private bends(e: Effect): boolean { return BENDS.includes(e.def.type) && this.half && !this.slowWay && (this.detail < 1 || this.bendBy(e) <= 0.35); }
   private bendOf(e: Effect, v: Record<string, V>, w: number, h: number, now: number): WebGLTexture {
-    const mw = this.detail < 1 ? 256 : Math.max(256, Math.round(w / (this.bendBy(e) > 0.06 ? 2 : 5))), at = [e.def.type, mw, now, look.version].join(), k = 1080 / Math.min(w, h);
+    const mw = this.detail < 1 ? 256 : Math.max(256, Math.round(w / (this.bendBy(e) > 0.06 ? 2 : 5))), at = [e.key, mw, now, look.version].join(), k = 1080 / Math.min(w, h);
     if (this.bendKey !== at || !this.bendMap) { this.free(this.bendMap); this.bendMap = this.take(mw, Math.max(16, Math.round((mw * h) / w)), true); this.pass(e.def.type + 'Map', this.bendMap, { ...v, _Size: [w * k, h * k, 0, 0] }); this.bendKey = at; }
     return this.bendMap.tex;
   }
@@ -499,7 +505,7 @@ export class Compositor {
       }
       this.direct = last && i === list.length - 1 && this.detail >= 1 && !this.slowWay && !!NATURE[e.def.type];
       const after1 = list[i + 1];
-      this.asLight = this.detail >= 1 && !this.slowWay && !!NATURE[e.def.type] && after1?.def.type === 'nvGlow' && !after1.mask;
+      this.asLight = this.detail >= 1 && !this.slowWay && !!NATURE[e.def.type] && after1?.def.type === 'nvGlow' && !after1.mask && !frame.flat && e.def.type !== 'nvGlow' && !MANY.has(e.def.type); // (there is one such sheet: never read and written at once, as with several glows in a row)
       const type = e.def.type, adds = COVERS.has(type) && e.raw('blend_mode') !== 'Overlay';
       if (this.detail >= 1 || !(LIGHT.has(type) || adds)) {
         frame = next(e, frame);
@@ -537,7 +543,7 @@ export class Compositor {
     if (this.fixed && e.def.type !== 'nv8Bit') { // (its palette is slower written in)
       const v = { ...this.settings(e, w, h, {}, zoom, lin), ...skipOf(m), ...shape, _SkipHow: m ? skipOf(m)['_SkipHow'] ?? 0 : 0, _Size: [(w * 1080) / Math.min(w, h), (h * 1080) / Math.min(w, h), 0, 0] } as Record<string, V>;
       for (const k of ['_Res', '_Zoom', '_MainTex_TexelSize', ...(v['_drift'] ? ['_evolution'] : [])]) delete v[k];
-      this.stable = { id: e.def.type + lin + w + 'x' + h + look.version, values: v };
+      this.stable = { id: e.key + lin + w + 'x' + h + look.version, values: v };
     }
     if (!shape) { const all = this.effect(e, src, t, zoom, lin); this.stable = null; return all; }
     this.inMask = !this.slowWay && NATURE[e.def.type] ? shape : null;
@@ -620,15 +626,18 @@ export class Compositor {
     const l = this.layout;
     if (!l) return base;
     const real = motionOf(l, input.local), still = (p: Pose): boolean => !p.x && !p.y && p.sx === 1 && p.sy === 1 && !p.angle;
-    const textFx = ['textGlow', 'textSweep', 'textGold', 'textGlitch'].some(k => resolveEffect(doc, k, c).enabled) || doc.overlays.some(o => o.enabled && getOv(o.values, 'layer') === TEXT_ONLY);
+    // Every one that is on now, the front one last. Several of one kind work one after another.
+    const { rows } = thingLayers(doc), at = (e: Effect) => rows.get(FX + e.key) ?? 0, on = (type: string): Effect[] => effectKeys(doc, type, c).filter(k => effectOnNow(doc, k, input.time)).map(k => resolveEffect(doc, k, c)).sort((a, b) => at(b) - at(a));
+    const golds = on('textGold'), sweeps = on('textSweep'), glitches = on('textGlitch'), glows = on('textGlow');
+    const textFx = !!(golds.length + sweeps.length + glitches.length + glows.length) || doc.overlays.some(o => o.enabled && getOv(o.values, 'layer') === TEXT_ONLY);
     // A caption that only fades is written once and laid on fainter, not written anew for every picture.
     const fades = !!real && !real.ar && !real.tr && still(real.arabic) && still(real.translation) && !textFx && !l.ar.style.on('textBox') && !l.tr?.style.on('textBox');
     const m = fades ? null : real, key = lk + motionKey(m);
     const changed = [this.sheet(this.text.ar, key, w, h, ctx => { drawArabic(ctx, l, m); return true; }), this.sheet(this.text.tr, key, w, h, ctx => { drawTranslation(ctx, l, m); return !!l.tr; })].some(Boolean);
     const ar = this.text.ar, tr = this.text.tr;
-    const fx = { glow: resolveEffect(doc, 'textGlow', c), sweep: resolveEffect(doc, 'textSweep', c), gold: resolveEffect(doc, 'textGold', c), glitch: resolveEffect(doc, 'textGlitch', c) };
-    const shared = SHARED.map(d => resolveEffect(doc, d.type, c)).filter(e => e.raw('layer') === TEXT_ONLY && doc.overlays.some(o => o.type === e.def.type && effectShows(o, input.time))).filter(e => e.onArabic || (tr.any && e.onTranslation));
-    if (shared.length > 1) { const { rows } = thingLayers(doc), at = (e: Effect) => rows.get(FX + e.def.type) ?? 0; shared.sort((a, b) => at(b) - at(a)); }
+    const off = (type: string): Effect => new Effect(effectDef(type)!, false, sampleEffect(effectDef(type)!).map), fx = { glow: glows.at(-1) ?? off('textGlow'), sweep: sweeps[0] ?? off('textSweep'), gold: golds[0] ?? off('textGold'), glitch: glitches[0] ?? off('textGlitch') };
+    const shared = SHARED.flatMap(d => doc.overlays.filter(o => o.type === d.type && effectShows(o, input.time)).map(o => resolveEffect(doc, effectKey(o), c))).filter(e => e.raw('layer') === TEXT_ONLY).filter(e => e.onArabic || (tr.any && e.onTranslation));
+    shared.sort((a, b) => at(b) - at(a));
     if (!shared.length && !Object.values(fx).some(e => e.enabled)) {
       const near = (b: { rect: Rect; size: number }): Rect | null => (m ? null : { x: b.rect.x - b.size - h * 0.12, y: b.rect.y - b.size - h * 0.12, w: b.rect.w + b.size * 2 + h * 0.24, h: b.rect.h + b.size * 2 + h * 0.24 }); // shadow, line and overhanging marks
       this.over(ar.tex, base, fades ? real.arabic.alpha : 1, l.ar.style.num('barLength') > 60 ? null : near(l.ar));
@@ -637,15 +646,21 @@ export class Compositor {
     }
     // Text in linear light: gold on the letters, glow kept while the text stands still, then sweep and glitch.
     const boxes = { _ArBox: this.box(l.ar.rect, w, h), _TrBox: this.box(l.tr?.rect, w, h) }, who = (e: Effect, k = 1) => [e.onArabic ? k : 0, tr.any && e.onTranslation ? k : 0, 0, 0];
-    const gk = key + look.version;
+    const gk = key + look.version + [...golds, ...glows].map(e => e.key).join();
     if (changed || gk !== this.keys.glow || !this.kept.layer) {
       this.keys.glow = gk;
       this.free(this.kept.layer, this.kept.plain);
       this.kept = { layer: null, plain: null };
       const gAr = fx.glow.onArabic, gTr = tr.any && fx.glow.onTranslation, gold = { ...boxes, _Gold: who(fx.gold, fx.gold.num('strength') / 100), _GoldLight: linear(fx.gold.raw('light')), _GoldDark: linear(fx.gold.raw('dark')) };
       const letters = (a: boolean, b: boolean): Target => {
-        const t = this.take(w, h, true);
+        let t = this.take(w, h, true);
         this.pass(GLOW + 0, t, { ...gold, _MainTex: a ? ar.tex : this.black, _TrTex: b ? tr.tex : this.black, _Which: [a ? 1 : 0, b ? 1 : 0, 0, 0] });
+        for (const g of golds.slice(1)) { // another gold over the letters as they are now
+          const n = this.take(w, h, true), [ka, kt] = who(g, g.num('strength') / 100);
+          this.pass('goldAgain', n, { ...boxes, _MainTex: t.tex, _Aspect: w / h, _Which: [0, tr.any ? 1 : 0, 0, 0], _Gold: [a ? ka! : 0, b ? kt! : 0, 0, 0], _GoldLight: linear(g.raw('light')), _GoldDark: linear(g.raw('dark')) });
+          this.free(t);
+          t = n;
+        }
         return t;
       };
       this.kept.plain = letters(!gAr, tr.any && !gTr);
@@ -653,18 +668,22 @@ export class Compositor {
       this.kept.layer = gAr || gTr ? this.glow(lit, fx.glow) : lit;
       if (this.kept.layer !== lit) this.free(lit);
     }
-    const t = input.time, every = Math.max(0.5, fx.sweep.num('every')), at = (t - Math.floor(t / every) * every) / Math.min(1.2, every), wide = 0.04 + 0.36 * (fx.sweep.num('width') / 100);
-    const x0 = 1 + 2.5 * wide, moves = fx.sweep.enabled || fx.glitch.enabled, kind = moves ? '.TEXT_FX' : '';
-    const v: Record<string, V> = {
-      ...boxes, _PlainTex: this.kept.plain!.tex, _LayerTex: this.kept.layer!.tex, _T: t, _Wide: w, _Aspect: w / h,
-      _Sweep: at <= 1 ? who(fx.sweep, fx.sweep.num('strength') / 100) : [0, 0, 0, 0], _SweepAt: [x0 + (-2.5 * wide - x0) * at, wide, 0, 0], _SweepColor: linear(fx.sweep.raw('color')),
-      _Tear: who(fx.glitch, fx.glitch.num('strength') / 100), _Often: fx.glitch.num('often') / 100, _Split: fx.glitch.num('split') / 100,
+    const t = input.time, again = Math.max(sweeps.length, glitches.length);
+    /** The n-th sweep and the n-th glitch: one step does both. */
+    const moving = (n: number): Record<string, V> => {
+      const sweep = sweeps[n] ?? off('textSweep'), glitch = glitches[n] ?? off('textGlitch'), every = Math.max(0.5, sweep.num('every')), at = (t - Math.floor(t / every) * every) / Math.min(1.2, every), wide = 0.04 + 0.36 * (sweep.num('width') / 100), x0 = 1 + 2.5 * wide;
+      return {
+        _Sweep: at <= 1 ? who(sweep, sweep.num('strength') / 100) : [0, 0, 0, 0], _SweepAt: [x0 + (-2.5 * wide - x0) * at, wide, 0, 0], _SweepColor: linear(sweep.raw('color')),
+        _Tear: who(glitch, glitch.num('strength') / 100), _Often: glitch.num('often') / 100, _Split: glitch.num('split') / 100,
+      };
     };
+    const kind = again ? '.TEXT_FX' : '', v: Record<string, V> = { ...boxes, _PlainTex: this.kept.plain!.tex, _LayerTex: this.kept.layer!.tex, _T: t, _Wide: w, _Aspect: w / h, ...moving(0) };
     const out = this.take(w, h), under = { _BaseTex: base.tex, _BaseRect: [0, 0, 1, 1], _BackColor: [0, 0, 0, 1] };
-    if (!shared.length) this.pass(GLOW + 6 + kind, out, { ...v, ...under });
+    if (!shared.length && again < 2) this.pass(GLOW + 6 + kind, out, { ...v, ...under });
     else { // effects that lie on the captions too: the same shader and time as on the video, so both move as one
       let text = this.take(w, h, true);
       this.pass(GLOW + 9 + kind, text, v);
+      for (let n = 1; n < again; n++) { const more = this.take(w, h, true); this.pass(GLOW + 9 + kind, more, { ...v, ...moving(n), _PlainTex: this.black, _LayerTex: text.tex }); this.free(text); text = more; }
       for (const e of shared) {
         const a = e.onArabic, b = tr.any && e.onTranslation;
         if (a && (b || !tr.any)) { const n = this.apply(e, text, { _T: t }, 1, true); this.free(text); text = n; continue; }
@@ -729,7 +748,7 @@ export class Compositor {
       const s = list[i]!;
       if (s.effect) {
         while (list[n]?.effect) n++;
-        frame = this.chain(list.slice(i, n).map(x => resolveEffect(doc, x.effect!.type)), frame, t, last && n === list.length);
+        frame = this.chain(list.slice(i, n).map(x => resolveEffect(doc, effectKey(x.effect!))), frame, t, last && n === list.length);
       } else if (turns(s)) this.sprite(s.element, frame, time, elementLight(s.element, time, end));
       else {
         while (list[n]?.element && !turns(list[n]) && !alone(s) && !alone(list[n])) n++;
@@ -750,7 +769,7 @@ export class Compositor {
   render(input: FrameInput): void {
     if (this.lost) return;
     const { doc, time } = input, w = this.canvas.width, h = this.canvas.height;
-    const order = drawOrder(doc, time), under = order.video.map(o => resolveEffect(doc, o.type)), cover = this.slowWay ? -1 : under.findLastIndex(hides);
+    const order = drawOrder(doc, time), under = order.video.map(o => resolveEffect(doc, effectKey(o))), cover = this.slowWay ? -1 : under.findLastIndex(hides);
     let frame: Target;
     if (cover >= 0) { frame = this.take(w, h); const gl = this.gl, c = gamma(under[cover]!.raw('fill_color2')); gl.bindFramebuffer(gl.FRAMEBUFFER, frame.fb); gl.clearColor(c[0]!, c[1]!, c[2]!, 1); gl.clear(gl.COLOR_BUFFER_BIT); } // a full colour hides whatever is below it
     else frame = this.fit(input, w, h);

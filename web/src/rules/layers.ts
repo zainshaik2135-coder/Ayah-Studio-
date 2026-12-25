@@ -1,9 +1,9 @@
 // The layers of the texts, logos and effects: rows on the timeline, row 0 = the top one = in front. The same rules as the
 // app's SubLayers: free in time and across rows, nothing snaps, a drop on something else opens a new row there (behind it when pulled down, in front when pulled up).
 import type { OverlayEffect, ProjectDocument, ProjectElement } from '../model/document.ts';
-import { TOGETHER, VIDEO_ONLY, effectDef, effectShows, elementShows, placedEffects, resolveEffect } from './effects.ts';
+import { TOGETHER, VIDEO_ONLY, effectDef, effectKey, effectShows, elementShows, placedEffects, resolveEffect } from './effects.ts';
 
-/** Effects among the texts and logos: this and their type. */
+/** Effects among the texts and logos: this and their key. */
 export const FX = 'fx:';
 const EPS = 1e-6;
 interface Item { id: string; of: ProjectElement | OverlayEffect; start: number; end: number; /** Lies on everything behind it, texts too. */ cover: boolean }
@@ -13,8 +13,8 @@ const free = (row: readonly Item[], it: Item): boolean => !row.some(o => meet(o,
 
 /** From back to front as they lie when nobody chose: video effects, pictures that turn, texts and logos, effects on everything. */
 function items(doc: ProjectDocument): Item[] {
-  const fx = placedEffects(doc).map(o => ({ o, d: effectDef(o.type)!, layer: resolveEffect(doc, o.type).raw('layer') })).sort((a, b) => a.d.slot - b.d.slot);
-  const effects = (on: (layer: string) => boolean): Item[] => fx.filter(x => on(x.layer)).map(x => ({ id: FX + x.o.type, of: x.o, start: x.o.start ?? 0, end: last(x.o.end), cover: x.layer === TOGETHER }));
+  const fx = placedEffects(doc).map(o => ({ o, d: effectDef(o.type)!, layer: resolveEffect(doc, effectKey(o)).raw('layer') })).sort((a, b) => a.d.slot - b.d.slot);
+  const effects = (on: (layer: string) => boolean): Item[] => fx.filter(x => on(x.layer)).map(x => ({ id: FX + effectKey(x.o), of: x.o, start: x.o.start ?? 0, end: last(x.o.end), cover: x.layer === TOGETHER }));
   const things = (turning: boolean): Item[] => doc.elements.filter(e => (e.kind === 'logo' && !!e.spin) === turning).map(e => ({ id: e.id, of: e, start: e.start, end: last(e.end), cover: false }));
   return [...effects(l => l === VIDEO_ONLY), ...things(true), ...things(false), ...effects(l => l !== VIDEO_ONLY && l !== TOGETHER), ...effects(l => l === TOGETHER)];
 }
@@ -88,7 +88,7 @@ export function drawOrder(doc: ProjectDocument, t: number): { video: OverlayEffe
     if (!it.id.startsWith(FX)) { const element = it.of as ProjectElement; if (elementShows(element, t)) (out.above.length ? out.above : out.below).push({ element }); continue; }
     const effect = it.of as OverlayEffect;
     if (!effectShows(effect, t)) continue;
-    if (it.cover) out.above.push({ effect }); else if (resolveEffect(doc, effect.type).raw('layer') === VIDEO_ONLY) out.video.push(effect); else out.text.push(effect);
+    if (it.cover) out.above.push({ effect }); else if (resolveEffect(doc, effectKey(effect)).raw('layer') === VIDEO_ONLY) out.video.push(effect); else out.text.push(effect);
   }
   return out;
 }

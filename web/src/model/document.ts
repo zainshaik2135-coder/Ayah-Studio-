@@ -71,6 +71,8 @@ export interface EffectMask {
 }
 export interface OverlayEffect {
   type: string; enabled: boolean; values: Overrides;
+  /** Web only: another one of the same effect. Together with the type its name everywhere (`effectKey`); the first has none. */
+  copy?: string;
   /** Web only. No mask = the whole picture; no times = the whole video (end -1 = to its end). */
   mask?: EffectMask | undefined; start?: number; end?: number;
   /** Web only: the row on the timeline, 0 = the top one = in front (rules/layers.ts). */
@@ -83,6 +85,7 @@ export interface ProjectElement {
   x: number; y: number; size: number; opacity: number; color: string; font: string; bold: boolean; shadow: boolean;
   /** Web only, pictures: degrees turned per second; drawn in `color`. */
   spin?: number; tint?: boolean;
+  /** Web only: the template that brought it. */ made?: string;
   /** Web only: seconds it takes to come and to go; light around it, 0..2. */
   fadeIn?: number; fadeOut?: number; glow?: number;
   /** Web only, pictures: the picture before its background was removed. */
@@ -95,6 +98,11 @@ export interface ProjectElement {
   layer?: number;
 }
 
+/** Web only: how the user left a template, for when it is chosen again. */
+export interface TemplateLook {
+  id: string; captionLook: CaptionLook; captionPlacement: Placement; overlays: OverlayEffect[]; elements: ProjectElement[];
+  captions: Pick<Caption, 'id' | 'arabicStyle' | 'translationStyle' | 'overlayStyle' | 'hasPlacement' | 'placement'>[];
+}
 export interface ProjectDocument {
   schemaVersion: number;
   metadata: { id: string; name: string; aspectRatio: Aspect; createdAtUnixMs: number; updatedAtUnixMs: number };
@@ -112,6 +120,7 @@ export interface ProjectDocument {
   overlays: OverlayEffect[];
   elements: ProjectElement[];
   templateId: string;
+  templateLooks: TemplateLook[];
   captionScript: number;
 }
 
@@ -153,7 +162,7 @@ export function newProject(name: string, now = Date.now()): ProjectDocument {
     media: [], videoClips: [], ends: { fadeIn: 0, fadeOut: 0, colour: '#000000', textApart: false }, audioClips: [], captions: [], manualCaptions: [], tapTakes: [], activeCaptionMediaId: '',
     captionPlacement: placement(), captionBackdrop: { kind: Backdrop.Colour, colour: { r: 0, g: 0, b: 0 }, mediaAssetId: '' },
     captionLook: { arabic: overrides(), translation: overrides(), translationId: 0 }, overlays: [], elements: [],
-    templateId: '', captionScript: DEFAULT_SCRIPT,
+    templateId: '', templateLooks: [], captionScript: DEFAULT_SCRIPT,
   };
 }
 
@@ -165,7 +174,7 @@ export function openDocument(raw: unknown): ProjectDocument {
   if (d.schemaVersion > SCHEMA_VERSION) throw new Error('This project was made with a newer version of Ayah Studio.');
   const base = newProject('x');
   const doc = { ...base, ...d } as ProjectDocument;
-  for (const key of ['media', 'videoClips', 'audioClips', 'captions', 'manualCaptions', 'tapTakes', 'overlays', 'elements'] as const)
+  for (const key of ['media', 'videoClips', 'audioClips', 'captions', 'manualCaptions', 'tapTakes', 'overlays', 'elements', 'templateLooks'] as const)
     if (!Array.isArray(doc[key])) (doc as unknown as Record<string, unknown>)[key] = [];
   doc.captionPlacement = { ...placement(), ...d.captionPlacement };
   doc.captionBackdrop = { ...base.captionBackdrop, ...d.captionBackdrop };

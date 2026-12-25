@@ -235,9 +235,13 @@ textarea.field { min-height: 48px; height: 48px; resize: vertical; }
 .panel-body:not(:has(> .group)) > .tiles { flex: 1 1 0; min-height: 120px; max-height: none; align-content: start; }
 .tile { display: grid; gap: 2px; padding: 2px 2px 3px; border: 0; border-radius: 10px; background: var(--fill); color: var(--soft); font-size: 10.5px; font-weight: 600; min-width: 0; }
 .tile canvas { width: 100%; border-radius: 8px; background: #101012; display: block; }
+.tile[data-n] { position: relative; } .tile[data-n]::after { content: attr(data-n); position: absolute; top: 5px; right: 5px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--text); color: #131315; font-size: 11px; line-height: 17px; text-align: center; }
 .tile span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile.on { background: var(--accent); color: var(--text); }
 .tile.chosen { outline: 2px solid var(--text); outline-offset: -2px; }
+.card > .icon:last-child { transition: rotate .15s; } .card.open > .icon:last-child { rotate: 180deg; }
+.template-settings { display: flex; flex-direction: column; gap: 6px; padding: 2px 0 6px; } .template-settings > .btn { align-self: flex-start; } .template-settings > .chips { flex: none; }
+.panel.inline { flex: none; } .inline > .panel-body { flex: none; overflow: visible; padding: 0; } .part-head > h3 { flex: 1 1 auto; } .part-head > .btn { flex: none; }
 .btn.card { width: 100%; justify-content: flex-start; min-height: 34px; } .btn.card.on { background: var(--accent); }
 .preset { display: flex; } .preset .card { flex: 1; width: auto; }
 .adds { display: grid; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); gap: 5px; } .adds .btn { min-height: 30px; padding: 0 4px; gap: 4px; font-size: 12px; } .adds .icon { width: 14px; height: 14px; }

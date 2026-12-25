@@ -6,7 +6,7 @@ import * as T from '../src/rules/timeline.ts';
 import { CaptionSession, Grouping, TapText, captionsFrom, moveCut, wordEdges, wordEnds } from '../src/rules/captions.ts';
 import { TapTimer, reaction, silenceBefore } from '../src/rules/tap.ts';
 import { resolveStyle, writeStyle, FIELDS } from '../src/rules/style.ts';
-import { EFFECTS, TRANSITIONS, TEMPLATES, applyTemplate, changePicture, elementLight, firstCaption, capturePreset, applyPreset, resolveEffect, setEffect, setLayer, writeEffect, newElement, wholeMask, coversAll } from '../src/rules/effects.ts';
+import { EFFECTS, TRANSITIONS, TEMPLATES, applyTemplate, changePicture, elementLight, firstCaption, capturePreset, applyPreset, resolveEffect, setEffect, setLayer, writeEffect, newElement, wholeMask, coversAll, addEffect, removeEffect, effectKeys, effectLabel, activeEffects, chooseTemplate, originalTemplate, placedEffects, effectKey } from '../src/rules/effects.ts';
 import { drawOrder, landing, moveThing, roomFor, settleLayers, thingLayers } from '../src/rules/layers.ts';
 const layerOf = { 'Video only': 'video', 'Text only': 'text' } as const;
 const effectsOn = (doc: ProjectDocument, l: string): string[] => { const o = drawOrder(doc, 0); return (l === 'Video and text' ? o.above.flatMap(s => s.effect ?? []) : o[layerOf[l as 'Video only']]).map(e => e.type); };
@@ -300,4 +300,41 @@ test('layers: things that do not meet share a row, edges stop at the neighbours,
 });
 test('an effect on the whole video is a full box, and a full box is the whole video again', () => {
   for (const a of [16 / 9, 1, 0.8, 9 / 16]) { const m = wholeMask(a); assert.ok(coversAll(m, a)); assert.ok(!coversAll({ ...m, w: m.w * 0.9 }, a)); assert.ok(!coversAll({ ...m, feather: 0.1 }, a)); }
+});
+test('an effect can be added many times: each has its own settings, place, time and layer', () => {
+  const doc = project(); doc.overlays = []; doc.elements = [];
+  const a = addEffect(doc, 'nvGlow'), b = addEffect(doc, 'nvGlow'), c = addEffect(doc, 'nvGlow');
+  assert.equal(a, 'nvGlow'); assert.equal(new Set([a, b, c]).size, 3); assert.deepEqual(effectKeys(doc, 'nvGlow'), [a, b, c]);
+  assert.deepEqual([a, b, c].map(k => effectLabel(doc, k)), ['Glow', 'Glow 2', 'Glow 3']);
+  writeEffect(doc, b, 'intensity', '2'); setLayer(doc, c, 'Video only');
+  assert.equal(resolveEffect(doc, b).num('intensity'), 2); assert.notEqual(resolveEffect(doc, a).num('intensity'), 2); assert.equal(resolveEffect(doc, b).key, b);
+  assert.equal(resolveEffect(doc, a).raw('layer'), 'Video and text'); assert.equal(resolveEffect(doc, c).raw('layer'), 'Video only');
+  settleLayers(doc); const { rows } = thingLayers(doc); assert.equal(new Set([a, b, c].map(k => rows.get('fx:' + k))).size, 3, 'a row each');
+  assert.ok(moveThing(doc, 'fx:' + b, 2, 4, -1)); const o = placedEffects(doc).find(x => effectKey(x) === b)!; assert.deepEqual([o.start, o.end], [2, 4]);
+  assert.equal(placedEffects(doc).find(x => effectKey(x) === a)!.start ?? 0, 0, 'the first stays');
+  assert.equal(drawOrder(doc, 3).above.length, 2); assert.equal(drawOrder(doc, 1).above.length, 1);
+  assert.deepEqual(openDocument(structuredClone(doc)), doc);
+  removeEffect(doc, b); assert.deepEqual(effectKeys(doc, 'nvGlow'), [a, c]); assert.equal(effectLabel(doc, c), 'Glow 2'); assert.ok(!doc.overlays.some(x => effectKey(x) === b));
+  removeEffect(doc, a); assert.deepEqual(effectKeys(doc, 'nvGlow'), [c]); assert.equal(addEffect(doc, 'nvGlow'), a, 'the first place is taken again');
+});
+test('text effects many times too, also for one caption alone; they are blocks with a time', () => {
+  const doc = project(); doc.overlays = []; const [cap, other] = [1, 2].map(n => ({ ...newCaption(), id: 'c' + n })) as [Caption, Caption]; doc.manualCaptions = [cap, other];
+  const a = addEffect(doc, 'textGold'), b = addEffect(doc, 'textGold', cap);
+  assert.deepEqual(effectKeys(doc, 'textGold'), [a]); assert.deepEqual(effectKeys(doc, 'textGold', cap), [a, b]); assert.deepEqual(effectKeys(doc, 'textGold', other), [a]);
+  writeEffect(doc, b, 'strength', '50', cap); assert.equal(resolveEffect(doc, b, cap).num('strength'), 50); assert.notEqual(resolveEffect(doc, a, cap).num('strength'), 50);
+  assert.deepEqual(placedEffects(doc).map(effectKey), [a]); assert.ok(thingLayers(doc).rows.has('fx:' + a));
+  removeEffect(doc, b, cap); assert.deepEqual(effectKeys(doc, 'textGold', cap), [a]); assert.equal(doc.overlays.length, 1); assert.ok(!cap.overlayStyle.values.some(v => v.key.includes('~')));
+});
+test('templates keep what the user changed; only `return to original` puts them back', () => {
+  const doc = project(), t = (id: string) => TEMPLATES.find(x => x.id === id)!, light = t('light'), flower = t('flower');
+  chooseTemplate(doc, light, 20); const made = JSON.stringify([doc.overlays, doc.captionLook]);
+  writeEffect(doc, 'nvGlow', 'intensity', '3'); const more = addEffect(doc, 'nvGlow'); const person = doc.elements.find(e => e.part === 'person')!; person.x = 0.2; doc.elements.push({ ...newElement('text'), id: 'mine', text: 'mine' });
+  chooseTemplate(doc, light, 20); assert.equal(resolveEffect(doc, 'nvGlow').num('intensity'), 3, 'chosen again: nothing moves'); assert.equal(doc.elements.find(e => e.part === 'person')!.x, 0.2);
+  chooseTemplate(doc, flower, 20); assert.equal(doc.templateId, 'flower'); assert.notEqual(resolveEffect(doc, 'nvGlow').num('intensity'), 3); assert.ok(!doc.elements.some(e => e.part === 'person')); assert.ok(doc.elements.some(e => e.id === 'mine'));
+  doc.elements.find(e => e.id === 'mine')!.text = 'still mine'; writeEffect(doc, 'nvSnowFlake', 'opacity', '0.9');
+  chooseTemplate(doc, light, 20); assert.equal(resolveEffect(doc, 'nvGlow').num('intensity'), 3, 'as it was left'); assert.ok(effectKeys(doc, 'nvGlow').includes(more)); assert.equal(doc.elements.find(e => e.part === 'person')!.x, 0.2);
+  assert.deepEqual(doc.elements.filter(e => e.id === 'mine').map(e => e.text), ['still mine'], 'own texts once, as they are now'); assert.ok(!doc.elements.some(e => e.mediaAssetId === 'builtin:flower'));
+  originalTemplate(doc, light, 20); assert.equal(JSON.stringify([doc.overlays, doc.captionLook]), made, 'as it was made'); assert.notEqual(doc.elements.find(e => e.part === 'person')!.x, 0.2); assert.ok(doc.elements.some(e => e.id === 'mine'), 'own texts stay');
+  chooseTemplate(doc, flower, 20); assert.equal(resolveEffect(doc, 'nvSnowFlake').num('opacity'), 0.9);
+  assert.deepEqual(openDocument(structuredClone(doc)), doc);
 });

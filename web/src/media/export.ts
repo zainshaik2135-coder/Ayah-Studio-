@@ -8,7 +8,7 @@ import { Backdrop, CapKind, MediaKind, clipEnd, clone, findMedia, gain, type Pro
 import { ClipMap, activeAt, captionsOf } from '../rules/captions.ts';
 import { fontKey, resolveStyle } from '../rules/style.ts';
 import { captionClipAt, projectEnd, sourceTime, videoAt, videoSize } from '../rules/timeline.ts';
-import { effectShows, resolveEffect } from '../rules/effects.ts';
+import { effectKey, effectShows, resolveEffect } from '../rules/effects.ts';
 import { drawOrder } from '../rules/layers.ts';
 import { framePose } from '../rules/motion.ts';
 import { elementFonts, elementsKey, motionKey, motionOf } from '../render/captionDraw.ts';
@@ -190,7 +190,7 @@ export async function exportVideo(live: ProjectDocument, lib: Library, o: Export
     started = true;
 
     const spoken = new Map([...doc.videoClips, ...doc.audioClips].map(x => [x.id, { map: new ClipMap(x), caps: captionsOf(doc, x.id).filter(c => c.kind !== CapKind.Silence) }]));
-    const b = doc.captionBackdrop, back = '#' + [b.colour.r, b.colour.g, b.colour.b].map(v => v.toString(16).padStart(2, '0')).join(''), total = Math.max(1, Math.round(seconds * o.rate)), moves = movesByItself(doc), hidden = drawOrder(doc, 0).video.some(o => hides(resolveEffect(doc, o.type)) && (o.end ?? -1) < 0);
+    const b = doc.captionBackdrop, back = '#' + [b.colour.r, b.colour.g, b.colour.b].map(v => v.toString(16).padStart(2, '0')).join(''), total = Math.max(1, Math.round(seconds * o.rate)), moves = movesByItself(doc), hidden = drawOrder(doc, 0).video.some(o => hides(resolveEffect(doc, effectKey(o))) && (o.end ?? -1) < 0);
     const behind = b.kind === Backdrop.Image ? lib.still(b.mediaAssetId) : null;
     const loop = b.kind === Backdrop.Video ? findMedia(doc, b.mediaAssetId) : undefined;
     let sound = 0, last = '', serial = 0, told = 0;
