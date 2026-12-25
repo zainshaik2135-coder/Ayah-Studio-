@@ -195,6 +195,8 @@ test('fade to a colour between clips, fade in and out of the whole video; older 
   Object.assign(doc.ends, { fadeIn: 1, fadeOut: 2 });
   assert.deepEqual([0, 0.5, 5, 13, 14].map(t => T.endsAt(doc, t)?.left ?? null), [0, 0.5, null, 0.5, 0]);
   T.remove(doc, 'b'); assert.equal(T.endsAt(doc, 9)!.left, 0.5, 'the end moves with the video');
+  doc.audioClips = [newClip({ id: 'long', sourceOut: 30 })]; assert.deepEqual([9, 10, 20].map(t => T.endsAt(doc, t)!.left), [0.5, 0, 0], 'a longer sound does not move it');
+  const none = structuredClone(doc); none.videoClips = []; assert.equal(T.endsAt(none, 29)!.left, 0.5, 'only a sound: its end');
   const old = structuredClone(doc) as Partial<ProjectDocument>; delete old.ends; assert.equal(openDocument(old).ends.fadeOut, 0);
 });
 test('a split clip is a cut but no new scene', () => {

@@ -230,11 +230,13 @@ export const CLIP_TRANSITIONS: readonly [string, string][] = [['', 'None'], ['fl
 export const FADE_COLOUR = 4, WARM_GREY = '#2D2824';
 export const transitionKind = (k: string): number => Math.max(0, CLIP_TRANSITIONS.findIndex(x => x[0] === k));
 interface Cut { kind: number; length: number; since: number; until: number; apart: boolean; colour: string }
+/** Where the picture ends and its fade out with it, also when a sound goes on; without a video = the end of the project. */
+export const pictureEnd = (doc: ProjectDocument): number => { const end = projectEnd(doc), last = doc.videoClips.at(-1); return last ? clipEnd(last) : end; };
 /** How much of the picture is left while the whole video fades in or out; null = all of it. */
 export function endsAt(doc: ProjectDocument, t: number): { left: number; colour: string; apart: boolean } | null {
   const { fadeIn, fadeOut, colour, textApart } = doc.ends;
   if (fadeIn <= 0 && fadeOut <= 0) return null;
-  const left = Math.min(fadeIn > 0 ? t / fadeIn : 1, fadeOut > 0 ? (projectEnd(doc) - t) / fadeOut : 1);
+  const left = Math.min(fadeIn > 0 ? t / fadeIn : 1, fadeOut > 0 ? (pictureEnd(doc) - t) / fadeOut : 1);
   return left >= 1 ? null : { left: Math.max(0, left), colour, apart: textApart };
 }
 export function transitionAt(doc: ProjectDocument, t: number): Cut | null {
