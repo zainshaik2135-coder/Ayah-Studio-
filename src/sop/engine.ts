@@ -21,12 +21,12 @@ export const build = (key: Video, beats: Beat[]) => {
   });
   /** Film time of second `s` inside beat `i` (1-based, as in the script). */
   const at = (i: number, s = 0) => plan[i - 1].start + (s * plan[i - 1].dur) / plan[i - 1].len;
-  const cams: Cam[] = [[0, 668, 376, 1.2], ...plan.flatMap((b, i) => (b.cam ?? []).map(([t, ...r]): Cam => [at(i + 1, t), ...r]))];
+  const cams: Cam[] = [[0, 195, 422, 1.98], ...plan.flatMap((b, i) => (b.cam ?? []).map(([t, ...r]): Cam => [at(i + 1, t), ...r]))];
   const camera = (f: number) => {
     let i = 0;
     while (i < cams.length - 2 && f >= cams[i + 1][0]) i++;
     const a = cams[i], b = cams[i + 1];
-    const travel = Math.hypot(b[1] - a[1], b[2] - a[2]) > 40 || Math.abs(a[3] - b[3]) > 0.18;
+    const travel = Math.hypot(b[1] - a[1], b[2] - a[2]) > 25 || Math.abs(a[3] - b[3]) > 0.25;
     // Long waits between two framings: stay, then travel in the last second.
     const k = p(f, travel ? Math.max(a[0], b[0] - 1.1) : a[0], b[0], travel ? inOut : Easing.inOut(Easing.sin));
     return { x: mix(a[1], b[1], k), y: mix(a[2], b[2], k), z: Math.exp(mix(Math.log(a[3]), Math.log(b[3]), k)), ry: mix(a[4] ?? 0, b[4] ?? 0, k) };

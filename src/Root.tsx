@@ -11,7 +11,7 @@ const FPS = 60;
 export const RemotionRoot: React.FC = () => (<>
   <Composition id="AlNoorTeachersPortal" component={Film} width={1920} height={1080} fps={FPS} durationInFrames={Math.round(DURATION * FPS)} />
   <Composition id="AlNoorParentPortal" component={ParentFilm} width={1080} height={1920} fps={FPS} durationInFrames={Math.round(PARENT_DURATION * FPS)} />
-  <Composition id="TrainingPoints" component={PointsSop} width={1920} height={1080} fps={FPS} durationInFrames={Math.round(POINTS_LEN * FPS)} />
-  <Composition id="TrainingDiary" component={DiarySop} width={1920} height={1080} fps={FPS} durationInFrames={Math.round(DIARY_LEN * FPS)} />
-  <Composition id="TrainingProfile" component={ProfileSop} width={1920} height={1080} fps={FPS} durationInFrames={Math.round(PROFILE_LEN * FPS)} />
+  <Composition id="TrainingPoints" component={PointsSop} width={1080} height={1920} fps={FPS} durationInFrames={Math.round(POINTS_LEN * FPS)} />
+  <Composition id="TrainingDiary" component={DiarySop} width={1080} height={1920} fps={FPS} durationInFrames={Math.round(DIARY_LEN * FPS)} />
+  <Composition id="TrainingProfile" component={ProfileSop} width={1080} height={1920} fps={FPS} durationInFrames={Math.round(PROFILE_LEN * FPS)} />
 </>);
