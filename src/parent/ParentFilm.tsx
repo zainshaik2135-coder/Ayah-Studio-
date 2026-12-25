@@ -18,7 +18,7 @@ const v = (id: string, scene: SceneId, from: number, shift: number, El: View["El
 const section = (id: SceneId, El: View["El"]) => v(id, id, OPEN, OPEN, El, "rise");
 /** What the phone shows, in order. */
 const VIEWS: View[] = [
-  v("start", "create", -1, 99, SignIn, "cut"), v("create", "create", 2.4, 2.8, Create, "slide"), v("verify", "verify", 0.05, 0, Verify, "slide"), v("approval", "verify", 2.75, 0, Approval, "slide"), v("signin", "signin", 0, 0, SignIn, "slide"),
+  v("start", "create", -1, 99, SignIn, "cut"), v("create", "create", 3.2, 3.4, Create, "slide"), v("verify", "verify", 0.05, 0, Verify, "slide"), v("approval", "verify", 2.75, 0, Approval, "slide"), v("signin", "signin", 0, 0, SignIn, "slide"),
   v("home", "signin", 3, 0, Dash, "cut"), section("messages", Messages), section("diary", Diary), section("quran", QuranPage), section("attendance", AttendancePage), section("leaderboard", Leaderboard), section("invoices", Invoices), section("courses", Courses),
 ];
 const START = VIEWS.map((q) => film(q.scene, q.from));

@@ -13,4 +13,4 @@ Preview: `npx remotion studio`. Render: `npx remotion render AlNoorTeachersPorta
 
 The logo in `src/logo-paths.ts` is a hand-made vector redraw of the academy logo, because the portal only has a small screenshot of it.
 
-Parent portal film (`AlNoorParentPortal`, 1080 x 1920): same narrator, sounds, fonts and icons. The family, code, invoices and ranks shown are invented. The "Verify your email" screen is drawn in the style of the portal's account pages, because the real one only opens during a sign-up.
+Parent portal film (`AlNoorParentPortal`, 1080 x 1920): same sounds, fonts and icons. Voice: `Qwen3-TTS-12Hz-1.7B-CustomVoice`, built-in speaker "Aiden" (Apache-2.0). The family, code, invoices and ranks shown are invented. The "Verify your email" screen is drawn in the style of the portal's account pages, because the real one only opens during a sign-up.

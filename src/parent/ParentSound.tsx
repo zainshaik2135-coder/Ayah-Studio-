@@ -20,7 +20,7 @@ const E = PARENT.email.length;
 /** Section scenes are written in page time, like their pages. */
 const CUES: Cue[] = [
   ["intro", 0.2, "cloth", 0.3], ["intro", 1.15, "paper", 0.22], ["intro", 2.4, "cloth2", 0.36], ["intro", 3.9, "cloth", 0.36],
-  ["create", 2.42, "page2", 0.3], ...typing("create", 3.65, 4.4, E, 0.48), ...typing("create", 4.7, 5.4, 10, 0.48), ...typing("create", 5.7, 6.4, 10, 0.48),
+  ["create", 3.22, "page2", 0.3], ...typing("create", 4.25, 5, E, 0.48), ...typing("create", 5.3, 6, 10, 0.48), ...typing("create", 6.3, 7, 10, 0.48),
   ["verify", 0.07, "page1", 0.3], ["verify", 0.5, "glass", 0.24], ...typing("verify", 1.45, 2.3, 6, 0.55), ["verify", 2.77, "page2", 0.3],
   ["signin", 0.02, "page1", 0.3], ...typing("signin", 0.7, 1.3, E, 0.48), ...typing("signin", 1.55, 2.1, 10, 0.48),
   ["signin", 2.4, "sweep", 0.6], ["signin", 2.7, "fan", 0.26], ["signin", 2.9, "glass", 0.2], ["signin", 3.42, "cloth2", 0.42], ["signin", 4.08, "book", 0.24], ["menu", 2.2, "cloth2", 0.36],
