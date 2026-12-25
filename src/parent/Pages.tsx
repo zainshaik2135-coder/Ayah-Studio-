@@ -7,10 +7,10 @@ import { ST } from "../ui/Pages1";
 import { GoldStar, LINES } from "../ui/Pages2";
 import { Avatar, Box, card } from "../ui/Shell";
 import { ASK, CHILD, PARENT, typedN } from "./engine";
-import { Drawer, Green, H1, MoreSheet, O, Page, press, rise } from "./Ui";
+import { Green, H1, O, Page, press, rise } from "./Ui";
 
 export const HERO = { x: 16, y: 117, w: 358, h: 172, r: 24 };
-export const Dash: React.FC<{ t: number; still?: boolean }> = ({ t }) => (<>
+export const Dash: React.FC<{ t: number }> = () => (
   <Page tab={0}>
     <Green h={172}>
       <Box x={20} y={24} style={{ fontSize: 11, fontWeight: 600, letterSpacing: 1.8, opacity: 0.8 }}>ASSALAMU ALAIKUM</Box>
@@ -31,8 +31,7 @@ export const Dash: React.FC<{ t: number; still?: boolean }> = ({ t }) => (<>
       ))}
     </Box>
   </Page>
-  <Drawer t={t} at={1.4} />
-</>);
+);
 
 const Bub: React.FC<{ t: number; at: number; me?: boolean; y: number; w: number; h: number; time: string; children: React.ReactNode }> = ({ t, at, me, y, w, h, time, children }) => (
   <Box x={me ? 346 - w : 12} y={y} w={w} h={h} style={{ background: me ? C.green : "#fff", color: me ? "#fff" : C.ink, border: me ? "none" : `1px solid ${C.line}`, borderRadius: 16, borderBottomRightRadius: me ? 5 : 16, borderBottomLeftRadius: me ? 16 : 5, padding: "10px 13px", fontSize: 14, lineHeight: "19px", opacity: p(t, at, at + 0.12), scale: String(0.72 + 0.28 * p(t, at, at + 0.4)), transformOrigin: me ? "100% 100%" : "0 100%" }}>{children}<div style={{ position: "absolute", right: 12, bottom: 7, fontSize: 10, opacity: 0.65 }}>{time}</div></Box>
@@ -89,13 +88,12 @@ export const Diary: React.FC<{ t: number }> = ({ t }) => {
           <Sec y={374} h={96} icon={<MessageSquare size={16} color="#475569" />} title="Teacher's Note" c={C.ink} bg="#fff" bd={`1px solid ${C.line}`} st={rise(t, 2.2)}><div style={{ marginTop: 10, fontSize: 13.5, fontStyle: "italic", color: "#374151", lineHeight: "19px" }}>"Lovely focus today. Keep practising the Madd rules."</div></Sec>
         </Box>
       </>}
-      <MoreSheet t={t} at={99} end={100} />
     </Page>
   );
 };
 
 export const QuranPage: React.FC<{ t: number }> = ({ t }) => {
-  const scroll = mix(196 * p(t, 1.2, 2.1, inOut), 452, p(t, 3.75, 4.5, inOut)), k = p(t, 2.3, 2.8, inOut), glow = p(t, 2.9, 3.15) * (0.75 + 0.25 * Math.sin(t * 7));
+  const scroll = mix(196 * p(t, 0.75, 1.6, inOut), 452, p(t, 3.75, 4.5, inOut)), k = p(t, 1.9, 2.4, inOut), glow = p(t, 2.5, 2.75) * (0.75 + 0.25 * Math.sin(t * 7));
   return (
     <Page tab={4} scroll={scroll}>
       <Green h={188}>
@@ -142,7 +140,7 @@ export const AttendancePage: React.FC<{ t: number }> = ({ t }) => {
 
 const PTS = PEOPLE.map((q) => (q.n === CHILD ? { ...q, pts: 253 } : q)).sort((a, b) => b.pts - a.pts);
 export const Leaderboard: React.FC<{ t: number }> = ({ t }) => {
-  const r = RANKS[5], scroll = mix(356 * p(t, 1.75, 2.45, inOut), 842, p(t, 2.95, 3.65, inOut)), n = Math.round(253 * p(t, 0.4, 1.4, inOut));
+  const r = RANKS[5], scroll = 842 * p(t, 1.85, 2.85, inOut), n = Math.round(253 * p(t, 0.3, 1.2, inOut));
   return (
     <Page tab={4} scroll={scroll}>
       <H1 icon={<Trophy size={22} color="#F59E0B" />} a="Leaderboard" b="See how your child ranks among classmates and the whole academy" />
@@ -156,8 +154,8 @@ export const Leaderboard: React.FC<{ t: number }> = ({ t }) => {
       <Box x={16} y={818} w={358} h={104} style={{ background: "linear-gradient(135deg,#FFFBEB,#FFF7ED)", borderRadius: 14 }}>{([["Class Rank", "#2", C.emerald, "of 7"], ["Academy Rank", "#5", "#D97706", "of 64"]] as const).map(([a, b, c, d], i) => <Box key={a} x={14 + i * 168} y={12} w={162} h={80} style={{ background: "#fff", borderRadius: 13, textAlign: "center", paddingTop: 9 }}><div style={{ fontSize: 11.5, color: "#9CA3AF" }}>{a}</div><div style={{ fontWeight: 800, fontSize: 24, color: c, lineHeight: "31px" }}>{b}</div><div style={{ fontSize: 10.5, color: "#9CA3AF" }}>{d}</div></Box>)}</Box>
       <Box x={16} y={940} w={358} h={560} style={{ background: "#F6FDF9", border: "2px solid #A7F3D0", borderRadius: 14, overflow: "hidden" }}>
         <Box x={0} y={0} w={358} h={72} style={{ background: "linear-gradient(90deg,#10B981,#16A34A)", color: "#fff" }}><Box x={16} y={15} w={42} h={42} style={{ borderRadius: 12, background: "rgba(255,255,255,.25)", display: "grid", placeItems: "center" }}><Users size={22} /></Box><Box x={70} y={15} style={{ fontFamily: head, fontWeight: 800, fontSize: 19 }}>Class Leaderboard</Box><Box x={70} y={42} style={{ fontSize: 12 }}>Your child's classmates</Box></Box>
-        {[1, 0, 2].map((j, c) => { const s = PTS[j], h = [112, 80, 62][j] * p(t, 3.35 + (2 - j) * 0.12, 3.95 + (2 - j) * 0.12, out); return <React.Fragment key={s.n}><Box x={14 + c * 111} y={262 - h} w={104} h={h} style={{ borderRadius: "12px 12px 0 0", background: ["linear-gradient(#FCD34D,#F59E0B)", "linear-gradient(#E2E8F0,#94A3B8)", "linear-gradient(#FED7AA,#FB923C)"][j], textAlign: "center", color: "#fff", fontWeight: 800, fontSize: 21, paddingTop: 8, overflow: "hidden" }}>{j + 1}</Box><Box x={8 + c * 111} y={262 - h - 40} w={116} style={{ textAlign: "center", fontWeight: 700, fontSize: 12, color: C.ink, whiteSpace: "nowrap" }}>{s.n}<div style={{ fontSize: 11.5, fontWeight: 600, color: "#64748B", marginTop: 2 }}>+{s.pts} pts</div></Box></React.Fragment>; })}
-        {PTS.slice(0, 5).map((s, i) => <Box key={s.n} x={14} y={276 + i * 50} w={326} h={43} style={{ ...rise(t, 3.6 + i * 0.07), background: s.n === CHILD ? "#D1FAE5" : "#fff", border: `1px solid ${s.n === CHILD ? "#34D399" : C.line}`, borderRadius: 11, display: "flex", alignItems: "center", padding: "0 13px", fontSize: 14, fontWeight: 600, color: C.ink }}><span style={{ width: 34, color: "#94A3B8", fontWeight: 700 }}>#{i + 1}</span>{s.n}{s.n === CHILD && <span style={{ fontSize: 10.5, marginLeft: 8, background: C.emerald, color: "#fff", borderRadius: 10, padding: "2px 7px" }}>Your child</span>}<span style={{ marginLeft: "auto", display: "flex", gap: 5, alignItems: "center", color: "#047857", fontWeight: 800 }}><GoldStar size={15} on />+{s.pts}</span></Box>)}
+        {[1, 0, 2].map((j, c) => { const s = PTS[j], h = [112, 80, 62][j] * p(t, 2.45 + (2 - j) * 0.12, 3.05 + (2 - j) * 0.12, out); return <React.Fragment key={s.n}><Box x={14 + c * 111} y={262 - h} w={104} h={h} style={{ borderRadius: "12px 12px 0 0", background: ["linear-gradient(#FCD34D,#F59E0B)", "linear-gradient(#E2E8F0,#94A3B8)", "linear-gradient(#FED7AA,#FB923C)"][j], textAlign: "center", color: "#fff", fontWeight: 800, fontSize: 21, paddingTop: 8, overflow: "hidden" }}>{j + 1}</Box><Box x={8 + c * 111} y={262 - h - 40} w={116} style={{ textAlign: "center", fontWeight: 700, fontSize: 12, color: C.ink, whiteSpace: "nowrap" }}>{s.n}<div style={{ fontSize: 11.5, fontWeight: 600, color: "#64748B", marginTop: 2 }}>+{s.pts} pts</div></Box></React.Fragment>; })}
+        {PTS.slice(0, 5).map((s, i) => <Box key={s.n} x={14} y={276 + i * 50} w={326} h={43} style={{ ...rise(t, 2.75 + i * 0.07), background: s.n === CHILD ? "#D1FAE5" : "#fff", border: `1px solid ${s.n === CHILD ? "#34D399" : C.line}`, borderRadius: 11, display: "flex", alignItems: "center", padding: "0 13px", fontSize: 14, fontWeight: 600, color: C.ink }}><span style={{ width: 34, color: "#94A3B8", fontWeight: 700 }}>#{i + 1}</span>{s.n}{s.n === CHILD && <span style={{ fontSize: 10.5, marginLeft: 8, background: C.emerald, color: "#fff", borderRadius: 10, padding: "2px 7px" }}>Your child</span>}<span style={{ marginLeft: "auto", display: "flex", gap: 5, alignItems: "center", color: "#047857", fontWeight: 800 }}><GoldStar size={15} on />+{s.pts}</span></Box>)}
       </Box>
     </Page>
   );
@@ -173,7 +171,7 @@ const Inv: React.FC<{ y: number; paid: boolean; no: string; m: string; st: React
   </Box>
 );
 export const Invoices: React.FC<{ t: number }> = ({ t }) => (
-  <Page tab={3} scroll={150 * p(t, 2.1, 3.3, inOut)}><H1 icon={<FileText size={22} color={C.emerald} />} a="Invoices" b="View and manage your payment invoices" /><Inv y={90} paid no="#1042" m="December" st={rise(t, 0.2, 36, 0.6)} /><Inv y={466} paid no="#1031" m="November" st={rise(t, 0.35, 36, 0.6)} /></Page>
+  <Page tab={3} scroll={150 * p(t, 2.1, 3.3, inOut)}><H1 icon={<FileText size={22} color={C.emerald} />} a="Invoices" b="View and manage your payment invoices" /><Inv y={90} paid={false} no="#1042" m="December" st={rise(t, 0.2, 36, 0.6)} /><Inv y={466} paid no="#1031" m="November" st={rise(t, 0.35, 36, 0.6)} /></Page>
 );
 
 const PLANS: [string, string, string, string[]][] = [["Standard", "Affordable & Reliable", "#475569", ["2+ years of experience", "Proper Tajweed", "Homework and progress on app"]], ["Premium", "Everything in Standard, PLUS", "#F59E0B", ["3+ years of experience", "Priority WhatsApp support", "Strong Tajweed and Qiraat"]], ["Exceptional", "Everything in Premium, PLUS", "#059669", ["5+ years of experience", "Extremely detailed Tajweed", "Free workshops and live sessions"]]];

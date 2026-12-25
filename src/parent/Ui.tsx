@@ -1,8 +1,8 @@
 import React from "react";
-import { BookOpen, Calendar, ChevronRight, ClipboardList, FileText, LayoutDashboard, LogOut, MessageSquare, Trophy, X, LayoutGrid } from "lucide-react";
+import { BookOpen, Calendar, ChevronRight, ClipboardList, FileText, LayoutDashboard, LayoutGrid, LogOut, MessageSquare, Trophy, X } from "lucide-react";
 import { Logo } from "../Logo";
 import { C, body, head } from "../theme";
-import { inOut, out, p } from "../timeline";
+import { out, p } from "../timeline";
 import { Avatar, Box } from "../ui/Shell";
 import { PARENT } from "./engine";
 
@@ -60,8 +60,8 @@ export const Green: React.FC<{ h: number; children: React.ReactNode }> = ({ h, c
 );
 
 export const MENU = [["Dashboard", LayoutDashboard], ["Messages", MessageSquare], ["Daily Reports", ClipboardList], ["Quran", BookOpen], ["Attendance", Calendar], ["Leaderboard", Trophy], ["Invoices", FileText], ["Browse Courses", BookOpen]] as const;
-export const Drawer: React.FC<{ t: number; at: number }> = ({ t, at }) => {
-  const k = p(t, at, at + 0.45, inOut);
+/** k = how far the menu is out; on = current page; hot(i) = highlight of an entry, 0..1; seen(i) = its entrance, 0..1. */
+export const Drawer: React.FC<{ k: number; on: number; hot: (i: number) => number; seen?: (i: number) => number }> = ({ k, on, hot, seen = () => 1 }) => {
   if (k <= 0) return null;
   return (<>
     <Box x={0} y={0} w={390} h={844} style={{ background: "rgba(0,0,0,.5)", opacity: k, zIndex: 30 }} />
@@ -70,21 +70,10 @@ export const Drawer: React.FC<{ t: number; at: number }> = ({ t, at }) => {
       <Box x={70} y={55} style={{ fontFamily: head, fontWeight: 700, fontSize: 16.5, color: C.ink }}>ALNOOR</Box><Box x={70} y={78} style={{ fontSize: 12, fontWeight: 500, color: O }}>Parent Portal</Box>
       <Box x={224} y={64}><X size={18} color="#555" /></Box><Box x={0} y={112} w={262} h={1} style={{ background: C.line }} />
       {MENU.map(([n, I], i) => {
-        const a = at + 0.28 + i * 0.07, glow = p(t, at + 0.75 + i * 0.2, at + 0.85 + i * 0.2) - p(t, at + 0.95 + i * 0.2, at + 1.2 + i * 0.2);
-        return <Box key={n} x={14} y={128 + i * 44} w={234} h={40} style={{ ...rise(t, a, 0, 0.35), translate: `${(1 - p(t, a, a + 0.35)) * -26}px 0px`, borderRadius: 11, background: i === 0 ? C.tint : `rgba(254,241,228,${Math.max(0, glow)})`, color: i === 0 ? C.green : glow > 0.3 ? O : "#475569", display: "flex", alignItems: "center", gap: 12, paddingLeft: 12, fontSize: 14.5, fontWeight: 500 }}><I size={19} strokeWidth={1.8} />{n}{i === 0 && <ChevronRight size={15} style={{ marginLeft: "auto", marginRight: 12 }} />}</Box>;
+        const g = Math.max(0, hot(i)), s = seen(i), me = i === on && g < 0.3;
+        return <Box key={n} x={14} y={128 + i * 44} w={234} h={40} style={{ opacity: s, translate: `${(1 - s) * -26}px 0px`, scale: String(1 + g * 0.03), transformOrigin: "0 50%", borderRadius: 11, background: g > 0.02 ? `rgba(253,226,198,${g})` : me ? C.tint : "transparent", color: g > 0.3 ? "#C2620E" : me ? C.green : "#475569", display: "flex", alignItems: "center", gap: 12, paddingLeft: 12, fontSize: 14.5, fontWeight: g > 0.3 ? 700 : 500 }}><I size={19} strokeWidth={1.8} />{n}{(me || g > 0.3) && <ChevronRight size={15} style={{ marginLeft: "auto", marginRight: 12 }} />}</Box>;
       })}
       <Box x={14} y={752} w={234} h={58} style={{ background: "#F8FAFC", borderRadius: 12, display: "flex", alignItems: "center", gap: 11, paddingLeft: 11 }}><Avatar n={PARENT.name} size={37} bg="#E4E9DF" /><div><div style={{ fontSize: 13.5, fontWeight: 500, color: C.ink }}>{PARENT.name}</div><div style={{ fontSize: 11.5, color: C.mute, marginTop: 2 }}>{PARENT.email}</div></div><LogOut size={15} color="#94A3B8" style={{ marginLeft: "auto", marginRight: 14 }} /></Box>
-    </Box>
-  </>);
-};
-export const MoreSheet: React.FC<{ t: number; at: number; end: number }> = ({ t, at, end }) => {
-  const k = p(t, at, at + 0.35, inOut) - p(t, end, end + 0.25, inOut);
-  if (k <= 0) return null;
-  return (<>
-    <Box x={0} y={0} w={390} h={844} style={{ background: "rgba(0,0,0,.6)", opacity: k, zIndex: 30 }} />
-    <Box x={0} y={844 - 246 * k} w={390} h={260} style={{ background: "#fff", borderRadius: "18px 18px 0 0", zIndex: 31, fontFamily: body }}>
-      <Box x={16} y={18} style={{ fontFamily: head, fontWeight: 600, fontSize: 16, color: C.ink }}>More</Box><Box x={350} y={14} w={26} h={26} style={{ border: "1.500px solid #333", borderRadius: 7, display: "grid", placeItems: "center" }}><X size={15} /></Box>
-      {([["Quran", BookOpen], ["Attendance", Calendar], ["Leaderboard", Trophy], ["Browse Courses", BookOpen]] as const).map(([n, I], i) => <Box key={n} x={16 + (i % 3) * 121} y={54 + Math.floor(i / 3) * 84} w={115} h={76} style={{ background: i === 0 && t > end - 0.08 ? "#FEF1E4" : "#F8FAFC", borderRadius: 12, textAlign: "center", fontSize: 12, fontWeight: 500, color: C.text }}><div style={{ width: 34, height: 34, borderRadius: 34, background: "#fff", color: O, display: "grid", placeItems: "center", margin: "10px auto 5px" }}><I size={17} /></div>{n}</Box>)}
     </Box>
   </>);
 };
