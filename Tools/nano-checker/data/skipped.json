@@ -116,6 +116,12 @@
  },
  {
   "source": "archive",
+  "what": "ImamSayidAlFatiha01",
+  "page": "https://archive.org/details/ImamSayidAlFatiha01",
+  "why": "a talk in English about Al-Fatihah, not a recitation"
+ },
+ {
+  "source": "archive",
   "what": "aporee_8034_9802",
   "page": "https://archive.org/details/aporee_8034_9802",
   "why": "could not be downloaded here (its file server is not reachable from the cloud computer)"

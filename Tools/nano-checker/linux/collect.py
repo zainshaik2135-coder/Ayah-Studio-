@@ -166,6 +166,7 @@ def archive():
     for f in sorted((DATA / "ia").glob("*.json")):
         k = f.stem; why = next((v for p, v in ARCHIVE.items() if k.startswith(p)), None)
         if not why: continue
+        if k == "ImamSayidAlFatiha01": skipped.append({"what": k, "page": "https://archive.org/details/" + k, "why": "a talk in English about Al-Fatihah, not a recitation"}); continue
         m = json.loads(f.read_text(encoding="utf-8"))["metadata"]; p = RAW / "archive" / (k + ".mp3"); lic = re.search(r"licenses/(by(?:-sa)?)/([\d.]+)/", m.get("licenseurl", "")); page = "https://archive.org/details/" + k
         if not lic: skipped.append({"what": k, "page": page, "why": "licence: " + m.get("licenseurl", "none")}); continue
         if not p.exists(): skipped.append({"what": k, "page": page, "why": "could not be downloaded here (its file server is not reachable from the cloud computer)"}); continue

@@ -7137,7 +7137,7 @@
  {
   "id": "ia-ImamSayidAhmedAbdullahImamSayidTaraveeh0102",
   "source": "archive",
-  "title": "Imam Sayid Taraveeh 0102",
+  "title": "Taraweeh, night 1, part 2",
   "reciter": "Imam Sayid",
   "seconds": 432.22,
   "file": "audio/ia-ImamSayidAhmedAbdullahImamSayidTaraveeh0102.opus",
@@ -7152,26 +7152,9 @@
   "holdout": false
  },
  {
-  "id": "ia-ImamSayidAlFatiha01",
-  "source": "archive",
-  "title": "AlFatiha01",
-  "reciter": "Imam Sayid",
-  "seconds": 528.07,
-  "file": "audio/ia-ImamSayidAlFatiha01.opus",
-  "raw": "archive/ImamSayidAlFatiha01.mp3",
-  "page": "https://archive.org/details/ImamSayidAlFatiha01",
-  "licence": "CC BY-SA 2.5",
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
-  "credit": "Imam Sayid, “AlFatiha01”, archive.org",
-  "changes": "converted to a small Opus copy, same licence",
-  "description": "The imam uploaded his own prayers himself.",
-  "known": null,
-  "holdout": true
- },
- {
   "id": "ia-ImamSayidTaraveeh0101",
   "source": "archive",
-  "title": "Taraveeh0101",
+  "title": "Taraweeh, night 1, part 1",
   "reciter": "Imam Sayid",
   "seconds": 512.57,
   "file": "audio/ia-ImamSayidTaraveeh0101.opus",
@@ -7188,7 +7171,7 @@
  {
   "id": "ia-ImamSayidTaraveeh0105",
   "source": "archive",
-  "title": "Taraveeh0105",
+  "title": "Taraweeh, night 1, part 5",
   "reciter": "Imam Sayid",
   "seconds": 416.76,
   "file": "audio/ia-ImamSayidTaraveeh0105.opus",
@@ -7205,7 +7188,7 @@
  {
   "id": "ia-ImamSayidTaraveeh0106",
   "source": "archive",
-  "title": "Taraveeh0106",
+  "title": "Taraweeh, night 1, part 6",
   "reciter": "Imam Sayid",
   "seconds": 475.79,
   "file": "audio/ia-ImamSayidTaraveeh0106.opus",
@@ -7222,7 +7205,7 @@
  {
   "id": "ia-ImamSayidTaraveeh0107",
   "source": "archive",
-  "title": "Taraveeh0107",
+  "title": "Taraweeh, night 1, part 7",
   "reciter": "Imam Sayid",
   "seconds": 448.47,
   "file": "audio/ia-ImamSayidTaraveeh0107.opus",
@@ -7239,7 +7222,7 @@
  {
   "id": "ia-ImamSayidTaraveeh0108",
   "source": "archive",
-  "title": "Taraveeh0108",
+  "title": "Taraweeh, night 1, part 8",
   "reciter": "Imam Sayid",
   "seconds": 390.48,
   "file": "audio/ia-ImamSayidTaraveeh0108.opus",
@@ -7256,7 +7239,7 @@
  {
   "id": "ia-ImamSayidTaraveeh0109",
   "source": "archive",
-  "title": "Taraveeh0109",
+  "title": "Taraweeh, night 1, part 9",
   "reciter": "Imam Sayid",
   "seconds": 537.99,
   "file": "audio/ia-ImamSayidTaraveeh0109.opus",
@@ -7273,7 +7256,7 @@
  {
   "id": "ia-ImamSayidTaraveeh0110",
   "source": "archive",
-  "title": "Taraveeh0110",
+  "title": "Taraweeh, night 1, part 10",
   "reciter": "Imam Sayid",
   "seconds": 268.98,
   "file": "audio/ia-ImamSayidTaraveeh0110.opus",
@@ -7290,7 +7273,7 @@
  {
   "id": "ia-ImamSayidTaraveeh0111",
   "source": "archive",
-  "title": "Taraveeh0111",
+  "title": "Taraweeh, night 1, part 11",
   "reciter": "Imam Sayid",
   "seconds": 290.4,
   "file": "audio/ia-ImamSayidTaraveeh0111.opus",
@@ -7307,7 +7290,7 @@
  {
   "id": "ia-ImamSayidTaraveeh0201",
   "source": "archive",
-  "title": "Taraveeh0201",
+  "title": "Taraweeh, night 2, part 1",
   "reciter": "Imam Sayid",
   "seconds": 477.91,
   "file": "audio/ia-ImamSayidTaraveeh0201.opus",
@@ -7324,7 +7307,7 @@
  {
   "id": "ia-ImamSayidTaraveeh0202",
   "source": "archive",
-  "title": "Taraveeh0202",
+  "title": "Taraweeh, night 2, part 2",
   "reciter": "Imam Sayid",
   "seconds": 466.0,
   "file": "audio/ia-ImamSayidTaraveeh0202.opus",
@@ -7341,7 +7324,7 @@
  {
   "id": "ia-ImamSayidTaraveeh0203",
   "source": "archive",
-  "title": "Taraveeh0203",
+  "title": "Taraweeh, night 2, part 3",
   "reciter": "Imam Sayid",
   "seconds": 446.72,
   "file": "audio/ia-ImamSayidTaraveeh0203.opus",
@@ -7358,7 +7341,7 @@
  {
   "id": "ia-ImamSayidTaraveeh0205",
   "source": "archive",
-  "title": "Taraveeh0205",
+  "title": "Taraweeh, night 2, part 5",
   "reciter": "Imam Sayid",
   "seconds": 485.22,
   "file": "audio/ia-ImamSayidTaraveeh0205.opus",
@@ -7375,7 +7358,7 @@
  {
   "id": "ia-ImamSayidTaraveeh0206",
   "source": "archive",
-  "title": "Taraveeh0206",
+  "title": "Taraweeh, night 2, part 6",
   "reciter": "Imam Sayid",
   "seconds": 455.81,
   "file": "audio/ia-ImamSayidTaraveeh0206.opus",
@@ -7392,7 +7375,7 @@
  {
   "id": "ia-ImamSayidTaraveeh0207",
   "source": "archive",
-  "title": "Taraveeh0207",
+  "title": "Taraweeh, night 2, part 7",
   "reciter": "Imam Sayid",
   "seconds": 244.79,
   "file": "audio/ia-ImamSayidTaraveeh0207.opus",
@@ -7409,7 +7392,7 @@
  {
   "id": "ia-ImamSayidTaraveeh0208",
   "source": "archive",
-  "title": "Taraveeh0208",
+  "title": "Taraweeh, night 2, part 8",
   "reciter": "Imam Sayid",
   "seconds": 398.08,
   "file": "audio/ia-ImamSayidTaraveeh0208.opus",
@@ -7426,7 +7409,7 @@
  {
   "id": "ia-ImamSayidTaraveeh0209",
   "source": "archive",
-  "title": "Taraveeh0209",
+  "title": "Taraweeh, night 2, part 9",
   "reciter": "Imam Sayid",
   "seconds": 250.75,
   "file": "audio/ia-ImamSayidTaraveeh0209.opus",
@@ -7443,7 +7426,7 @@
  {
   "id": "ia-ImamSayidTaraveeh0210",
   "source": "archive",
-  "title": "Taraveeh0210",
+  "title": "Taraweeh, night 2, part 10",
   "reciter": "Imam Sayid",
   "seconds": 376.29,
   "file": "audio/ia-ImamSayidTaraveeh0210.opus",
