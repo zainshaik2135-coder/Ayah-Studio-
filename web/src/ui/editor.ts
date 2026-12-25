@@ -571,7 +571,7 @@ export class Editor {
   // For tests/browser.mjs.
   testEffects(): unknown { return EFFECTS.map(d => ({ type: d.type, sample: d.sample })); }
   touchLook(): void { look.touch(); }
-  testTemplate(n = 0): void { applyTemplate(this.doc, TEMPLATES[n]!, 20); }
+  testTemplate(n: number | string = 0): void { applyTemplate(this.doc, TEMPLATES.find((t, i) => t.id === n || i === n)!, 20); }
   testFrames(c: TimelineClip, at: number[]): Promise<number[]> { return framesAt(c, this.lib.blob(c.mediaAssetId)!, at); }
   testExport(edge: 720 | 1080, rate: number): Promise<Exported> { return exportVideo(this.doc, this.lib, { edge, rate, signal: new AbortController().signal, progress: () => {} }); }
 
