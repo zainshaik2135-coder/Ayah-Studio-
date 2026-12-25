@@ -1,0 +1,47 @@
+{
+  "points": {
+    "01": "Assalamu alaikum, and welcome. In this video, you will learn the Points section of the teachers portal.",
+    "02": "Open Points from the menu on the left. At the top, you see your number of students, the class points, and your top student.",
+    "03": "Every student has a card. It shows their rank, their points, and how many more they need for the next rank.",
+    "04": "To give points, click the student's card.",
+    "05": "First, choose their course category, such as Only Qaida, or Memorization and Revision. The skills you see depend on this choice.",
+    "06": "Under Positive, click a skill the student has earned. The number in the corner is how many points it adds, and it is saved straight away.",
+    "07": "Needs Work takes points away. Use it fairly, and only for a real reason.",
+    "08": "Every fifty points moves the student up one rank, all the way from Student to Elite.",
+    "09": "To reward several students at once, click Bulk Points, tick their names, then choose a skill.",
+    "10": "Use Course Groups for a separate class, like Hifz. Points given inside a group count for that group only.",
+    "11": "Be careful with Reset Points. It sets every student back to zero, and it cannot be undone.",
+    "12": "Parents see these points and ranks on their leaderboard, so make it a habit to give points after every class.",
+    "13": "That is the Points section. Thank you for watching."
+  },
+  "diary": {
+    "01": "Assalamu alaikum, and welcome. In this video, you will learn the Daily Diary, which you fill in after every class.",
+    "02": "Open Students from the menu, find your student, and click Daily Diary.",
+    "03": "First, check the date. Then mark attendance: Present, Absent, Missed by Teacher, Compensated, or Holiday.",
+    "04": "This also updates your attendance register, so you do not need to mark it twice.",
+    "05": "Under What Was Done Today, choose what you covered in class. You can pick more than one.",
+    "06": "For a new lesson, rate how it went. Then enter the surah, and the ayahs from and to.",
+    "07": "For old revision, rate it strong, average or weak, and enter the surahs you revised.",
+    "08": "Next, choose the homework, and fill in the lesson details, so parents know exactly what to practise at home.",
+    "09": "Add extra instructions in Additional notes. Use the teacher's note for feedback, such as what needs more focus.",
+    "10": "Save Report stores the diary. Save and Notify Parent also lets the parent know, so use it when you finish.",
+    "11": "Made a mistake? Open the same student's diary again that day, correct it, and save.",
+    "12": "Parents read all of this in their Daily Reports section, so write it clearly, and never skip a class.",
+    "13": "That is the Daily Diary. Thank you for watching."
+  },
+  "profile": {
+    "01": "Assalamu alaikum, and welcome. In this video, you will learn how to complete your profile, and why it matters so much.",
+    "02": "Your profile is shown to parents in the Browse Courses section of the parent portal. It is how they choose a teacher for their child.",
+    "03": "Open My Profile from the menu. Click the camera icon, and add a clear, suitable photo.",
+    "04": "Fill in your age, your contact number, and the date you joined.",
+    "05": "Write a short bio: your experience, your qualifications, and how you teach. Parents see it right under your name.",
+    "06": "Choose who you teach: kids, teens or adults. Then choose your languages, and your subjects.",
+    "07": "This part is very important. Parents filter teachers by category and subject. If you leave these empty, you will not appear when they filter.",
+    "08": "Add your available time slots one by one, so parents can see when you are free.",
+    "09": "Then click Save Profile, or your changes will be lost.",
+    "10": "Under My Videos, upload an introduction, a recitation, or a sample class. Keep it public, so parents can hear you teach.",
+    "11": "Now look at the difference. An empty profile tells parents nothing. A complete profile gives them a reason to choose you.",
+    "12": "The academy's admin sets your rank and monthly price, and makes your profile live. Your part is to keep it complete, and up to date.",
+    "13": "That is your profile. Thank you for watching."
+  }
+}
