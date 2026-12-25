@@ -11,6 +11,8 @@ const last = (end: number | undefined): number => (end === undefined || end < 0 
 const meet = (a: Item, b: Item): boolean => a !== b && a.start < b.end - EPS && b.start < a.end - EPS;
 const free = (row: readonly Item[], it: Item): boolean => !row.some(o => meet(o, it));
 
+/** A text effect: it lies on the captions only, so no text or logo has to go in front of it. */
+const onLetters = (i: Item): boolean => i.id.startsWith(FX) && effectDef((i.of as OverlayEffect).type)!.section === 'text';
 /** From back to front as they lie when nobody chose: video effects, pictures that turn, texts and logos, effects on everything. */
 function items(doc: ProjectDocument): Item[] {
   const fx = placedEffects(doc).map(o => ({ o, d: effectDef(o.type)!, layer: resolveEffect(doc, effectKey(o)).raw('layer') })).sort((a, b) => a.d.slot - b.d.slot);
@@ -29,7 +31,7 @@ function rowsOf(doc: ProjectDocument): Item[][] {
   }
   for (const it of all) {
     if (it.of.layer !== undefined) continue;
-    const effect = it.id.startsWith(FX), found = rows.findIndex(r => r.some(o => meet(o, it) && (effect || !o.cover))), k = found < 0 ? rows.length : found;
+    const effect = it.id.startsWith(FX), found = rows.findIndex(r => r.some(o => meet(o, it) && (effect || !(o.cover || onLetters(o))))), k = found < 0 ? rows.length : found;
     if (k > 0 && free(rows[k - 1]!, it)) rows[k - 1]!.push(it); else rows.splice(k, 0, [it]);
   }
   return rows;

@@ -338,3 +338,26 @@ test('templates keep what the user changed; only `return to original` puts them 
   chooseTemplate(doc, flower, 20); assert.equal(resolveEffect(doc, 'nvSnowFlake').num('opacity'), 0.9);
   assert.deepEqual(openDocument(structuredClone(doc)), doc);
 });
+test('a new text goes under the effects on everything, also with text effects in front of them', () => {
+  const doc = project(); doc.overlays = []; doc.elements = [];
+  setEffect(doc, 'nvGlow', true); settleLayers(doc); addEffect(doc, 'textGold'); addEffect(doc, 'textGold'); settleLayers(doc);
+  doc.elements.push({ ...newElement('text'), id: 't' }); settleLayers(doc);
+  const o = drawOrder(doc, 1); assert.deepEqual([o.below.map(s => s.element?.id), o.above.map(s => s.effect?.type)], [['t'], ['nvGlow']]);
+});
+test('an old project (no template looks, no copies) opens with the same look, and its template can be left and chosen again', () => {
+  for (const t of TEMPLATES) {
+    const old = project(); applyTemplate(old, t, 20); setEffect(old, 'textGold', true); setEffect(old, 'textSweep', true); settleLayers(old);
+    const raw = structuredClone(old) as Partial<ProjectDocument>; delete raw.templateLooks; for (const e of raw.elements!) delete e.made;
+    const { templateLooks, ...rest } = openDocument(structuredClone(raw)); assert.deepEqual(templateLooks, []); assert.deepEqual(rest, raw, t.name + ': nothing changed by opening');
+    const doc = openDocument(structuredClone(raw)), seen = (d: ProjectDocument) => JSON.stringify([d.overlays, d.captionLook, d.captionPlacement, d.elements]), was = seen(doc);
+    chooseTemplate(doc, TEMPLATES.find(x => x !== t)!, 20); assert.notEqual(seen(doc), was); chooseTemplate(doc, t, 20); assert.equal(seen(doc), was, t.name + ': as it was left');
+  }
+});
+test('undo in the captions screen takes a change of template back, with the look it was left in', () => {
+  const doc = project(), t = (id: string) => TEMPLATES.find(x => x.id === id)!; doc.manualCaptions = [{ ...newCaption(), id: 'c', mediaId: 'a', end: 2 }];
+  chooseTemplate(doc, t('light'), 20); writeEffect(doc, 'nvGlow', 'intensity', '3'); writeStyle(doc, doc.manualCaptions[0]!, 'arabic', 'color', '#FF0000');
+  const s = new CaptionSession(doc, 'a', () => {}), was = JSON.stringify(doc);
+  s.mark(); chooseTemplate(doc, t('flower'), 20); const switched = JSON.stringify(doc); assert.equal(doc.templateLooks.length, 1);
+  s.mark(); originalTemplate(doc, t('flower'), 20);
+  assert.ok(s.undo()); assert.equal(JSON.stringify(doc), switched); assert.ok(s.undo()); assert.equal(JSON.stringify(doc), was); assert.ok(s.redo()); assert.equal(JSON.stringify(doc), switched);
+});

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const part = process.argv[2] ?? 'editor', n = ['effects', 'editor', 'export', 'capture', 'gestures', 'export_old_safari', 'start', 'finder', 'together', 'ai', 'mask', 'drop', 'water', 'scroll', 'sharp', 'template', 'pace', 'same', 'parts', 'layers', 'movable', 'unreached', 'movable_finger', 'compact', 'compact_pc', 'clear', 'film', 'fades', 'fades_pc', 'fades_export', 'fades_file', 'light', 'copies'].indexOf(part), web = fileURLToPath(new URL('..', import.meta.url));
+const part = process.argv[2] ?? 'editor', n = ['effects', 'editor', 'export', 'capture', 'gestures', 'export_old_safari', 'start', 'finder', 'together', 'ai', 'mask', 'drop', 'water', 'scroll', 'sharp', 'template', 'pace', 'same', 'parts', 'layers', 'movable', 'unreached', 'movable_finger', 'compact', 'compact_pc', 'clear', 'film', 'fades', 'fades_pc', 'fades_export', 'fades_file', 'light', 'copies', 'copies_export'].indexOf(part), web = fileURLToPath(new URL('..', import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), 'ayah-web-')), out = process.env.AYAH_TEST_OUT ?? join(tmpdir(), 'ayah-web-shots'), port = 8800 + n, debug = 9330 + n;
 mkdirSync(out, { recursive: true });
 const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);
@@ -622,6 +622,26 @@ const PARTS = {
     await js(`ayah.pickThing('fx:fxDust')`); await wait(300); assert.equal(await js(`return ayah.captions.root.dataset.tab`), 'templates', 'its block opens its settings right here'); assert.equal(await head(), 'Rising dust');
     await click('Return to original'); await wait(400); assert.equal(await glow(), '0.3'); assert.equal((await on()).filter(t => t.startsWith('nvGlow')).length, 1); await js('ayah.captions.undo()'); await wait(300); assert.equal(await glow(), '2.5', 'undo brings the changes back');
     await size(390, 844, true); await wait(400); await chip('Glow'); await wait(300); await shot('copies-phone'); assert.equal(await js(`return [...document.querySelectorAll('.template-settings .btn, .template-settings .part-head *')].filter(e=>{const r=e.getBoundingClientRect();return e.offsetParent&&r.width&&!e.closest('.chips')&&(r.right>innerWidth+1||r.left<-1)}).length`), 0, 'cut off on a phone');
+  },
+  // Two light sweeps and two glitches of the text: what is in the exported file is what the preview shows at the same time, and each of the two does something.
+  async copies_export({ js, begin, add, until, wait, caption }) {
+    await begin(); await add(['b.mp4']); // (one colour: whatever differs is the text)
+    await js(caption + `const e=(type,copy,v)=>({type,enabled:true,...(copy?{copy}:{}),values:{values:Object.entries(v).map(([key,value])=>({key,value:String(value)}))}}); d.manualCaptions=[{...d.manualCaptions[0],start:0,end:3}];
+      d.overlays=[e('textSweep','',{every:2,color:'#FF3030',strength:100,width:60}),e('textSweep','two',{every:3,color:'#30FF30',strength:100,width:60}),e('textGlitch','',{strength:100,often:100,split:100}),e('textGlitch','two',{strength:80,often:100,split:60})]; ayah.pickThing(null); ayah.touchLook(); ayah.touched(); ayah.player.edited(); window.done=null;
+      ayah.testExport(720,25).then(async r=>{const b=new Uint8Array(await r.blob.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));window.done={data:btoa(s)}},e=>{window.done={error:e.stack||e.message}})`);
+    await until('window.done', 'export', 60000); const r = await js('return window.done'); assert.ok(!r.error, r.error); const file = join(out, 'copies-export.mp4'); writeFileSync(file, Buffer.from(r.data, 'base64'));
+    // Everything at the file's own size; the square of 16 x 16 points that is furthest apart (colours of a file are coarser than a point).
+    const w = 720, h = 1280, line = [], cells = p => { const o = new Float64Array((w / 16) * (h / 16) * 3); for (let i = 0; i < p.length; i++) if (i % 4 < 3) { const x = (i >> 2) % w, y = Math.floor((i >> 2) / w); o[((y >> 4) * (w / 16) + (x >> 4)) * 3 + (i % 4)] += p[i] / 256; } return o; }, apart = (a, b) => { const x = cells(a), y = cells(b); return +x.reduce((m, v, i) => Math.max(m, Math.abs(v - y[i])), 0).toFixed(1); };
+    await js(`const G=ayah.gpu.constructor; window.draw=[false,true].map(fixed=>{const g=new G(new OffscreenCanvas(${w},${h}),ayah.lib.still); g.fixed=fixed; return g})`);
+    const drawn = async (k, fixed, without = -1) => Buffer.from(await js(`const M=ayah,A=draw[${+fixed}],w=${w},h=${h}; M.touchLook(); A.render({doc:{...M.doc,overlays:M.doc.overlays.filter((o,i)=>i!==${without})},time:${k / 25},...M.rawPicture(),caption:M.doc.manualCaptions[0],local:null}); const p=new Uint8Array(w*h*4); A.gl.readPixels(0,0,w,h,A.gl.RGBA,A.gl.UNSIGNED_BYTE,p); const q=new Uint8Array(p.length); for(let y=0;y<h;y++) q.set(p.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4); let s=''; for(let i=0;i<q.length;i+=8192) s+=String.fromCharCode(...q.subarray(i,i+8192)); return btoa(s)`), 'base64');
+    const filed = k => execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-vf', `select=eq(n\\,${k}),scale=${w}:${h}:in_color_matrix=bt709,format=rgba`, '-frames:v', '1', '-f', 'rawvideo', '-'], { maxBuffer: 1e7 });
+    for (const k of [5, 12, 18, 60]) { // still, both sweeps and glitches, sweeps, a glitch
+      const [p, e, f] = [await drawn(k, false), await drawn(k, true), filed(k)];
+      line.push({ second: k / 25, 'preview / export': apart(p, e), 'file / preview': apart(p, f), 'without sweep 2': apart(p, await drawn(k, false, 1)), 'without glitch 2': apart(p, await drawn(k, false, 3)) });
+    }
+    console.table(line);
+    for (const what of ['without sweep 2', 'without glitch 2']) assert.ok(line.some(x => x[what] > 40), what + ': it is drawn');
+    for (const x of line) { assert.ok(x['preview / export'] <= 1, `the export draws something else at ${x.second} s`); assert.ok(x['file / preview'] < 20, `the file differs from the preview at ${x.second} s: ${x['file / preview']}`); }
   },
   // Moving things on the picture is never taken for dropping a file; real files still can be dropped.
   async drop({ js, begin, add, until, click, cdp, wait, size }) {
