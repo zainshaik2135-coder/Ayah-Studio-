@@ -4,7 +4,7 @@ import { CapKind, type Caption, type EffectMask, type Placement, type ProjectDoc
 import { FIELDS, FONTS, GROUPS, fieldsIn, hasOwn, look, resetStyle, resolveStyle, styleToAll, writeStyle, type Field } from '../rules/style.ts';
 import {
   EFFECTS, ELEMENT_LABEL, HIGHLIGHTS, NONE, FLOWER, EARPHONES, PERSON, STICKERS, changePicture, TEMPLATES, TRANSITION, TRANSITIONS, WORDS, activeEffects, addEffect, applyPreset, capturePreset, chooseTemplate, effectDef, effectKey, effectKeys, effectLabel, effectType, originalTemplate, removeEffect, newElement, picksTarget, resetEffect,
-  TEXT_ONLY, TOGETHER, VIDEO_ONLY, REPLACED, newMask, resolveEffect, setEffect, setLayer, surahOf, usesColour, writeEffect, type Effect, type EffectDef, type Preset,
+  TEXT_ONLY, TOGETHER, VIDEO_ONLY, REPLACED, addFrame, closeFrame, frameIn, isFrame, newMask, resolveEffect, setEffect, setLayer, surahOf, usesColour, writeEffect, type Effect, type EffectDef, type Preset,
 } from '../rules/effects.ts';
 import { poseOf, type Part } from '../rules/motion.ts';
 import { clock } from '../rules/timeline.ts';
@@ -274,20 +274,20 @@ export class EffectsPanel extends Panel {
   }
   /** Video effects are the whole project's; text effects can be one caption's. */
   private reach(d: EffectDef): Caption | null { return d.section === 'text' && Panel.scope === 'one' ? this.h.current() : null; }
-  private active(): string[] { return activeEffects(this.h.doc(), d => this.reach(d)); }
+  private active(): string[] { return activeEffects(this.h.doc(), d => this.reach(d)).filter(k => !isFrame(k)); }
   private label(key: string): string { return effectLabel(this.h.doc(), key, this.reach(effectDef(key)!)); }
   protected override get wholeProject(): boolean { return (effectDef(chosen)?.section ?? 'video') === 'video'; }
   protected build(): void {
     if (!this.tiles) return;
     const active = this.active(), count = (d: EffectDef) => active.filter(k => effectType(k) === d.type).length;
     if (!this.bare) {
-      const groups = [...new Set(EFFECTS.filter(e => !REPLACED.has(e.type)).map(e => e.group))];
+      const groups = [...new Set(EFFECTS.filter(e => !REPLACED.has(e.type) && !isFrame(e.type)).map(e => e.group))];
       this.body.append(choices([{ value: '', label: 'All' }, ...groups.map(g => ({ value: g, label: g }))], () => effectGroup, g => { effectGroup = g; this.rebuild(); this.tiles.root.scrollTop = 0; }, 'chips'), this.tiles.root);
     }
     if (!active.includes(chosen)) chosen = active.at(-1) ?? '';
     this.h.effectChosen(chosen);
     if (!this.bare) {
-      this.tiles.fill(EFFECTS.filter(e => (!effectGroup || e.group === effectGroup) && (!REPLACED.has(e.type) || count(e))), count, chosen);
+      this.tiles.fill(EFFECTS.filter(e => !isFrame(e.type) && (!effectGroup || e.group === effectGroup) && (!REPLACED.has(e.type) || count(e))), count, chosen);
       // Several are on: whose settings show. The boxes themselves only switch on and off.
       if (active.length > 1) this.body.append(choices(active.map(k => ({ value: k, label: this.label(k) })), () => chosen, k => { chosen = k; this.rebuild(); }, 'chips on-now'));
     }
@@ -448,6 +448,8 @@ const ENGLISH = 20; // Saheeh International
 /** What of the template's settings shows: 'arabic', 'translation', 'transition', a text or picture, or `fx:` + an effect. */
 let templatePart = 'arabic', templateOpen = true;
 const FX_PART = 'fx:';
+/** An effect with its settings in the Effects panel; frames have theirs with the texts. */
+const inEffects = (part: string): boolean => part.startsWith(FX_PART) && !isFrame(part.slice(FX_PART.length));
 export class TemplatePanel {
   readonly root = el('div.panel');
   private readonly body = el('div.panel-body');
@@ -482,7 +484,7 @@ export class TemplatePanel {
     const open = !!this.h.doc().templateId && templateOpen;
     if (!this.parts().some(p => p.value === part)) part = 'arabic';
     templatePart = part;
-    if (part.startsWith(FX_PART)) chosen = part.slice(FX_PART.length);
+    if (part.startsWith(FX_PART) && !isFrame(part.slice(FX_PART.length))) chosen = part.slice(FX_PART.length);
     this.h.elements.select(open && !['arabic', 'translation', 'transition'].includes(part) ? part : null); // its box stands on the picture
     this.build();
   }
@@ -502,7 +504,7 @@ export class TemplatePanel {
     let show: HTMLElement;
     if (p === 'arabic' || p === 'translation') { style.only(p); style.rebuild(); show = style.root; }
     else if (p === 'transition') { transition.rebuild(); show = transition.root; }
-    else if (p.startsWith(FX_PART)) { chosen = p.slice(FX_PART.length); effects.rebuild(); show = effects.root; }
+    else if (inEffects(p)) { chosen = p.slice(FX_PART.length); effects.rebuild(); show = effects.root; }
     else { elements.build(); show = elements.root; }
     return el('div.template-settings', button('Return to original', () => { this.use(() => originalTemplate(this.h.doc(), t, ENGLISH)); this.pick(templatePart); toast(`${t.name} is as it was made. Undo brings your changes back.`); }, '', 'undo'),
       choices(this.parts(), () => templatePart, v => this.pick(v), 'chips'), show);
@@ -533,12 +535,12 @@ export class TemplatePanel {
     if (held && held !== templatePart && !this.body.querySelector(':active') && this.takes(held)) return;
     if (this.key() !== this.seen && !this.body.querySelector(':active')) {
       const fx = FX_PART + chosen; // one was added or taken away in the settings below: they show another one now
-      if (templatePart.startsWith(FX_PART) && chosen && templatePart !== fx && this.parts().some(p => p.value === fx)) templatePart = fx;
+      if (inEffects(templatePart) && chosen && templatePart !== fx && this.parts().some(p => p.value === fx)) templatePart = fx;
       this.pick(templatePart);
     }
     if (!this.h.doc().templateId || !templateOpen) return;
     const p = templatePart;
-    (p === 'arabic' || p === 'translation' ? this.inner.style : p === 'transition' ? this.inner.transition : p.startsWith(FX_PART) ? this.inner.effects : this.inner.elements).tick();
+    (p === 'arabic' || p === 'translation' ? this.inner.style : p === 'transition' ? this.inner.transition : inEffects(p) ? this.inner.effects : this.inner.elements).tick();
   }
 }
 
@@ -556,7 +558,10 @@ export class ElementsPanel {
   constructor(h: ElementHost, body = el('div.panel-body'), bare = false) { this.h = h; this.body = body; this.bare = bare; if (bare) this.root.classList.add('inline'); this.root.append(this.body); this.build(); }
   get selected(): string | null { return this.h.selected(); }
   get element(): ProjectElement | undefined { return this.h.doc().elements.find(e => e.id === this.selected); }
-  private key(): string { return this.h.doc().elements.map(e => [e.id, e.start, e.end, e.x, e.y, e.size].join()).join() + this.selected; }
+  /** The frame that is selected: its key. */
+  private get frame(): string | null { const id = this.selected, k = id?.startsWith(FX_PART) ? id.slice(FX_PART.length) : ''; return k && isFrame(k) && this.frames().includes(k) ? k : null; }
+  private frames(): string[] { return activeEffects(this.h.doc()).filter(isFrame); }
+  private key(): string { return JSON.stringify(this.h.doc().overlays.filter(o => isFrame(o.type))) + this.h.doc().elements.map(e => [e.id, e.start, e.end, e.x, e.y, e.size].join()).join() + this.selected; }
   select(id: string | null): void { this.h.select(id); this.build(); }
   /** Follows drags on the picture and the timeline; a control under the finger stays. */
   tick(): void { if (this.key() !== this.seen && !this.body.querySelector(':active')) this.build(); }
@@ -574,10 +579,13 @@ export class ElementsPanel {
   private fill(): void {
     const doc = this.h.doc(), e = this.element, kinds = [['surah', 'Surah', 'captions'], ['reciter', 'Reciter', 'style'], ['text', 'Text', 'style'], ['logo', 'Picture', 'image']] as const;
     if (this.bare) this.body.replaceChildren(); else this.body.replaceChildren(el('div.adds', ...kinds.map(([k, label, ic]) => button(label, () => this.add(k), '', ic))),
-      el('h3', 'Stickers'), el('div.adds.stickers', ...STICKERS.map(s => { const b = button(s.name, () => this.add('logo', s)), i = el<'img'>('img'); i.src = `templates/${s.id.slice(8)}.webp`; i.alt = ''; b.prepend(i); return b; })));
+      el('h3', 'Stickers'), el('div.adds.stickers', ...STICKERS.map(s => { const b = button(s.name, () => this.add('logo', s)), i = el<'img'>('img'); i.src = `templates/${s.id.slice(8)}.webp`; i.alt = ''; b.prepend(i); return b; })),
+      el('h3', 'Frames'), el('div.adds', button('New frame', () => { let k = ''; this.h.edit('frame' + Date.now(), () => { k = addFrame(doc); }); this.select(FX_PART + k); }, '', 'plus')));
     this.seen = this.key();
-    if (doc.elements.length && !this.bare) this.body.append(choices(doc.elements.map(x => ({ value: x.id, label: elementName(x) })), () => this.selected ?? '', id => this.select(id), 'chips'));
-    if (!e) { if (!doc.elements.length && !this.bare) this.body.append(el('p.muted.center', 'Add the surah name, the reciter, your own text or a logo.')); return; }
+    const frames = this.frames(), things = [...doc.elements.map(x => ({ value: x.id, label: elementName(x) })), ...frames.map(k => ({ value: FX_PART + k, label: effectLabel(doc, k) }))];
+    if (things.length && !this.bare) this.body.append(choices(things, () => this.selected ?? '', id => this.select(id), 'chips'));
+    if (this.frame) { this.frameSettings(this.frame); return; }
+    if (!e) { if (!things.length && !this.bare) this.body.append(el('p.muted.center', 'Add the surah name, the reciter, your own text, a logo or a frame.')); return; }
     const set = <K extends keyof ProjectElement>(k: K, again = false) => (v: ProjectElement[K]) => { this.h.edit(e.id + k, () => { e[k] = v; }); if (again) this.build(); else this.seen = this.key(); };
     const pc = (label: string, k: 'size' | 'opacity' | 'x' | 'y', min: number, max: number) => numberRow(label, min, max, 1, () => Math.round(e[k] * 100), v => set(k)(v / 100), v => v + '%');
     const g = el('section.group');
@@ -593,9 +601,25 @@ export class ElementsPanel {
     g.append(pc('Size', 'size', 20, 400), pc('Opacity', 'opacity', 10, 100), pc('Horizontal position', 'x', 0, 100), pc('Vertical position', 'y', 0, 100), fade('Fade in', 'fadeIn'), fade('Fade out', 'fadeOut'), numberRow('Glow', 0, 200, 5, () => Math.round((e.glow ?? 0) * 100), v => set('glow')(v / 100), v => (v ? v + '%' : 'Off')));
     if (e.kind === 'logo' && (e.tint || e.glow)) g.append(colourRow('Colour', e.color, set('color')));
     if (e.kind !== 'logo') g.append(row('Font', choices(FONTS.map(f => ({ value: f as string, label: f })), () => e.font, set('font'))), toggle('Bold', e.bold, set('bold')), toggle('Shadow', e.shadow, set('shadow')), colourRow('Colour', e.color, set('color')));
-    const shows = e.start <= 0 && e.end < 0 ? 'Whole video' : e.end < 0 ? 'From ' + clock(e.start) : `${clock(e.start)} to ${clock(e.end)}`, times = (from: number, to: number) => { this.h.edit(e.id + 'time', () => { e.start = from; e.end = to; }); this.build(); };
-    g.append(el('div.row', el('div.row-head', el('span.label', 'Shows'), el('span.value', shows)), el('div.pills', button('Whole video', () => times(0, -1)), button('Start here', () => times(this.h.time(), e.end > this.h.time() ? e.end : -1)),
-      button('End here', () => { const t = this.h.time(); if (t > e.start + 0.1) times(e.start, t); else notice('Shows', `The end must come after the start (${clock(e.start)}).`); }))));
+    g.append(this.shows(e.id, e));
     this.body.append(el('div.part-head', el('h3', elementName(e)), iconButton('Delete ' + elementName(e), 'trash', () => { this.h.edit('delete' + e.id, () => { doc.elements = doc.elements.filter(x => x !== e); }); this.select(null); }, 'sq red')), g);
+  }
+  /** When it shows. */
+  private shows(id: string, x: { start?: number; end?: number }): HTMLElement {
+    const a = x.start ?? 0, b = x.end ?? -1, times = (from: number, to: number) => { this.h.edit(id + 'time', () => { x.start = from; x.end = to; look.touch(); }); this.build(); };
+    return el('div.row', el('div.row-head', el('span.label', 'Shows'), el('span.value', a <= 0 && b < 0 ? 'Whole video' : b < 0 ? 'From ' + clock(a) : `${clock(a)} to ${clock(b)}`)), el('div.pills', button('Whole video', () => times(0, -1)), button('Start here', () => times(this.h.time(), b > this.h.time() ? b : -1)),
+      button('End here', () => { const t = this.h.time(); if (t > a + 0.1) times(a, t); else notice('Shows', `The end must come after the start (${clock(a)}).`); })));
+  }
+  /** A frame closes the video from its sides; its window is also moved, sized and turned on the picture. */
+  private frameSettings(key: string): void {
+    const doc = this.h.doc(), e = resolveEffect(doc, key), o = doc.overlays.find(x => effectKey(x) === key)!, name = effectLabel(doc, key), g = el('section.group');
+    const edit = (what: string, change: () => void, again = false) => { this.h.edit(key + what, change); if (again) this.build(); }; // the other sliders follow when the finger is off (tick)
+    g.append(numberRow('All sides', 0, 45, 1, () => Math.round(Math.max(0, frameIn(doc, key)) * 100), v => edit('all', () => closeFrame(doc, key, v / 100)), v => v + '%'));
+    for (const f of e.def.fields) {
+      if (f.key === 'layer' || (f.key === 'round' && e.raw('form') === 'Oval')) continue;
+      g.append(fieldRow(f.kind === 'number' ? { ...f, step: 1 } : f, f.kind === 'number' ? String(Math.round(e.num(f.key))) : e.raw(f.key), (v, again) => edit(f.key, () => writeEffect(doc, key, f.key, v), again)));
+    }
+    g.append(layerRow(e.raw('layer'), [VIDEO_ONLY, TOGETHER], v => edit('layer', () => setLayer(doc, key, v), true)), this.shows(FX_PART + key, o));
+    this.body.append(el('div.part-head', el('h3', name), iconButton('Delete ' + name, 'trash', () => { this.h.edit('delete' + key, () => removeEffect(doc, key)); this.select(null); }, 'sq red')), g);
   }
 }

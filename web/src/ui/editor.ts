@@ -4,7 +4,7 @@ import { Backdrop, CapKind, MediaKind, clipEnd, findMedia, newClip, type Caption
 import * as T from '../rules/timeline.ts';
 import { ClipMap, captionsOf, shownAt } from '../rules/captions.ts';
 import { look } from '../rules/style.ts';
-import { EFFECTS, TEMPLATES, applyTemplate, coversAll, effectDef, effectKey, effectLabel, effectShows, placedEffects, removeEffect, wholeMask } from '../rules/effects.ts';
+import { EFFECTS, TEMPLATES, applyTemplate, coversAll, frameShape, isFrame, shapeFrame, effectDef, effectKey, effectLabel, effectShows, placedEffects, removeEffect, wholeMask } from '../rules/effects.ts';
 import { FX, drawOrder, moveThing, roomFor, settleLayers, thingLayers } from '../rules/layers.ts';
 import { elementFonts, drawElement, layoutCaption, type Layout, type Rect } from '../render/captionDraw.ts';
 import { Compositor, type FrameInput } from '../render/compositor.ts';
@@ -586,7 +586,7 @@ export class Editor {
     if (!id) return;
     this.selected = null;
     this.showThing(id);
-    if (id.startsWith(FX)) { chooseEffect(id.slice(FX.length)); if (this.captions) this.captions.openEffect(); else if (this.effects) this.effects.rebuild(); else this.section('effects'); this.fillTools(); return; }
+    if (id.startsWith(FX) && !isFrame(id.slice(FX.length))) { chooseEffect(id.slice(FX.length)); if (this.captions) this.captions.openEffect(); else if (this.effects) this.effects.rebuild(); else this.section('effects'); this.fillTools(); return; }
     if (this.captions) this.captions.openOthers(); else if (this.elements) this.elements.build(); else this.section('text');
   }
   private timesOf(id: string): { start?: number; end?: number } | undefined { return this.effectOf(id) ?? this.doc.elements.find(x => x.id === id); }
@@ -641,13 +641,13 @@ export class Editor {
   /** The effects panel shows this one's settings: its block and its mask are the selected ones. */
   effectChosen(type: string): void {
     const id = type && this.effectOf(FX + type)?.enabled ? FX + type : null;
-    if (id !== this.thing && (id || this.thing?.startsWith(FX))) this.thingHost.select(id);
+    if (id !== this.thing && (id || (this.thing?.startsWith(FX) && !isFrame(this.thing.slice(FX.length))))) this.thingHost.select(id);
   }
   private get aspect(): number { return T.ratioOf(this.doc.metadata.aspectRatio); }
   /** Everything that can be held on the picture now, the front one first. An effect without a mask covers the whole picture. */
   held(): Held[] {
     const { width: W, height: H } = this.canvas, side = Math.min(W, H), o = drawOrder(this.doc, this.player.time), l = this.captions ? this.layout : null, out: Held[] = [];
-    const effect = (e: OverlayEffect) => { if (effectDef(e.type)!.section === 'text') return; /* lies on the captions: they are held themselves */ const m = e.mask ?? wholeMask(this.aspect); out.push({ id: FX + effectKey(e), mask: m, whole: !e.mask || m.invert, rect: { x: m.x * W - (m.w * side) / 2, y: m.y * H - (m.h * side) / 2, w: m.w * side, h: m.h * side } }); };
+    const effect = (e: OverlayEffect) => { if (effectDef(e.type)!.section === 'text') return; /* lies on the captions: they are held themselves */ const frame = isFrame(e.type), m = frame ? frameShape(this.doc, effectKey(e)) : e.mask ?? wholeMask(this.aspect); out.push({ id: FX + effectKey(e), mask: m, whole: frame || !e.mask || m.invert, rect: { x: m.x * W - (m.w * side) / 2, y: m.y * H - (m.h * side) / 2, w: m.w * side, h: m.h * side } }); };
     const steps = (list: typeof o.below) => { for (const s of [...list].reverse()) if (s.effect) effect(s.effect); else { const r = drawElement(null, this.doc, s.element, W, H, this.lib.still); if (r) out.push({ id: s.element.id, rect: r, mask: null, whole: false }); } };
     steps(o.above);
     [...o.text].reverse().forEach(effect);
@@ -658,7 +658,7 @@ export class Editor {
     return out;
   }
   /** Moved or sized on the picture: an effect on the whole video gets a shape of its own with the first move. */
-  changeMask(id: string, change: (m: EffectMask) => void): void { this.editThing(id + 'drag', () => { const o = this.effectOf(id); if (o) { change((o.mask ??= wholeMask(this.aspect))); look.touch(); } }); }
+  changeMask(id: string, change: (m: EffectMask) => void): void { this.editThing(id + 'drag', () => { const o = this.effectOf(id); if (o && isFrame(o.type)) { const k = effectKey(o), m = frameShape(this.doc, k); change(m); shapeFrame(this.doc, k, m); } else if (o) { change((o.mask ??= wholeMask(this.aspect))); look.touch(); } }); }
   /** Let go over the whole picture again = the whole video again. */
   settleMask(id: string): void { const o = this.effectOf(id); if (o?.mask && coversAll(o.mask, this.aspect)) { delete o.mask; look.touch(); this.touched(); } }
   private removeThing(): void { const id = this.thing, fx = this.effectOf(id); this.editThing('delete' + id, () => { if (fx) removeEffect(this.doc, effectKey(fx)); else this.doc.elements = this.doc.elements.filter(x => x.id !== id); }); this.thingHost.select(null); }

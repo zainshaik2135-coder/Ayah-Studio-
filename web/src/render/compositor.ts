@@ -71,7 +71,7 @@ void main() { float t = 6.0 / _Size.y, a = 0.0; vec2 m = s2.xy;
   o = vec4((a + b * smooth01((_size * 0.5 - 0.05) / 0.55)) * last.w); }`,
   };
 }
-NATURE['fxFilmFrame'] = FILMS['fxOldFilm']!; // the same step: what it has no setting for is 0 = off
+NATURE['fxFilmLook'] = FILMS['fxOldFilm']!; // the same step: what it has no setting for is 0 = off
 NATURE['fxFaded'] = 'uniform float _fade; uniform vec4 _black, _white; void main() { vec4 c = texture(_MainTex, uv); o = vec4(mix(c.rgb, mix(_black.rgb, _white.rgb, c.rgb), _fade), c.a); }';
 NATURE['fadeTo'] = 'uniform float _Left; uniform vec4 _To; void main() { vec4 c = texture(_MainTex, uv); o = vec4(mix(_To.rgb, c.rgb, _Left), c.a); }';
 NATURE['faint'] ='uniform float _Faint; void main() { o = texture(_MainTex, uv) * _Faint; }';

@@ -6,7 +6,7 @@ import * as T from '../src/rules/timeline.ts';
 import { CaptionSession, Grouping, TapText, captionsFrom, moveCut, wordEdges, wordEnds } from '../src/rules/captions.ts';
 import { TapTimer, reaction, silenceBefore } from '../src/rules/tap.ts';
 import { resolveStyle, writeStyle, FIELDS } from '../src/rules/style.ts';
-import { EFFECTS, TRANSITIONS, TEMPLATES, applyTemplate, changePicture, elementLight, firstCaption, capturePreset, applyPreset, resolveEffect, setEffect, setLayer, writeEffect, newElement, wholeMask, coversAll, addEffect, removeEffect, effectKeys, effectLabel, activeEffects, chooseTemplate, originalTemplate, placedEffects, effectKey } from '../src/rules/effects.ts';
+import { EFFECTS, TRANSITIONS, TEMPLATES, applyTemplate, changePicture, elementLight, firstCaption, capturePreset, applyPreset, resolveEffect, setEffect, setLayer, writeEffect, newElement, wholeMask, coversAll, addEffect, removeEffect, effectKeys, effectLabel, activeEffects, chooseTemplate, originalTemplate, placedEffects, effectKey, addFrame, frameShape, shapeFrame, closeFrame, frameIn, isFrame, REPLACED } from '../src/rules/effects.ts';
 import { drawOrder, landing, moveThing, roomFor, settleLayers, thingLayers } from '../src/rules/layers.ts';
 const layerOf = { 'Video only': 'video', 'Text only': 'text' } as const;
 const effectsOn = (doc: ProjectDocument, l: string): string[] => { const o = drawOrder(doc, 0); return (l === 'Video and text' ? o.above.flatMap(s => s.effect ?? []) : o[layerOf[l as 'Video only']]).map(e => e.type); };
@@ -181,13 +181,32 @@ test('Old film: a window for every canvas shape, the text inside it; a surah nam
   const flower = TEMPLATES.find(t => t.id === 'flower')!, film = TEMPLATES.find(t => t.id === 'film')!, doc = project(), kinds = () => doc.elements.map(e => e.kind);
   for (const shape of [0, 1, 2, 3] as const) {
     doc.metadata.aspectRatio = shape; applyTemplate(doc, film, 20);
-    const e = resolveEffect(doc, 'fxOldFilm'), p = doc.captionPlacement, [w, h] = film.places[shape]!.film!, low = 0.5 + h / 200;
+    const e = resolveEffect(doc, 'fxFilmFrame'), p = doc.captionPlacement, [w, h] = film.places[shape]!.film!, low = 0.5 + h / 200;
     assert.deepEqual([e.num('wide'), e.num('high')], [w, h]);
     assert.ok(p.centerY < p.trY && p.trY < low - 0.05 && p.centerY > 1 - low && p.width < w / 100, 'in the window');
   }
   doc.elements = [newElement('surah')]; applyTemplate(doc, film, 20); assert.deepEqual(kinds(), ['surah']);
   applyTemplate(doc, flower, 20); assert.deepEqual(kinds().sort(), ['logo', 'surah']);
   applyTemplate(doc, film, 20); assert.deepEqual(kinds(), []);
+});
+test('frames: closed from all sides, held on the picture like a mask, several, in front of the video effects; effects taken out are not offered', () => {
+  const doc = project();
+  for (const shape of [0, 1, 2, 3] as const) {
+    doc.metadata.aspectRatio = shape; doc.overlays = [];
+    const k = addFrame(doc), m = frameShape(doc, k), side = [16 / 9, 1, 0.8, 9 / 16][shape]!, w = Math.max(side, 1), h = Math.max(1 / side, 1);
+    assert.ok(Math.abs((w - m.w) / 2 - 0.06) < 1e-6 && Math.abs((h - m.h) / 2 - 0.06) < 1e-6, 'as far in on every side'); assert.ok(Math.abs(frameIn(doc, k) - 0.06) < 1e-6);
+    closeFrame(doc, k, 0.2); assert.ok(Math.abs(frameIn(doc, k) - 0.2) < 1e-6);
+    shapeFrame(doc, k, { ...m, x: 0.4, y: 0.7, w: 0.5, h: 0.25, angle: 30 }); const n = frameShape(doc, k);
+    for (const [a, b] of [[n.x, 0.4], [n.y, 0.7], [n.w, 0.5], [n.h, 0.25], [n.angle, 30]] as const) assert.ok(Math.abs(a - b) < 1e-3);
+    assert.equal(resolveEffect(doc, k).raw('layer'), 'Video only');
+  }
+  const two = addFrame(doc); assert.notEqual(two, 'fxFilmFrame'); assert.ok(isFrame(two)); settleLayers(doc);
+  addEffect(doc, 'fxFilmLook'); settleLayers(doc);
+  assert.deepEqual(drawOrder(doc, 0).video.map(o => o.type), ['fxFilmLook', 'fxFilmFrame', 'fxFilmFrame']);
+  removeEffect(doc, two); assert.equal(activeEffects(doc).filter(isFrame).length, 1);
+  const offered = EFFECTS.filter(e => !REPLACED.has(e.type)).map(e => e.label);
+  for (const n of ['Twirl', 'Wave Warp', 'Spin Blur', 'Directional Blur', 'Polar Coordinates', 'Halftone', 'Tile Shift', 'Invert', 'Find Edges', 'Emboss', 'Toon', 'Manga', '8 bit', 'Basic Correction', 'Water Caustics', 'Water Caustics 2', 'Water Caustics 3', 'Ice Caustics', 'Cracked Glass']) { assert.ok(!offered.includes(n), n); assert.ok(EFFECTS.some(e => e.label === n), n + ' still opens in old projects'); }
+  assert.equal(offered.filter(n => /glitch/i.test(n)).length, 8); assert.ok(offered.includes('Old film'));
 });
 test('Light on black: the user\'s person and line stay, feet on the ground in every shape, earphones only before the recitation', () => {
   const light = TEMPLATES.find(t => t.id === 'light')!, film = TEMPLATES.find(t => t.id === 'film')!, doc = project(), part = (p: string) => doc.elements.find(e => e.part === p);

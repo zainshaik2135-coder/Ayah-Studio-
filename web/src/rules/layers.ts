@@ -1,7 +1,7 @@
 // The layers of the texts, logos and effects: rows on the timeline, row 0 = the top one = in front. The same rules as the
 // app's SubLayers: free in time and across rows, nothing snaps, a drop on something else opens a new row there (behind it when pulled down, in front when pulled up).
 import type { OverlayEffect, ProjectDocument, ProjectElement } from '../model/document.ts';
-import { TOGETHER, VIDEO_ONLY, effectDef, effectKey, effectShows, elementShows, placedEffects, resolveEffect } from './effects.ts';
+import { TOGETHER, VIDEO_ONLY, effectDef, effectKey, effectShows, elementShows, isFrame, placedEffects, resolveEffect } from './effects.ts';
 
 /** Effects among the texts and logos: this and their key. */
 export const FX = 'fx:';
@@ -21,7 +21,7 @@ function items(doc: ProjectDocument): Item[] {
   return [...effects(l => l === VIDEO_ONLY), ...things(true), ...things(false), ...effects(l => l !== VIDEO_ONLY && l !== TOGETHER), ...effects(l => l === TOGETHER)];
 }
 /** Who lies in which row. Things on one row never overlap: one that got longer moves to a row of its own just in front.
- *  New effects come in front of everything, new texts behind the effects that lie on everything (those reach them). */
+ *  New effects come in front of everything (those of the video alone behind its frames), new texts behind the effects that lie on everything (those reach them). */
 function rowsOf(doc: ProjectDocument): Item[][] {
   const all = items(doc), rows: Item[][] = [], known = all.filter(i => i.of.layer !== undefined);
   for (const n of [...new Set(known.map(i => i.of.layer!))].sort((a, b) => a - b)) {
@@ -29,9 +29,10 @@ function rowsOf(doc: ProjectDocument): Item[][] {
     for (const it of known) if (it.of.layer === n) { const row = here.find(r => free(r, it)); if (row) row.push(it); else here.unshift([it]); }
     rows.push(...here);
   }
+  const frame = (i: Item): boolean => i.id.startsWith(FX) && !i.cover && isFrame((i.of as OverlayEffect).type);
   for (const it of all) {
     if (it.of.layer !== undefined) continue;
-    const effect = it.id.startsWith(FX), found = rows.findIndex(r => r.some(o => meet(o, it) && (effect || !(o.cover || onLetters(o))))), k = found < 0 ? rows.length : found;
+    const effect = it.id.startsWith(FX), found = rows.findIndex(r => r.some(o => meet(o, it) && (effect ? !frame(o) || it.cover || frame(it) : !(o.cover || onLetters(o))))), k = found < 0 ? rows.length : found;
     if (k > 0 && free(rows[k - 1]!, it)) rows[k - 1]!.push(it); else rows.splice(k, 0, [it]);
   }
   return rows;

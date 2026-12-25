@@ -7,6 +7,7 @@ import {
 } from '../model/document.ts';
 import { cho, col, look, normalize, num, styleFrom, Values, type Field } from './style.ts';
 import { placeAll } from './captions.ts';
+import { ratioOf } from './timeline.ts';
 import { clipEnd, findMedia } from '../model/document.ts';
 import { NODE_EFFECTS } from '../generated/nodeEffects.ts';
 import { NATURE_EFFECTS } from './natureEffects.ts';
@@ -25,6 +26,8 @@ const text = (type: string, label: string, group: string, moves: boolean, sample
 const video = (type: string, label: string, group: string, slot: number, pass: number, moves: boolean, sample: Record<string, string>, ...fields: Field[]): EffectDef =>
   ({ type, label, group, fields, section: 'video', slot, moves, sample, pass, node: false });
 
+/** The type of a frame. */
+export const FRAME = 'fxFilmFrame';
 const LIST: readonly EffectDef[] = [
   video('fxDim', 'Dim layer', 'Basics', 6500, 15, false, { shape: 'Bottom' }, pct('amount', 'Strength', 50), colour('#000000'),
     cho('shape', 'Shape', M, ['Even', 'Bottom', 'Top', 'Middle', 'Left', 'Right'], 0), pct('size', 'Reach', 75, 5), pct('softness', 'Softness', 100)),
@@ -55,23 +58,30 @@ const LIST: readonly EffectDef[] = [
   video('fxBlur', 'Soft blur', 'Blur', 1000, 6, false, { amount: '70' }, pct('amount', 'Amount', 40)),
   video('fxLeak', 'Light leak', 'Shine', 4000, 4, true, { speed: '250' }, pct('strength', 'Strength', 50), pct('speed', 'Speed', 100, 10, 400), colour('#FF6A2B')),
   video('fxFilm', 'Film scratches', 'Stylize', 5000, 3, true, { amount: '100', strength: '100' }, pct('strength', 'Strength', 70), pct('amount', 'Amount', 50), pct('grain', 'Grain', 30)),
-  video('fxOldFilm', 'Old film', 'Stylize', 5500, -1, true, {}, pct('wide', 'Window width', 98, 20), pct('high', 'Window height', 88, 20), pct('round', 'Corners', 50), pct('soft', 'Soft edge', 50),
+  // The whole picture as old film. Its frame is a thing of its own (Text > Frames); fxOldFilm = both in one, from before 2026-12-25.
+  video('fxFilmLook', 'Old film', 'Stylize', 5500, -1, true, {}, pct('fade', 'Faded colours', 100), colour('#2D2824', 'Black becomes', 'black'), colour('#A39681', 'White becomes', 'white'), pct('grain', 'Grain', 50), pct('flicker', 'Flicker', 35),
+    cho('cuts', 'Fade between clips', M, OFF_ON, 1), cho('ending', 'Fade out at end', M, OFF_ON, 1), num('length', 'Fade length', M, 0.6, 0.1, 2, 0.05, ' s')),
+  video('fxOldFilm', 'Old film with frame', 'Stylize', 5500, -1, true, {}, pct('wide', 'Window width', 98, 20), pct('high', 'Window height', 88, 20), pct('round', 'Corners', 50), pct('soft', 'Soft edge', 50),
     pct('shake', 'Shake', 50), pct('fade', 'Faded colours', 100), colour('#2D2824', 'Black becomes', 'black'), colour('#A39681', 'White becomes', 'white'), pct('grain', 'Grain', 50), pct('flicker', 'Flicker', 35),
     colour('#030303', 'Frame colour', 'border'), cho('cuts', 'Fade between clips', M, OFF_ON, 1), cho('ending', 'Fade out at end', M, OFF_ON, 1), num('length', 'Fade length', M, 0.6, 0.1, 2, 0.05, ' s')),
-  // The parts of Old film that nothing else gives, on their own.
-  video('fxFilmFrame', 'Film frame', 'Stylize', 5600, -1, true, {}, pct('wide', 'Window width', 98, 20), pct('high', 'Window height', 88, 20), pct('round', 'Corners', 50), pct('soft', 'Soft edge', 50), pct('shake', 'Shake', 50), colour('#030303', 'Frame colour', 'border')),
+  // The frames of the Text section: they close the video from all sides. Never a box in Effects.
+  video(FRAME, 'Frame', 'Frames', 5600, -1, true, {}, cho('form', 'Shape', M, ['Rectangle', 'Oval'], 0), pct('wide', 'Width', 98, 5), pct('high', 'Height', 88, 5), pct('x', 'Left / right', 0, -50, 50), pct('y', 'Up / down', 0, -50, 50), num('tilt', 'Rotation', M, 0, -180, 180, 1, '°'),
+    pct('round', 'Corners', 50), pct('soft', 'Softness', 50, 0, 400), pct('strength', 'Opacity', 100), pct('shake', 'Shake', 50), colour('#030303', 'Colour', 'border')),
   video('fxFaded', 'Faded colours', 'Colour correction', 2200, -1, false, {}, pct('fade', 'Strength', 100), colour('#2D2824', 'Black becomes', 'black'), colour('#A39681', 'White becomes', 'white')),
   video('fxGlitch', 'Glitch', 'Glitch', 6000, 5, true, { often: '100', strength: '100' }, pct('strength', 'Strength', 50), pct('often', 'How often', 60), pct('split', 'Colour split', 50)),
   // Node smears these two on purpose; the switch is ours.
   ...NODE_EFFECTS.map(d => (d.type === 'nvGlitchPrism' || d.type === 'nvGlitchWind' ? { ...d, fields: [...d.fields, cho('blur', 'Blur', M, OFF_ON, 1)] } : d)), ...NATURE_EFFECTS,
 ];
-/** Our first guesses, replaced by effects that match Node's: offered only where a project already uses them. */
-export const REPLACED: ReadonlySet<string> = new Set(['fxSnow', 'fxRain', 'fxDots', 'fxGlitch', 'fxZoom', 'fxCuts', 'textGlow']);
+/** Offered only where a project already uses them: our first guesses, replaced by effects that match Node's, and what the user
+ *  took out as of no use for Quran videos (2026-12-25). */
+export const REPLACED: ReadonlySet<string> = new Set(['fxSnow', 'fxRain', 'fxDots', 'fxGlitch', 'fxZoom', 'fxCuts', 'textGlow', 'fxOldFilm',
+  'nvTwirl', 'nvWaveWarp', 'nvSpinBlur', 'nvDirectionalBlur', 'nvPolarCoordinates', 'nvHalftone', 'nvTileShift', 'nvInvert', 'nvFindEdges', 'nvEmboss', 'nvToon', 'nvManga', 'nv8Bit', 'nvBasicCorrection',
+  'nvWaterCaustics', 'nvWaterCaustics2', 'nvWaterCaustics3', 'nvIceCaustics', 'nvCrackedGlass']);
 /** The picture and everything written on it are one: an effect lies on both, unless the user keeps the text apart. */
 export const TOGETHER = 'Video and text', VIDEO_ONLY = 'Video only', TEXT_ONLY = 'Text only';
 const targeted = (fields: readonly Field[]): boolean => fields.some(f => f.key === 'video');
 export const EFFECTS: readonly EffectDef[] = LIST.map(d => (d.section === 'text' ? d
-  : { ...d, fields: [...d.fields, cho('layer', 'Apply to', M, targeted(d.fields) ? [TOGETHER, VIDEO_ONLY, TEXT_ONLY] : [TOGETHER, VIDEO_ONLY], d.type === 'fxDim' ? 1 : 0)] }));
+  : { ...d, fields: [...d.fields, cho('layer', 'Apply to', M, targeted(d.fields) ? [TOGETHER, VIDEO_ONLY, TEXT_ONLY] : [TOGETHER, VIDEO_ONLY], d.type === 'fxDim' || d.type === 'fxFilmLook' || d.type === FRAME ? 1 : 0)] }));
 
 // ---------------------------------------------------------------- transitions and word by word: settings, not cards
 export const NONE = 'None';
@@ -152,6 +162,35 @@ export function addEffect(doc: ProjectDocument, type: string, c: Caption | null 
   project(doc, key);
   setEffect(doc, key, true, c);
   return key;
+}
+// ---------------------------------------------------------------- frames
+export const isFrame = (key: string): boolean => effectType(key) === FRAME;
+/** A new frame: black, a little in from every side, still. Gives its key. */
+export function addFrame(doc: ProjectDocument): string {
+  const key = addEffect(doc, FRAME);
+  resetEffect(doc, key);
+  for (const [k, v] of Object.entries({ border: '#000000', shake: '0', round: '30' })) writeEffect(doc, key, k, v);
+  closeFrame(doc, key, 0.06);
+  return key;
+}
+/** Canvas in short sides. */
+const sides = (doc: ProjectDocument): [number, number] => { const a = ratioOf(doc.metadata.aspectRatio); return [Math.max(a, 1), Math.max(1 / a, 1)]; };
+/** How far it comes in from above and below, in short sides. */
+export const frameIn = (doc: ProjectDocument, key: string): number => ((1 - resolveEffect(doc, key).num('high') / 100) * sides(doc)[1]) / 2;
+/** Comes in equally far from all four sides. */
+export function closeFrame(doc: ProjectDocument, key: string, by: number): void {
+  const [w, h] = sides(doc);
+  writeEffect(doc, key, 'wide', String((1 - (2 * by) / w) * 100));
+  writeEffect(doc, key, 'high', String((1 - (2 * by) / h) * 100));
+}
+/** Its window as a shape on the picture, so that it is moved, sized and turned there like a mask. */
+export function frameShape(doc: ProjectDocument, key: string): EffectMask {
+  const e = resolveEffect(doc, key), [w, h] = sides(doc);
+  return { ...newMask('rect'), x: 0.5 + e.num('x') / 100, y: 0.5 + e.num('y') / 100, w: (e.num('wide') / 100) * w, h: (e.num('high') / 100) * h, angle: e.num('tilt'), feather: 0 };
+}
+export function shapeFrame(doc: ProjectDocument, key: string, m: EffectMask): void {
+  const [w, h] = sides(doc), put = (k: string, v: number) => writeEffect(doc, key, k, String(Math.round(v * 10) / 10));
+  put('wide', (m.w / w) * 100); put('high', (m.h / h) * 100); put('x', (m.x - 0.5) * 100); put('y', (m.y - 0.5) * 100); put('tilt', m.angle);
 }
 /** Takes one away; a copy leaves nothing behind. */
 export function removeEffect(doc: ProjectDocument, key: string, c: Caption | null = null): void {
@@ -262,7 +301,8 @@ export const TEMPLATES: readonly Template[] = [
     ],
     elements: () => [],
     effects: [
-      ['fxOldFilm', { layer: VIDEO_ONLY }],
+      ['fxFilmLook', { layer: VIDEO_ONLY }],
+      [FRAME, { layer: VIDEO_ONLY, x: '-1' }],
       ['transition', { in: 'Fade', inTime: '0.5', out: 'Fade', outTime: '0.5', ...BOTH }],
     ],
   },
@@ -337,7 +377,7 @@ export function applyTemplate(doc: ProjectDocument, t: Template, english: number
     if (type !== 'transition' && type !== 'words') setEffect(doc, type, true);
     if (effectDef(type)!.section === 'video') setLayer(doc, type, values['layer'] ?? VIDEO_ONLY); else if (type === 'transition') writeEffect(doc, type, 'layer', TEXT_ONLY); // made for text that stands still
     for (const [k, v] of Object.entries(values)) writeEffect(doc, type, k, v);
-    if (type === 'fxOldFilm' && p.film) { writeEffect(doc, type, 'wide', String(p.film[0])); writeEffect(doc, type, 'high', String(p.film[1])); }
+    if (type === FRAME && p.film) { writeEffect(doc, type, 'wide', String(p.film[0])); writeEffect(doc, type, 'high', String(p.film[1])); }
     const o = doc.overlays.find(x => x.type === type);
     if (o && t.rows?.[type] !== undefined) o.layer = t.rows[type]!;
     if (o && mask) o.mask = { ...mask };
