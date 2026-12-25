@@ -22,11 +22,11 @@ const Paper: React.FC<{ y: number; h: number; children: React.ReactNode }> = ({ 
 const T: React.FC<{ y: number; s?: number; children: React.ReactNode }> = ({ y, s = 24, children }) => <Box x={30} y={y} w={330} style={{ textAlign: "center", fontFamily: head, fontWeight: 700, fontSize: s, lineHeight: 1.2, letterSpacing: "-.025em", color: "#111" }}>{children}</Box>;
 const PW = "••••••••••";
 
-export const Create: React.FC<{ t: number }> = ({ t }) => (
+export const Create: React.FC<{ t: number; email?: string }> = ({ t, email = PARENT.email }) => (
   <Paper y={204} h={440}>
     <Box x={41} y={222} style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 14, color: "#5D5D5D" }}><ChevronLeft size={16} />Back to sign in</Box>
     <T y={264}>Create your account</T>
-    <Field y={319} label="Email" ph="you@example.com" text={PARENT.email.slice(0, typedN(t, 0.85, 1.6, PARENT.email.length))} on={t > 0.7 && t < 1.75} />
+    <Field y={319} label="Email" ph="you@example.com" text={email.slice(0, typedN(t, 0.85, 1.6, email.length))} on={t > 0.7 && t < 1.75} />
     <Field y={397} label="Password" ph="" dots text={PW.slice(0, typedN(t, 1.85, 2.55, 10))} on={t >= 1.75 && t < 2.75} />
     <Box x={41} y={467} style={{ fontSize: 12, color: "#5D5D5D" }}>Use at least 8 characters.</Box>
     <Field y={507} label="Confirm password" ph="Re-enter password" dots text={PW.slice(0, typedN(t, 2.85, 3.55, 10))} on={t >= 2.75 && t < 3.95} />
@@ -35,13 +35,13 @@ export const Create: React.FC<{ t: number }> = ({ t }) => (
 );
 
 /** The code page only opens during a real sign-up, so this one is drawn in the style of its neighbours. */
-export const Verify: React.FC<{ t: number }> = ({ t }) => {
+export const Verify: React.FC<{ t: number; email?: string }> = ({ t, email = PARENT.email }) => {
   const n = typedN(t, 1.45, 2.3, 6), b = p(t, 0.45, 0.85) - p(t, 2.2, 2.5, inOut);
   return (
     <Paper y={196} h={434}>
       <Box x={167} y={222} w={56} h={56} style={{ borderRadius: 56, background: C.tint, display: "grid", placeItems: "center" }}><Mail size={26} color={C.green} /></Box>
       <T y={294}>Verify your email</T>
-      <Box x={41} y={332} w={308} style={{ textAlign: "center", fontSize: 14, lineHeight: "21px", color: "#5D5D5D" }}>Enter the 6-digit code we sent to<br /><b style={{ color: "#111", fontWeight: 600 }}>{PARENT.email}</b></Box>
+      <Box x={41} y={332} w={308} style={{ textAlign: "center", fontSize: 14, lineHeight: "21px", color: "#5D5D5D" }}>Enter the 6-digit code we sent to<br /><b style={{ color: "#111", fontWeight: 600 }}>{email}</b></Box>
       {CODE.split("").map((c, i) => <Box key={i} x={41 + i * 52.4} y={404} w={46} h={54} style={{ ...fld(i === n && t > 1.3), justifyContent: "center", paddingLeft: 0, fontSize: 23, fontWeight: 600, scale: String(i < n ? 1 : 0.97) }}>{i < n ? c : i === n && t > 1.3 ? <Caret /> : ""}</Box>)}
       <Box x={41} y={478} w={308} style={{ textAlign: "center", fontSize: 13, color: "#5D5D5D" }}>Check your spam folder if you can't find it</Box>
       <Btn y={525} k={press(t, 2.55)}>Verify email</Btn>
@@ -54,14 +54,14 @@ export const Verify: React.FC<{ t: number }> = ({ t }) => {
   );
 };
 
-export const Approval: React.FC<{ t: number }> = ({ t }) => (
+export const Approval: React.FC<{ t: number; email?: string }> = ({ t, email = PARENT.email }) => (
   <Box x={0} y={0} w={390} h={844} style={{ background: "linear-gradient(150deg,#ECFDF3,#FFFFFF 34%,#FFFFFF 66%,#EAFBF4)", fontFamily: body }}><StatusBar />
     <Box x={151} y={84} w={88} h={70} style={{ background: C.cream }}><Logo w={88} /></Box>
     <T y={176} s={22}>ALNOOR QURAN ACADEMY</T>
     <Box x={18} y={222} w={354} h={458} style={{ background: "#fff", border: `1px solid ${C.line}`, borderRadius: 18, boxShadow: "0 18px 38px -20px rgba(15,23,42,.28)", textAlign: "center" }}>
       <div style={{ width: 66, height: 66, borderRadius: 66, background: "#FEF3C7", margin: "32px auto 18px", display: "grid", placeItems: "center" }}><Clock size={32} color="#F59E0B" style={{ rotate: `${Math.sin(t * 5) * 6}deg` }} /></div>
       <div style={{ fontFamily: head, fontWeight: 700, fontSize: 20, color: C.ink }}>Awaiting Approval</div>
-      <div style={{ fontSize: 14, lineHeight: "22px", color: C.mute, margin: "12px 22px 18px" }}>Your account <b style={{ color: "#1F2937", fontWeight: 600 }}>{PARENT.email}</b> is pending review. An admin will approve your account and assign you the appropriate role shortly.</div>
+      <div style={{ fontSize: 14, lineHeight: "22px", color: C.mute, margin: "12px 22px 18px" }}>Your account <b style={{ color: "#1F2937", fontWeight: 600 }}>{email}</b> is pending review. An admin will approve your account and assign you the appropriate role shortly.</div>
       <div style={{ margin: "0 18px", background: "#FFFBEB", border: "1px solid #FDE68A", borderRadius: 12, padding: "15px 13px 17px", textAlign: "left", color: "#B45309", fontSize: 12.6, lineHeight: "25px", whiteSpace: "nowrap" }}>
         <div style={{ fontWeight: 700, fontSize: 12.5, letterSpacing: 0.6 }}>WHAT HAPPENS NEXT?</div>
         {["Admin reviews your account", "You are assigned a role (Teacher or Parent)", "Then press Check Again to enter your portal"].map((l, i) => <div key={l} style={{ ...rise(t, 3.35 + i * 0.3, 8, 0.35) }}>•&nbsp; {l}</div>)}
