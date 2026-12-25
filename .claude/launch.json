@@ -20,6 +20,15 @@
         "Tools/aligner/pc-nano/serve.py"
       ],
       "port": 8766
+    },
+    {
+      "name": "portal",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "web/tools/portal.mjs",
+        "dev"
+      ],
+      "port": 8792
     }
   ]
 }

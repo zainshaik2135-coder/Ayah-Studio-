@@ -1,0 +1,58 @@
+rules_version = '2';
+// Who may see and change what. A client: only their own things. An admin: everything. Nobody else: nothing.
+// The helper on the PC uses a service account, which these rules do not hold back.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me() { return request.auth.uid; }
+    function signedIn() { return request.auth != null; }
+    function admin() { return signedIn() && exists(/databases/$(db)/documents/admins/$(me())); }
+    function sure() { return signedIn() && request.auth.token.email_verified == true; }
+    function approved() { return sure() && exists(/databases/$(db)/documents/users/$(me())) && get(/databases/$(db)/documents/users/$(me())).data.approved == true; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function text(v, most) { return v is string && v.size() <= most; }
+
+    // Made by hand in the Firebase console only.
+    match /admins/{uid} {
+      allow get: if signedIn() && me() == uid;
+    }
+
+    match /users/{uid} {
+      function profile(d) { return text(d.name, 80) && d.name.size() > 0 && text(d.page, 200) && d.lang in ['en', 'ar']; }
+      allow get: if signedIn() && (me() == uid || admin());
+      allow list: if admin();
+      allow create: if signedIn() && me() == uid && request.resource.data.keys().hasOnly(['name', 'page', 'lang', 'email', 'approved', 'createdAt'])
+        && profile(request.resource.data) && request.resource.data.approved == false && request.resource.data.email == request.auth.token.email && request.resource.data.createdAt == request.time;
+      allow update: if signedIn() && me() == uid && changed().hasOnly(['name', 'page', 'lang']) && profile(request.resource.data);
+      allow update: if admin() && changed().hasOnly(['approved', 'approvedAt']) && request.resource.data.approved is bool;
+    }
+
+    // sending -> uploaded -> captioning -> ready -> sent -> approved | change (-> sent again) ; failed (-> uploaded: try again)
+    match /jobs/{job} {
+      function d() { return request.resource.data; }
+      allow get: if signedIn() && (resource.data.owner == me() || admin());
+      allow list: if signedIn() && (resource.data.owner == me() || admin());
+      allow create: if approved() && d().keys().hasOnly(['owner', 'title', 'fileName', 'type', 'size', 'seconds', 'note', 'rights', 'improve', 'status', 'createdAt', 'updatedAt'])
+        && d().owner == me() && d().status == 'sending' && d().rights == true && d().improve is bool
+        && text(d().title, 100) && d().title.size() > 0 && text(d().fileName, 200) && text(d().note, 1000) && d().type.matches('(audio|video)/[-+.a-z0-9]+')
+        && d().size is int && d().size > 0 && d().size <= 1073741824 && d().seconds is number && d().seconds > 0 && d().seconds <= 301
+        && d().createdAt == request.time && d().updatedAt == request.time;
+      // The client's own steps, and nothing else about the job.
+      allow update: if approved() && resource.data.owner == me() && d().updatedAt == request.time && (
+        (resource.data.status == 'sending' && d().status == 'uploaded' && changed().hasOnly(['status', 'updatedAt'])) ||
+        (resource.data.status == 'sent' && d().status == 'approved' && changed().hasOnly(['status', 'updatedAt'])) ||
+        (resource.data.status == 'sent' && d().status == 'change' && changed().hasOnly(['status', 'updatedAt', 'change']) && text(d().change, 2000) && d().change.size() > 0));
+      allow update: if admin() && !changed().hasAny(['owner', 'createdAt', 'rights', 'improve']);
+      allow delete: if admin() || (signedIn() && resource.data.owner == me() && resource.data.status == 'sending');
+
+      // What went wrong, doubtful words, own notes: not for the client.
+      match /private/{doc} {
+        allow read, write: if admin();
+      }
+    }
+
+    // One look per client, by their uid.
+    match /templates/{uid} {
+      allow read, write: if admin();
+    }
+  }
+}

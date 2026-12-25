@@ -1,0 +1,25 @@
+@import "../src/style.css";
+/* Phone first: one column, big targets. */
+html, body { overflow: auto; }
+#app { height: auto; }
+.portal { width: min(560px, 100%); margin: auto; padding: max(12px, env(safe-area-inset-top)) 16px 32px; display: grid; gap: 14px; }
+.portal .btn { min-height: 42px; font-size: 14px; }
+.portal h1 { font-size: 20px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.top { display: flex; align-items: center; gap: 4px; } .top .brand { margin: 0; } .top .btn { min-height: 36px; font-size: 13px; }
+.card { display: grid; gap: 12px; padding: 18px; border-radius: 14px; background: var(--surface); }
+.card .btn { justify-self: stretch; }
+.stack { display: grid; gap: 12px; }
+.entry { display: grid; gap: 5px; font-size: 13px; } .entry .field { min-height: 44px; } .entry textarea { min-height: 88px; padding-top: 10px; resize: vertical; }
+.or, .swap { text-align: center; color: var(--soft); font-size: 13px; }
+.swap { display: flex; align-items: center; justify-content: center; }
+.zone { display: grid; gap: 10px; padding: 22px 16px; border-radius: 12px; background: var(--raised); text-align: center; overflow-wrap: anywhere; } .zone.over { background: var(--fill); }
+.warn { color: #e6c47a; }
+.tick { display: grid; grid-template-columns: 22px 1fr; gap: 10px; font-size: 13px; line-height: 1.45; cursor: pointer; } .tick input { width: 20px; height: 20px; accent-color: var(--accent); } a { color: var(--head); }
+.acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; } a.btn { text-decoration: none; color: var(--text); }
+.jobs { list-style: none; padding: 0; display: grid; gap: 8px; }
+.job { width: 100%; display: flex; align-items: center; gap: 10px; padding: 14px; border: 0; border-radius: 14px; background: var(--surface); text-align: start; } .job .names { text-align: start; }
+.job-head { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
+.state { flex: none; padding: 4px 10px; border-radius: 8px; background: var(--fill); color: var(--soft); font-size: 12px; font-weight: 600; } .state.sent { background: var(--accent); color: var(--text); } .state.sending { color: #e6c47a; }
+.portal video { width: 100%; max-height: 62vh; border-radius: 10px; background: #000; }
+.none { text-align: center; padding: 24px; } .small { font-size: 12px; text-align: center; }
+[dir=rtl] .portal { font-family: "inter-regular", "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif; }

@@ -50,3 +50,7 @@ UiTestArtifacts/
 /AssetSources/models/mfa-quran-hafs/*
 !/AssetSources/models/mfa-quran-hafs/phone/
 /AssetSources/models/hisnlabs-tajweed-v2/onnx/model-fp32.onnx
+
+# --- Firebase keys: never commit ---
+*service-account*.json
+*firebase-adminsdk*.json
