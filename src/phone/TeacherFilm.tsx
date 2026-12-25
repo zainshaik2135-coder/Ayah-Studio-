@@ -26,10 +26,10 @@ type Part = ReturnType<typeof part>;
 const film = (s: Part, t: number) => s.at + (t * s.dur) / s.len, local = (s: Part, f: number) => ((f - s.at) * s.len) / s.dur;
 /** Film seconds of a moment on the main picture clock. */
 const late = (f: number) => (f < X ? f : f + INS);
-const ACC_TAPS: Tap[] = ([[CREATE, 3, 236, 678], [CREATE, 4.1, 150, 363], [CREATE, 5.15, 150, 441], [CREATE, 6.15, 150, 551], [CREATE, 7.35, 195, 603], [VERIFY, 2.55, 195, 543], [VERIFY, 5.55, 112, 719]] as [Part, number, number, number][]).map(([s, a, x, y]) => ({ f: film(s, a), x, y }));
-const ACC_CAM: Cam[] = [[X, 195, 422, 1.98], ...([[CREATE, 0.6, 430, 2.05], [CREATE, 2.7, 545, 2.5], [CREATE, 3.7, 430, 2.4], [CREATE, 6.2, 470, 2.6], [CREATE, 7.4, 475, 2.62], [CREATE, 7.8, 440, 2.3], [VERIFY, 0.7, 330, 2.4], [VERIFY, 2.4, 390, 2.5], [VERIFY, 2.9, 380, 2.25], [VERIFY, 3.9, 430, 2.45], [VERIFY, 5.6, 460, 2.5], [VERIFY, 6.2, 422, 1.98]] as [Part, number, number, number][]).map(([s, a, y, z]): Cam => [film(s, a), 195, y, z])];
+const ACC_TAPS: Tap[] = ([[CREATE, 2.6, 236, 678], [CREATE, 3.7, 150, 363], [CREATE, 4.75, 150, 441], [CREATE, 5.75, 150, 551], [CREATE, 6.95, 195, 603], [VERIFY, 2.55, 195, 543], [VERIFY, 5.55, 112, 719]] as [Part, number, number, number][]).map(([s, a, x, y]) => ({ f: film(s, a), x, y }));
+const ACC_CAM: Cam[] = [[X, 195, 422, 1.98], ...([[CREATE, 0.6, 430, 2.05], [CREATE, 2.3, 545, 2.5], [CREATE, 3.3, 430, 2.4], [CREATE, 5.8, 470, 2.6], [CREATE, 7, 475, 2.62], [CREATE, 7.8, 440, 2.3], [VERIFY, 0.7, 330, 2.4], [VERIFY, 2.4, 390, 2.5], [VERIFY, 2.9, 380, 2.25], [VERIFY, 3.9, 430, 2.45], [VERIFY, 5.6, 460, 2.5], [VERIFY, 6.2, 422, 1.98]] as [Part, number, number, number][]).map(([s, a, y, z]): Cam => [film(s, a), 195, y, z])];
 const Account: React.FC<{ f: number }> = ({ f }) => {
-  const c = local(CREATE, f), v = local(VERIFY, f), views: [number, React.ReactNode][] = [[-9, <SignIn t={-9} />], [film(CREATE, 3.2), <Create t={c - 3.4} email={EMAIL} />], [film(VERIFY, 0.05), <Verify t={v} email={EMAIL} />], [film(VERIFY, 2.75), <Approval t={v} email={EMAIL} />], [X + INS - 0.42, <SignIn t={-9} />]];
+  const c = local(CREATE, f), v = local(VERIFY, f), views: [number, React.ReactNode][] = [[-9, <SignIn t={-9} />], [film(CREATE, 2.8), <Create t={c - 3} email={EMAIL} />], [film(VERIFY, 0.05), <Verify t={v} email={EMAIL} />], [film(VERIFY, 2.75), <Approval t={v} email={EMAIL} />], [X + INS - 0.42, <SignIn t={-9} />]];
   const i = views.reduce((n, q, j) => (f >= q[0] ? j : n), 0), k = i ? p(f, views[i][0], views[i][0] + 0.42, inOut) : 1;
   return (<>{k < 1 && <>{views[i - 1][1]}<div style={{ position: "absolute", inset: 0, background: "#000", opacity: k * 0.25 }} /></>}<div key={i} style={{ position: "absolute", inset: 0, translate: `${(1 - k) * 390}px 0px` }}>{views[i][1]}</div></>);
 };
@@ -47,7 +47,7 @@ const PAGES: { at: number; El: React.FC<{ t: number }>; tab: number; menu?: numb
 ];
 const OPEN = 0.62;
 const TAPS: Tap[] = ([[4.75, 180, 503], [6.1, 180, 581], [7.1, 195, 633], [13.05, 52, 72], [13.65, 130, 192], [14.75, 170, 357], [15.6, 200, 736], [17, 346, 736], [18.8, 117, 790], [20, 276, 440],
-  [21.25, 69, 351], [22.5, 102, 495], [24.2, 288, 783], [25.6, 195, 790], [27.05, 267, 383], [27.6, 240, 459], [30.05, 52, 72], [30.65, 130, 324], [31.2, 195, 318], [31.7, 150, 416], [33.05, 232, 541], [36.25, 273, 790], [40.05, 195, 202], [40.4, 52, 72], [40.8, 130, 412], [AWARD_OPEN, 288, 300], [AWARD_PICK, 313, 465],
+  [21.25, 69, 351], [22.5, 102, 495], [24.2, 288, 783], [25.6, 195, 790], [27.05, 267, 383], [27.6, 240, 459], [30.05, 52, 72], [30.65, 130, 324], [31.2, 195, 318], [31.7, 150, 416], [33.05, 247, 541], [36.25, 273, 790], [40.05, 195, 202], [40.4, 52, 72], [40.8, 130, 412], [AWARD_OPEN, 288, 300], [AWARD_PICK, 313, 465],
   [48.6, 65, 284], [48.95, 133, 284], [49.3, 102, 648], [49.6, 258, 648], [50.0, 130, 466], [50.85, 195, 543]] as [number, number, number][]).map(([f, x, y]) => ({ f, x, y }));
 
 const MAIN_CAM: Cam[] = [
@@ -109,7 +109,7 @@ const Ranks: React.FC<{ t: number }> = ({ t }) => {
 
 const LABELS: [number, number, string][] = [
   [4.05, 6.9, "3. Sign in"], [9.0, 13.0, "Everything for today, on one screen"], [14.05, 17.9, "Chat with every parent"], [19.4, 25.1, "A daily diary for every student"], [26.1, 29.95, "Attendance in one tap"],
-  [32.0, 35.6, "Mark mistakes as they recite"], [36.8, 39.95, "Monthly reports, ready to print"], [42.9, 46.95, "Seven ranks to climb"], [47.9, 51.1, "Your teaching profile"],
+  [32.0, 34.0, "Mark mistakes as they recite"], [36.8, 39.95, "Monthly reports, ready to print"], [42.9, 46.95, "Seven ranks to climb"], [47.9, 51.1, "Your teaching profile"],
 ];
 const Label: React.FC<{ t: number; list?: typeof LABELS }> = ({ t, list = LABELS }) => (<>{list.filter(([a, b]) => t > a && t < b + 0.35).map(([a, b, l]) => { const k = p(t, a, a + 0.5, inOut), q = p(t, b, b + 0.35, inOut); return (
   <div key={l} style={{ position: "absolute", left: 0, right: 0, top: 58, display: "flex", justifyContent: "center" }}><div style={{ clipPath: `inset(0 ${(1 - k) * 100}% 0 ${q * 100}% round 18px)`, background: C.green, color: "#fff", borderRadius: 18, padding: "21px 38px 24px 30px", display: "flex", alignItems: "center", gap: 22, fontFamily: head, fontWeight: 700, fontSize: 48, letterSpacing: "-.02em", whiteSpace: "nowrap" }}><span style={{ width: 10, height: 48, borderRadius: 5, background: C.orange }} /><span style={{ display: "flex", gap: 12 }}>{l.split(" ").map((w, i) => <span key={i} style={{ display: "inline-block", translate: `0px ${(1 - p(t, a + 0.12 + i * 0.045, a + 0.62 + i * 0.045)) * 64}px` }}>{w}</span>)}</span></div></div>); })}</>);
@@ -132,7 +132,7 @@ const CUES: Cue[] = [
 const ACC_LABELS: typeof LABELS = [[film(CREATE, 0.5), film(CREATE, 7), "1. Create your account"], [film(VERIFY, 0.15), film(VERIFY, 5.4), "2. Verify and get approved"]];
 const span = (s: Part, a: number, b: number) => [film(s, a), film(s, b)] as const;
 const ACC_CUES: Cue[] = [
-  ...ACC_TAPS.map((q): Cue => [q.f - 0.02, "click", 0.45]), [film(CREATE, 3.22), "page2", 0.3], ...typing(span(CREATE, 4.25, 5), EMAIL.length, 0.3), ...typing(span(CREATE, 5.3, 6), 10, 0.45), ...typing(span(CREATE, 6.3, 7), 10, 0.45),
+  ...ACC_TAPS.map((q): Cue => [q.f - 0.02, "click", 0.45]), [film(CREATE, 2.82), "page2", 0.3], ...typing(span(CREATE, 3.85, 4.6), EMAIL.length, 0.3), ...typing(span(CREATE, 4.9, 5.6), 10, 0.45), ...typing(span(CREATE, 5.9, 6.6), 10, 0.45),
   [film(VERIFY, 0.07), "page1", 0.3], [film(VERIFY, 0.5), "glass", 0.24], ...typing(span(VERIFY, 1.45, 2.3), 6, 0.5), [film(VERIFY, 2.77), "page2", 0.3], [X + INS - 0.4, "page1", 0.3],
 ];
 export const TeacherPhoneFilm: React.FC = () => {
