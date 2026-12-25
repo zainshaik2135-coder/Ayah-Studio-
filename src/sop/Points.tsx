@@ -21,7 +21,7 @@ const plan = build("points", [
   { label: "Needs Work takes points away", cam: [[1, 195, 425, 2.68]], taps: [[0.9, 281, D1 + 206], [6.1, 362, D1 + 20]] },
   { label: "Fifty points for each new rank" },
   { label: "Bulk Points for several students", cam: [[0.6, 195, 400, 2.4], [3.4, 195, 420, 2.68], [7.4, 195, 420, 2.72]], taps: [[2.8, 151, 223], [4.2, 90, BY + 152], [4.6, 90, BY + 210], [5, 90, BY + 268], [6.4, 324, BY + 206]] },
-  { label: "Course Groups count separately", cam: [[1, 195, 380, 2.66], [3.4, 195, 400, 2.5], [8.4, 195, 400, 2.56]], taps: [[2.6, 110, 339]] },
+  { label: "Course Groups count separately", cam: [[1, 195, 380, 2.66], [3.4, 195, 400, 2.5], [8.4, 195, 400, 2.56]], taps: [[2.6, 110, 261]] },
   { label: "Reset Points cannot be undone", cam: [[1.1, 195, 400, 2.5], [3, 195, 420, 2.68], [8, 195, 420, 2.72]], taps: [[2, 301, 223], [6.9, 195, RY + 209]] },
   { label: "Parents see it too" },
   {},
