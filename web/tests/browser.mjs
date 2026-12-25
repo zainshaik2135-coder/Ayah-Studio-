@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer, request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +17,14 @@ ff('-f', 'lavfi', '-i', 'testsrc2=s=640x360:r=25:d=6', '-f', 'lavfi', '-i', 'sin
 ff('-f', 'lavfi', '-i', 'color=c=0x2040c0:s=360x640:r=30:d=3', '-f', 'lavfi', '-i', 'sine=880:d=3', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', join(temp, 'b.mp4'));
 ff('-f', 'lavfi', '-i', "aevalsrc='0.5*sin(2*PI*300*t)*lt(mod(t,1.5),1)':d=5:s=44100", join(temp, 'c.mp3'));
 
-const server = spawn(process.execPath, [join(web, process.env.AYAH_BUILT ? 'tools/preview.mjs' : 'tools/dev.mjs'), String(port)], { env: { ...process.env, AYAH_TEST_MEDIA: temp, AYAH_DIST: join(temp, 'site') }, stdio: ['ignore', 'pipe', 'inherit'] });
+// `unreached` has a gate before the server: blocking addresses in the page does not reach a worker's own file.
+const gate = part === 'unreached' ? { shut: false, refused: 0 } : null, inner = gate ? port + 300 : port;
+const door = gate && createServer((q, r) => {
+  if (gate.shut && q.url.includes('finder.js')) { gate.refused++; r.writeHead(503).end(); return; }
+  const p = request({ port: inner, host: '127.0.0.1', path: q.url, method: q.method, headers: q.headers }, a => { r.writeHead(a.statusCode, a.headers); a.pipe(r); });
+  p.on('error', () => r.destroy()); q.pipe(p);
+}).listen(port, '127.0.0.1');
+const server = spawn(process.execPath, [join(web, process.env.AYAH_BUILT ? 'tools/preview.mjs' : 'tools/dev.mjs'), String(inner)], { env: { ...process.env, AYAH_TEST_MEDIA: temp, AYAH_DIST: join(temp, 'site') }, stdio: ['ignore', 'pipe', 'inherit'] });
 const chromePath = process.env.CHROME ?? ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(existsSync);
 const chrome = spawn(chromePath, ['--headless=new', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), `--remote-debugging-port=${debug}`, `--user-data-dir=${join(temp, 'profile')}`, '--no-first-run', '--autoplay-policy=no-user-gesture-required', '--enable-unsafe-swiftshader', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
 
@@ -99,7 +107,7 @@ const PARTS = {
     await begin(); await add(['a.mp4']); await js(caption + `d.manualCaptions=[{...d.manualCaptions[0],surah:3,ayah:185,startWord:0,endWord:3,start:0.2,end:5.8}]; ayah.touchLook(); ayah.player.seekTo(2); ayah.pickClip(d.videoClips[0]);`); await until('ayah.captions', 'captions screen');
     await click('Templates and presets'); await click('Purple flower'); await wait(2500); await shot('template-app'); console.log(await js(`return [!!ayah.lib.still('builtin:flower'), ayah.doc.elements.length, ayah.canvas.width]`));
     await js(`window.done=null; ayah.testExport(720,25).then(async r=>{const v=document.createElement('video'); v.muted=true; v.src=URL.createObjectURL(r.blob); await new Promise((y,n)=>{v.onloadeddata=y;v.onerror=()=>n(new Error('not playable'))}); const at=async t=>{v.currentTime=t; await new Promise(y=>v.onseeked=y); const c=new OffscreenCanvas(320,180).getContext('2d',{willReadFrequently:true}); c.drawImage(v,0,0,320,180); return c.getImageData(0,90,110,90).data}; const a=await at(1), b=await at(5); let lit=0, moved=0; for(let i=0;i<a.length;i+=4){ lit+=a[i+2]>90; moved+=Math.abs(a[i+2]-b[i+2])>40 } window.done={took:r.took,seconds:r.seconds,lit,moved}},e=>{window.done={error:String(e)}})`);
-    await until('window.done', 'export', 60000); const ex = await js('return window.done'); console.log(JSON.stringify(ex)); assert.ok(!ex.error, ex.error); assert.ok(ex.lit > 500 && ex.moved > 150, 'the flower is in the file and turns');
+    await until('window.done', 'export', 140000); /* 6 s of video took 63 s on a cloud computer without a graphics card */ const ex = await js('return window.done'); console.log(JSON.stringify(ex)); assert.ok(!ex.error, ex.error); assert.ok(ex.lit > 500 && ex.moved > 150, 'the flower is in the file and turns');
     const pics = await js(`const M=ayah,g=M.gpu.gl,out={}; cancelAnimationFrame(M.raf); const pic=M.rawPicture(), was=[M.canvas.width,M.canvas.height];
       const at=async(name,w,h,t)=>{ M.gpu.resize(w,h); const draw=()=>M.gpu.render({doc:M.doc,time:t,...pic,caption:M.doc.manualCaptions[0],local:null}); draw(); await new Promise(r=>setTimeout(r,500)); draw(); const p=new Uint8Array(w*h*4); g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,p); const b=new OffscreenCanvas(w,h),x=b.getContext('2d'),d=x.createImageData(w,h); for(let y=0;y<h;y++)d.data.set(p.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4); x.putImageData(d,0,0); const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(b,0,0); out[name]=c.toDataURL('image/png'); };
       await at('ref',960,720,3); await at('wide',1280,720,3);
@@ -528,11 +536,11 @@ const PARTS = {
     await js('[ayah.gpu.constructor.prototype.render]=window.drawn; ayah.redraw()'); await js(`ayah.pickThing(ayah.doc.elements.find(e=>e.kind==='logo').id)`); await wait(400); await shot('movable-phone');
   },
   // The listening file does not arrive at first: it is asked for again; never there: the message says what is wrong.
-  async unreached({ js, begin, add, cdp, wait, until, click }) {
-    await begin(); await js(`const f=new File([await (await fetch('/c.mp3')).blob()],'c.mp3',{type:'audio/mpeg'}); await ayah.addFiles([f]);`); await cdp('Network.enable'); await cdp('Network.setBlockedURLs', { urls: ['*finder.js*'] });
-    await click('Quran captions'); await until('ayah.captions?.tap.finding', 'starts by itself'); await wait(700); await cdp('Network.setBlockedURLs', { urls: [] });
+  async unreached({ js, begin, cdp, wait, until, click }) {
+    await begin(); await js(`const f=new File([await (await fetch('/c.mp3')).blob()],'c.mp3',{type:'audio/mpeg'}); await ayah.addFiles([f]);`); gate.shut = true;
+    await click('Quran captions'); await until('ayah.captions?.tap.finding', 'starts by itself'); for (let i = 0; i < 100 && !gate.refused; i++) await wait(50); assert.ok(gate.refused, 'the file was refused at first'); gate.shut = false;
     await until('!ayah.captions.tap.finding', 'heard after all', 60000); await wait(100); const said = await js(`return [...document.querySelectorAll('[class*=toast]')].map(e=>e.textContent).join()`); console.log('said:', said); assert.ok(/^Found|not recognised/.test(said), 'it did listen (to a tone): ' + said);
-    await cdp('Page.reload'); await until(`document.querySelector('.project-open')`, 'home'); await js(`document.querySelector('.project-open').click()`); await until('window.ayah', 'open'); await cdp('Network.setBlockedURLs', { urls: ['*finder.js*'] }); await click('Quran captions'); await until('ayah.captions', 'captions'); await until('!ayah.captions.tap.finding', 'gave up', 20000);
+    await cdp('Page.reload'); await until(`document.querySelector('.project-open')`, 'home'); await js(`document.querySelector('.project-open').click()`); await until('window.ayah', 'open'); gate.shut = true; gate.refused = 0; await click('Quran captions'); await until('ayah.captions', 'captions'); await until('!ayah.captions.tap.finding', 'gave up', 20000); assert.equal(gate.refused, 5, 'asked four times, then looked whether it is there');
     await js(`ayah.captions.ai()`); await until(`/cannot be reached/.test(document.body.textContent)`, 'the reason', 20000);
   },
   // Moving things on the picture is never taken for dropping a file; real files still can be dropped.
@@ -613,7 +621,7 @@ const PARTS = {
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let failed = false;
 const guard = setTimeout(() => { console.error(part + ': took too long'); stop(1); }, 170000);
-function stop(code) { clearTimeout(guard); chrome.kill(); server.kill(); setTimeout(() => { try { rmSync(temp, { recursive: true, force: true, maxRetries: 3 }); } catch { /* Chrome may still hold its profile: it is in the temp folder */ } process.exit(code); }, 600); }
+function stop(code) { clearTimeout(guard); chrome.kill(); server.kill(); door?.close(); setTimeout(() => { try { rmSync(temp, { recursive: true, force: true, maxRetries: 3 }); } catch { /* Chrome may still hold its profile: it is in the temp folder */ } process.exit(code); }, 600); }
 
 try {
   await new Promise((ok, no) => { server.stdout.on('data', d => String(d).includes('http://') && ok()); server.once('exit', () => no(new Error('the server did not start'))); });
