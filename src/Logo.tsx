@@ -29,15 +29,15 @@ export const Mark: React.FC<{ t: number; at: number; w: number }> = ({ t, at, w 
 };
 
 /** Eight-point star lattice in thin lines. */
-export const Lattice: React.FC<{ x: number; y: number; color?: string }> = ({ x, y, color = "#F3E3CB" }) => {
+export const Lattice: React.FC<{ x: number; y: number; color?: string; h?: number }> = ({ x, y, color = "#F3E3CB", h = 1500 }) => {
   const id = `lattice-${color.replace(/\W/g, "")}`;
   return (
-    <svg width={2400} height={1500} style={{ position: "absolute", left: -240 - x, top: -210 - y }}>
+    <svg width={2400} height={h} style={{ position: "absolute", left: -240 - x, top: -210 - y }}>
       <defs><pattern id={id} width="180" height="180" patternUnits="userSpaceOnUse"><g fill="none" stroke={color} strokeWidth="2.2">
         <rect x="50" y="50" width="80" height="80" /><rect x="50" y="50" width="80" height="80" transform="rotate(45 90 90)" />
         <path d="M90 0v33.4M90 146.6V180M0 90h33.4M146.6 90H180" /><path d="M0 0l50 50M180 0l-50 50M0 180l50-50M180 180l-50-50" />
       </g></pattern></defs>
-      <rect width="2400" height="1500" fill={`url(#${id})`} />
+      <rect width="2400" height={h} fill={`url(#${id})`} />
     </svg>
   );
 };

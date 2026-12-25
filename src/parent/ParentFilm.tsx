@@ -112,7 +112,7 @@ const Ranks: React.FC<{ f: number }> = ({ f }) => {
   const now = Math.max(0, Math.min(6, Math.round(pos))), title = p(f, s.start + 0.45, s.start + 1.05), away = p(f, RANK_AT[0] - 0.5, RANK_AT[0] - 0.05, inOut);
   return (
     <AbsoluteFill style={{ background: C.cream, clipPath: `inset(${(1 - inn) * 100}% 0 ${off * 100}% 0)`, fontFamily: body, overflow: "hidden" }}>
-      <div style={{ position: "absolute", left: -420, top: -pos * 40 }}><Lattice x={0} y={0} /></div><div style={{ position: "absolute", left: -420, top: 1260 - pos * 40 }}><Lattice x={0} y={0} /></div>
+      <div style={{ position: "absolute", left: -420, top: -pos * 40 }}><Lattice h={3000} x={0} y={0} /></div>
       <div style={{ position: "absolute", left: 0, right: 0, top: mix(770, 150, away), textAlign: "center", scale: String(mix(1, 0.62, away)), opacity: title }}>
         <div style={{ fontFamily: head, fontWeight: 700, fontSize: 132, letterSpacing: "-.035em", lineHeight: "140px", color: C.green }}>Seven ranks</div>
         <div style={{ fontFamily: body, fontWeight: 600, fontSize: 52, color: C.ink, marginTop: 24, opacity: (1 - away) * p(f, s.start + 1.4, s.start + 1.9) }}>Every 50 points moves<br />your child up</div>
@@ -152,7 +152,7 @@ const TitleCard: React.FC<{ t: number; at: number; end?: number; lines?: string[
   if (k <= 0 || q >= 1) return null;
   return (
     <AbsoluteFill style={{ background: C.green, clipPath: `inset(${(1 - k) * 100}% 0 ${q * 100}% 0)` }}>
-      <div style={{ position: "absolute", left: -300, top: 0 }}><Lattice x={0} y={(t - at) * 14} color="rgba(255,255,255,0.07)" /></div><div style={{ position: "absolute", left: -300, top: 1260 }}><Lattice x={0} y={(t - at) * 14} color="rgba(255,255,255,0.07)" /></div>
+      <div style={{ position: "absolute", left: -300, top: 0 }}><Lattice h={3000} x={0} y={(t - at) * 14} color="rgba(255,255,255,0.07)" /></div>
       <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", translate: `0px ${(1 - k) * 200 - q * 200}px` }}>
         {["Parent", "Portal"].map((w, i) => <div key={w} style={{ overflow: "hidden", height: 214, padding: "0 24px" }}><div style={{ fontFamily: head, fontWeight: 700, fontSize: 204, lineHeight: "214px", letterSpacing: "-.04em", color: "#fff", translate: `0px ${(1 - p(t, at + 0.22 + i * 0.1, at + 0.95 + i * 0.1, out)) * 220}px` }}>{w}</div></div>)}
         <div style={{ width: 180 * p(t, at + 0.45, at + 1.05, inOut), height: 10, borderRadius: 8, background: C.orange, marginTop: 44 }} />
@@ -167,7 +167,7 @@ export const ParentFilm: React.FC = () => {
   const { fps } = useVideoConfig(), f = useCurrentFrame() / fps, c = camera(f), i = local("intro", f), o = local("outro", f), up = p(o, 0.05, 0.6, inOut);
   return (
     <AbsoluteFill style={{ background: C.cream, overflow: "hidden" }}>
-      <div style={{ position: "absolute", left: -420, top: 0 }}><Lattice x={(c.x - 195) * 0.3} y={(c.y - 422) * 0.3} /></div><div style={{ position: "absolute", left: -420, top: 1260 }}><Lattice x={(c.x - 195) * 0.3} y={(c.y - 422) * 0.3} /></div>
+      <div style={{ position: "absolute", left: -420, top: 0 }}><Lattice h={3000} x={(c.x - 195) * 0.3} y={(c.y - 422) * 0.3} /></div>
       <Phone f={f} />
       <Label f={f} />
       <Ranks f={f} />
