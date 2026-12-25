@@ -125,7 +125,7 @@ def web(url, to):  # Wikimedia asks for a slow pace: one at a time, and wait as 
         r = subprocess.run(["curl", "-sSL", "-m", "1500", "-A", "recitation-checker/1.0 (generic script)", "-D", str(to) + ".head", "-o", str(to) + ".part", url], capture_output=True, text=True); h = Path(str(to) + ".head").read_text(errors="replace") if r.returncode == 0 else ""
         code = re.findall(r"^HTTP/\S+ (\d+)", h, re.M)[-1:]; n = re.findall(r"(?im)^content-length: (\d+)", h)[-1:]
         if code == ["200"] and (not n or os.path.getsize(str(to) + ".part") == int(n[0])): os.replace(str(to) + ".part", to); os.remove(str(to) + ".head"); return
-        w = re.findall(r"(?im)^retry-after: (\d+)", h); time.sleep(min(120, int(w[0]) if w else 15) + 1)
+        w = re.findall(r"(?im)^retry-after: (\d+)", h); time.sleep((int(w[0]) if w else 30) + 2)  # never sooner than it says
     raise RuntimeError(f"{url}: could not be fetched")
 
 
@@ -193,6 +193,13 @@ def save(name, value):
     p = APP / "data" / name; t = p.with_suffix(".part"); t.write_text(json.dumps(value, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"); os.replace(t, p)
 
 
+def fetch_wikimedia(longest=0):
+    """Only the downloads, shortest first, so that Nano need not wait for them."""
+    for r in json.loads((APP / "data/recordings.json").read_text(encoding="utf-8")):
+        if r["source"] == "wikimedia" and (not longest or r["seconds"] <= longest) and not (APP / "data/results" / (r["id"] + ".json")).exists():
+            web(r["url"], RAW / r["raw"]); print(r["id"], r["title"], flush=True); time.sleep(3)
+
+
 def tidy():  # audio copies of recordings that are no longer listed
     keep = {Path(r["file"]).name for r in json.loads((APP / "data/recordings.json").read_text(encoding="utf-8")) if r.get("file")}
     for p in (APP / "audio").glob("*.opus"):
@@ -200,6 +207,7 @@ def tidy():  # audio copies of recordings that are no longer listed
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["fetch"]: fetch_wikimedia(float(sys.argv[2]) if sys.argv[2:] else 0); sys.exit()
     for src in sys.argv[1:]:
         new, skipped = {"events": events, "crowd": crowd, "wikimedia": wikimedia, "archive": archive}[src]()
         for r in new: r["holdout"] = holdout(r["id"])

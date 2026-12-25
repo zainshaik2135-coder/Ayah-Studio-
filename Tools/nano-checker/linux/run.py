@@ -1,7 +1,7 @@
 """Nano over every recording of data/recordings.json, resumable: one result file each, written as soon as it is done.
     python run.py [events|crowd|wikimedia] [--limit N] [--retry-failed] [--minutes N]      after build.sh and collect.py
 A recording that fails gets a result with "failed": it stays in the list. One job at a time, low priority."""
-import argparse, difflib, json, os, re, statistics, subprocess, sys, time, unicodedata, urllib.request
+import argparse, difflib, fcntl, json, os, re, statistics, subprocess, sys, time, unicodedata, urllib.request
 from pathlib import Path
 
 from collect import web
@@ -102,8 +102,8 @@ def write(out, res):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("sources", nargs="*"); ap.add_argument("--limit", type=int); ap.add_argument("--minutes", type=float); ap.add_argument("--retry-failed", action="store_true"); ap.add_argument("--longest", type=float, help="leave out what is longer than this many seconds"); ap.add_argument("--drop", action="store_true", help="delete a Wikimedia file once Nano has heard it"); ap.add_argument("--ids"); ap.add_argument("--marks", action="store_true", help="only work out the doubt marks again, without Nano")
-    a = ap.parse_args(); RES.mkdir(parents=True, exist_ok=True); TMP.mkdir(parents=True, exist_ok=True); nano = Nano(); t0 = time.time(); done = audio = 0; spent = 0.0
+    ap = argparse.ArgumentParser(); ap.add_argument("sources", nargs="*"); ap.add_argument("--limit", type=int); ap.add_argument("--minutes", type=float); ap.add_argument("--retry-failed", action="store_true"); ap.add_argument("--longest", type=float, help="leave out what is longer than this many seconds"); ap.add_argument("--fetched", action="store_true", help="only Wikimedia files that collect.py fetch has already brought"); ap.add_argument("--drop", action="store_true", help="delete a Wikimedia file once Nano has heard it"); ap.add_argument("--ids"); ap.add_argument("--marks", action="store_true", help="only work out the doubt marks again, without Nano")
+    a = ap.parse_args(); RES.mkdir(parents=True, exist_ok=True); TMP.mkdir(parents=True, exist_ok=True); gate = open(TMP / "lock", "w"); fcntl.flock(gate, fcntl.LOCK_EX | fcntl.LOCK_NB); nano = Nano(); t0 = time.time(); done = audio = 0; spent = 0.0
     todo = [r for r in json.loads((APP / "data/recordings.json").read_text(encoding="utf-8")) if not a.sources or r["source"] in a.sources]
     if a.longest: todo = [r for r in todo if r["seconds"] <= a.longest]
     if a.marks:
@@ -115,6 +115,7 @@ def main():
     for r in todo:
         out = RES / (r["id"] + ".json")
         if out.exists() and not (a.retry_failed and "failed" in json.loads(out.read_text(encoding="utf-8"))): continue
+        if a.fetched and not (RAW / r["raw"]).exists(): continue
         if (a.limit and done >= a.limit) or (a.minutes and time.time() - t0 > a.minutes * 60): break
         pcm, tmp, heard = TMP / "a.f32", TMP / "a.json", TMP / "a.heard"; t = time.time(); src = RAW / r["raw"]
         for x in (pcm, tmp, heard): x.unlink(missing_ok=True)
@@ -123,7 +124,9 @@ def main():
             subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", str(src), "-vn", *like_phone(src), "-ac", "1", "-ar", "16000", "-f", "f32le", str(pcm)], check=True, capture_output=True)
             if pcm.stat().st_size < 6400: raise RuntimeError("no sound in the file")
             nano([pcm, tmp, M / "cohere-transcribe-2.0-nano/phone", M / "mfa-quran-hafs/phone", H / "assets", heard])
-            res = json.loads(tmp.read_text(encoding="utf-8")); doubts(res); judge(r, res)
+            res = json.loads(tmp.read_text(encoding="utf-8"))
+            if abs(res["audioMs"] / 1000 - r["seconds"]) > 2 + r["seconds"] * .02: raise RuntimeError(f"heard {res['audioMs'] / 1000:.0f} s, but the recording has {r['seconds']:.0f} s")
+            judge(r, res)
         except subprocess.CalledProcessError as e: res = {"failed": "The sound file could not be read: " + e.stderr.decode(errors="replace").strip()[-200:]}
         except Exception as e: res = {"failed": str(e)[-300:]}
         took = time.time() - t; res["tookSeconds"] = round(took, 1)
