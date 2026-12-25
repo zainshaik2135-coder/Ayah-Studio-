@@ -29,10 +29,12 @@ export const rise = (t: number, at: number, d = 0.55, dy = 26): React.CSSPropert
   return { opacity: Math.min(1, k * 1.6), translate: `0px ${(1 - k) * dy}px` };
 };
 
-export const Sidebar: React.FC<{ t: number }> = ({ t }) => {
+/** `pos` places the highlight directly (0 = Dashboard); otherwise it follows the teachers' film. */
+export const Sidebar: React.FC<{ t: number; pos?: number }> = ({ t, pos }) => {
   let idx = 0;
   NAV.forEach((n, i) => { if (t >= n[2]) idx = i; });
-  const y = mix(NAV[Math.max(0, idx - 1)][2] === NAV[idx][2] ? idx : idx - 1, idx, p(t, NAV[idx][2], NAV[idx][2] + 0.28)) * 44;
+  if (pos !== undefined) idx = Math.round(pos);
+  const y = pos !== undefined ? pos * 44 : mix(NAV[Math.max(0, idx - 1)][2] === NAV[idx][2] ? idx : idx - 1, idx, p(t, NAV[idx][2], NAV[idx][2] + 0.28)) * 44;
   return (
     <Box x={0} y={0} w={288} h={752} style={{ background: "#fff", borderRight: `1px solid ${C.line}`, fontFamily: body }}>
       <Box x={24} y={27} w={40} h={33} style={{ background: C.cream, overflow: "hidden" }}><Logo w={40} /></Box>

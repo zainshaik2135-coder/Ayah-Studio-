@@ -135,7 +135,7 @@ export const RankCard: React.FC<{ i: number; name: string; pts: number; w: numbe
   );
 };
 
-const SKILLS: [string, number, typeof Check][] = [["Beautiful recitation", 3, BookOpen], ["Memorized perfectly", 3, Trophy], ["Everything perfect", 5, Star], ["Joined on time", 2, Clock], ["Present", 2, Check], ["Active in class", 2, Lightbulb]];
+export const SKILLS: [string, number, typeof Check][] = [["Beautiful recitation", 3, BookOpen], ["Memorized perfectly", 3, Trophy], ["Everything perfect", 5, Star], ["Joined on time", 2, Clock], ["Present", 2, Check], ["Active in class", 2, Lightbulb]];
 const Award: React.FC<{ t: number }> = ({ t }) => {
   const m = p(t, AWARD_OPEN + 0.02, AWARD_OPEN + 0.38), got = t >= AWARD_PICK, k = p(t, AWARD_PICK, AWARD_PICK + 0.45), tier = p(t, AWARD_PICK + 0.16, AWARD_PICK + 0.5);
   if (m <= 0 || t > RANK_START + 0.2) return null;
