@@ -19,8 +19,8 @@ const plan = build("diary", [
   { label: "What you covered in class", cam: [[1, 668, 330, 1.95], [7.4, 668, 336, 2]], taps: [[3, 360, 330], [6, 467, 330]] },
   { label: "New lesson: rating and ayahs", cam: [[0.9, 580, 420, 2.2], [7.9, 580, 424, 2.26]], taps: [[2.3, 360, 422], [4.5, 420, 480], [6, 370, 538], [6.8, 560, 538]] },
   { label: "Old revision: rating and surahs", cam: [[0.9, 790, 420, 2.2], [6.8, 790, 424, 2.26]], taps: [[2.2, 703, 422], [4.4, 740, 480], [5.5, 900, 480]] },
-  { label: "Homework with clear details", cam: [[1.1, 668, 400, 1.95], [8.3, 668, 404, 2]], taps: [[2.4, 559, 316], [4.2, 380, 412], [5.5, 620, 412], [6.2, 850, 412]] },
-  { label: "Notes for parents and feedback", cam: [[1, 668, 520, 2.05], [7.5, 668, 524, 2.1]], taps: [[1.7, 520, 496], [5, 520, 602]] },
+  { label: "Homework with clear details", cam: [[1.1, 668, 400, 1.95], [8.3, 668, 404, 2]], taps: [[1.8, 559, 316], [3.1, 380, 412], [4.4, 620, 412], [5.1, 850, 412]] },
+  { label: "Notes for parents and feedback", cam: [[1, 668, 520, 2.05], [7.5, 668, 524, 2.1]], taps: [[1.7, 520, 496], [4.2, 520, 602]] },
   { label: "Save and Notify Parent", cam: [[0.9, 850, 600, 2.1], [8, 850, 602, 2.16]], taps: [[7.4, 938, 658]] },
   { label: "Correct it the same day", cam: [[0.5, 760, 330, 1.5], [2.2, 1000, 310, 1.65], [3.4, 668, 330, 1.75], [6.6, 700, 420, 1.8]], taps: [[2.4, 1196, 304], [4.6, 432, 426], [6.4, 938, 658]] },
   { label: "Parents read every report" },
@@ -54,7 +54,7 @@ const Modal: React.FC<{ f: number }> = ({ f }) => {
   const m = shown(f);
   if (m <= 0) return null;
   const again = f > SAVE + 0.3, on = (i: number, s: number) => again || f >= A(i, s), text = (v: string, i: number, a: number, b: number) => (again ? v : v.slice(0, typedN(f, A(i, a), A(i, b), v.length))), typed = (i: number, a: number, b: number) => !again && f >= A(i, a) && f < A(i, b);
-  const s1 = on(5, 3), s2 = on(5, 6), hw = on(8, 2.4), rate = again && f >= A(11, 4.6) ? 1 : 0;
+  const s1 = on(5, 3), s2 = on(5, 6), hw = on(8, 1.8), rate = again && f >= A(11, 4.6) ? 1 : 0;
   const s = again ? 0 : 321 * p(f, A(8, 0.1), A(8, 1.1), inOut);
   const status = again || f >= A(3, 3.2);
   return (
@@ -75,12 +75,12 @@ const Modal: React.FC<{ f: number }> = ({ f }) => {
           </Box>)}
         </Sec>
         <Sec y={484} h={262} icon={<ClipboardCheck size={14} />} title="Homework Given" c="#B45309" bg="#FFFCF2" bd="1px solid #FCD34D">
-          <Box x={12} y={40} style={{ display: "flex", gap: 7 }}>{HW.map((l, i) => <Chip key={l} tone="amber" on={i === 1 && hw} k={i === 1 ? press(f, A(8, 2.4)) : 0}>{i === 1 && hw && <Check size={13} strokeWidth={3} />}{l}</Chip>)}</Box>
-          {hw && <Box x={12} y={84} w={718} h={92} style={{ ...(again ? {} : rise(f, A(8, 2.45), 0.45, 18)), background: "#fff", border: "1px solid #FDE68A", borderRadius: 8 }}><Box x={11} y={9} style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: 0.6, color: "#B45309" }}>LESSON DETAILS</Box><Fld x={11} y={30} w={224} label="Surah name" ph="e.g. Al-Baqarah" text={text("An-Naba", 8, 4.3, 5.1)} on={typed(8, 4.2, 5.5)} /><Fld x={247} y={30} w={224} label="Ayah from" ph="1" text={text("11", 8, 5.6, 5.95)} on={typed(8, 5.5, 6.2)} /><Fld x={483} y={30} w={224} label="Ayah to" ph="10" text={text("20", 8, 6.3, 6.7)} on={typed(8, 6.2, 7.2)} /></Box>}
-          <Fld x={12} y={188} w={718} label="Additional notes" ph="e.g. Listen to the recitation twice before tomorrow's class" text={text(N1, 9, 1.8, 4.3)} on={typed(9, 1.7, 4.7)} />
+          <Box x={12} y={40} style={{ display: "flex", gap: 7 }}>{HW.map((l, i) => <Chip key={l} tone="amber" on={i === 1 && hw} k={i === 1 ? press(f, A(8, 1.8)) : 0}>{i === 1 && hw && <Check size={13} strokeWidth={3} />}{l}</Chip>)}</Box>
+          {hw && <Box x={12} y={84} w={718} h={92} style={{ ...(again ? {} : rise(f, A(8, 1.85), 0.45, 18)), background: "#fff", border: "1px solid #FDE68A", borderRadius: 8 }}><Box x={11} y={9} style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: 0.6, color: "#B45309" }}>LESSON DETAILS</Box><Fld x={11} y={30} w={224} label="Surah name" ph="e.g. Al-Baqarah" text={text("An-Naba", 8, 3.2, 4)} on={typed(8, 3.1, 4.4)} /><Fld x={247} y={30} w={224} label="Ayah from" ph="1" text={text("11", 8, 4.5, 4.85)} on={typed(8, 4.4, 5.1)} /><Fld x={483} y={30} w={224} label="Ayah to" ph="10" text={text("20", 8, 5.2, 5.6)} on={typed(8, 5.1, 6.1)} /></Box>}
+          <Fld x={12} y={188} w={718} label="Additional notes" ph="e.g. Listen to the recitation twice before tomorrow's class" text={text(N1, 9, 1.8, 3.7)} on={typed(9, 1.7, 4.1)} />
         </Sec>
         <Sec y={758} h={112} icon={<MessageSquare size={14} color="#475569" />} title="Teacher's Note (optional)" c="#475569" bg="#fff" bd={`1px solid ${C.line}`}>
-          <Box x={12} y={38} w={718} h={58} style={{ border: `1px solid ${typed(9, 5, 8) ? "#111" : "#DDE1E6"}`, borderRadius: 7, padding: "9px 11px", fontSize: 13.5, color: on(9, 5.1) ? "#1F2937" : "#A3A9B4" }}>{on(9, 5.1) ? text(N2, 9, 5.1, 7.5) : "e.g. Needs more focus on Madd rules..."}</Box>
+          <Box x={12} y={38} w={718} h={58} style={{ border: `1px solid ${typed(9, 4.2, 8) ? "#111" : "#DDE1E6"}`, borderRadius: 7, padding: "9px 11px", fontSize: 13.5, color: on(9, 4.3) ? "#1F2937" : "#A3A9B4" }}>{on(9, 4.3) ? text(N2, 9, 4.3, 7.3) : "e.g. Needs more focus on Madd rules..."}</Box>
         </Sec>
       </Box></Box>
       <Box x={0} y={0} w={768} h={58} style={{ background: "#F9FAFB", borderBottom: `1px solid ${C.line}` }}><Box x={13} y={14} w={30} h={30} style={{ background: "#D1FAE5", borderRadius: 7, display: "grid", placeItems: "center" }}><BookOpen size={17} color={C.emerald} /></Box><Box x={52} y={11} style={{ fontFamily: head, fontWeight: 600, fontSize: 14.5, color: C.ink }}>Daily Diary</Box><Box x={52} y={32} style={{ fontSize: 12, color: C.mute }}>Maryam Ali · Friday, 25 Dec 2026</Box><Box x={735} y={19}><X size={17} color="#444" /></Box></Box>
@@ -107,10 +107,10 @@ const Register: React.FC<{ f: number }> = ({ f }) => {
 const Marks: React.FC<{ f: number }> = ({ f }) => (<>
   <Register f={f} /><Ring f={f} a={A(4, 2)} b={A(4, 5.9)} x={1014} y={497} w={66} h={39} r={8} />
   <Ring f={f} a={A(2, 2.6)} b={A(2, 4)} x={320} y={264} w={600} h={80} />
-  <Ring f={f} a={A(3, 0.5)} b={A(3, 2)} x={MX + 25} y={TOP + 68} w={340} h={34} r={7} /><Ring f={f} a={A(3, 3.7)} b={A(3, 6.7)} x={MX + 385} y={TOP + 66} w={350} h={70} r={8} />
-  <Ring f={f} a={A(10, 0.8)} b={A(10, 3.2)} x={MX + 428} y={MY + 600} w={128} h={37} r={7} /><Ring f={f} a={A(10, 3.6)} b={A(10, 6.8)} x={MX + 566} y={MY + 600} w={188} h={37} r={7} />
+  <Ring f={f} a={A(3, 0.5)} b={A(3, 2)} x={MX + 25} y={TOP + 53} w={340} h={50} r={7} /><Ring f={f} a={A(3, 3.7)} b={A(3, 6.7)} x={MX + 385} y={TOP + 53} w={350} h={83} r={8} />
+  <Ring f={f} a={A(10, 0.5)} b={A(10, 3.2)} x={MX + 428} y={MY + 600} w={128} h={37} r={7} /><Ring f={f} a={A(10, 3.6)} b={A(10, 6.8)} x={MX + 566} y={MY + 600} w={188} h={37} r={7} />
 </>);
 const Parents: React.FC<{ f: number }> = ({ f }) => (<><Side f={f} a={A(12, 0)} title="What parents see" lines={["The lesson and how it went", "The homework to practise", "Your note about their child"]} /><PhoneShell x={1230} y={66} h={940}><ParentDiary t={(f - A(12, 0.3)) * 0.85} /></PhoneShell></>);
-const cues: Cue[] = [[2, 1.3, "page1", 0.32], [2, 4.5, "paper", 0.32], [4, 0.15, "cloth2", 0.32], [4, 1.45, "tap2", 0.4], [5, 3.1, "slide1", 0.28], [5, 6.1, "slide2", 0.28], ...typing(6, 4.6, 5.4, 7), ...typing(6, 6.1, 6.4, 1), ...typing(6, 6.9, 7.3, 2), ...typing(7, 4.5, 5.2, 7), ...typing(7, 5.6, 6.3, 6), [8, 2.5, "slide3", 0.28], ...typing(8, 4.3, 5.1, 7), ...typing(8, 5.6, 5.95, 2), ...typing(8, 6.3, 6.7, 2), ...typing(9, 1.8, 4.3, 40), ...typing(9, 5.1, 7.5, 44), [10, 7.5, "book", 0.34], [11, 2.5, "paper", 0.32], [11, 6.5, "book", 0.34]];
+const cues: Cue[] = [[2, 1.3, "page1", 0.32], [2, 4.5, "paper", 0.32], [4, 0.15, "cloth2", 0.32], [4, 1.45, "tap2", 0.4], [5, 3.1, "slide1", 0.28], [5, 6.1, "slide2", 0.28], ...typing(6, 4.6, 5.4, 7), ...typing(6, 6.1, 6.4, 1), ...typing(6, 6.9, 7.3, 2), ...typing(7, 4.5, 5.2, 7), ...typing(7, 5.6, 6.3, 6), [8, 1.9, "slide3", 0.28], ...typing(8, 3.2, 4, 7), ...typing(8, 4.5, 4.85, 2), ...typing(8, 5.2, 5.6, 2), ...typing(9, 1.8, 3.7, 40), ...typing(9, 4.3, 7.3, 44), [10, 7.5, "book", 0.34], [11, 2.5, "paper", 0.32], [11, 6.5, "book", 0.34]];
 export const DiarySop: React.FC = () => <SopFilm plan={plan} title="Daily Diary" cues={cues} nav={(f) => 2 * p(f, A(2, 1.25), A(2, 1.55))} page={Page} modal={Modal} dim={shown} marks={Marks} inserts={[{ a: A(12, 0), b: A(13, 0) + 0.3, el: Parents }]} />;
 export const DIARY_LEN = plan.total;

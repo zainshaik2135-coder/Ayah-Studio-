@@ -19,7 +19,7 @@ const plan = build("profile", [
   { label: "Who, languages and subjects", cam: [[1.1, 812, 350, 1.65], [7.1, 812, 354, 1.7]], taps: [[1.7, 480, 169], [2.5, 548, 169], [4.5, 489, 311], [5, 569, 311], [6.1, 518, 493], [6.6, 672, 493]] },
   { label: "Empty fields hide you from parents" },
   { label: "Add your time slots", cam: [[1, 812, 330, 1.85], [6.6, 812, 334, 1.9]], taps: [[1.4, 560, 318], [3.6, 818, 318]] },
-  { label: "Save, or your changes are lost", cam: [[0.8, 812, 400, 1.75], [4.6, 812, 404, 1.8]], taps: [[2.2, 812, 404]] },
+  { label: "Save, or your changes are lost", cam: [[0.8, 812, 400, 1.75], [4.6, 812, 404, 1.8]], taps: [[1.7, 812, 404]] },
   { label: "Upload your videos", cam: [[1.1, 812, 440, 1.75], [8.6, 812, 444, 1.8]], taps: [[1.5, 1115, 302, 0]] },
   { label: "Empty or complete?" },
   { label: "Keep it complete and up to date" },
@@ -39,7 +39,7 @@ const S: React.FC<{ y: number; h: number; children: React.ReactNode }> = ({ y, h
 
 const Page: React.FC<{ f: number }> = ({ f }) => {
   if (f < A(3, 1.5)) return <Home />;
-  const T = (v: string, i: number, a: number, b: number) => v.slice(0, typedN(f, A(i, a), A(i, b), v.length)), on = (i: number, a: number, b: number) => f >= A(i, a) && f < A(i, b), photo = p(f, A(3, 4.5), A(3, 5)), saved = p(f, A(9, 2.3), A(9, 2.6)) * (1 - p(f, A(10, 0), A(10, 0.4)));
+  const T = (v: string, i: number, a: number, b: number) => v.slice(0, typedN(f, A(i, a), A(i, b), v.length)), on = (i: number, a: number, b: number) => f >= A(i, a) && f < A(i, b), photo = p(f, A(3, 4.5), A(3, 5)), saved = p(f, A(9, 1.8), A(9, 2.1)) * (1 - p(f, A(10, 0), A(10, 0.4)));
   const slot = p(f, A(8, 3.65), A(8, 4));
   return (
     <Box x={0} y={-scroll(f)} w={1336} h={2100}>
@@ -51,22 +51,22 @@ const Page: React.FC<{ f: number }> = ({ f }) => {
       </Box>
       <S y={276} h={352}><Head y={22} icon={User}>Basic Information</Head>
         <Inp x={24} y={78} w={352} label="Age" ph="e.g. 28" text={T("31", 4, 1.35, 1.7)} on={on(4, 1.2, 2.4)} /><Inp x={392} y={78} w={352} label="Contact Number" ph="+1 234 567 8900" text={T("+44 7700 900150", 4, 2.5, 3.6)} on={on(4, 2.4, 4)} /><Inp x={24} y={158} w={720} label="Joined Date" ph="mm/dd/yyyy" text={T("09/01/2025", 4, 4.1, 5)} on={on(4, 4, 5.5)} />
-        <Inp x={24} y={240} w={720} h={92} label="Short Bio (optional)" ph="A brief description about yourself and your teaching experience..." text={T(BIO, 5, 1.5, 7)} on={on(5, 1.3, 8)} /></S>
+        <Inp x={24} y={240} w={720} h={92} label="Short Bio (optional)" ph="A brief description about yourself and your teaching experience..." text={T(BIO, 5, 1.5, 6.4)} on={on(5, 1.3, 8)} /></S>
       <S y={650} h={120}><Head y={22} icon={Users}>Teaching Categories</Head><Pills f={f} x={24} y={68} beat={6} items={[["Kids", 1.7], ["Teens", 2.5], ["Adults"]]} /></S>
       <S y={792} h={160}><Head y={22} icon={Globe}>Teaching Languages</Head><Pills f={f} x={24} y={68} beat={6} items={[["English", 4.5], ["Arabic", 5], ["Urdu"], ["French"], ["Malay"], ["Bengali"]]} /><Inp x={24} y={112} w={320} h={32} ph="Add custom language..." text="" /></S>
       <S y={974} h={160}><Head y={22} icon={BookOpen}>Teaching Subjects</Head><Pills f={f} x={24} y={68} beat={6} items={[["Tajweed / Qaida", 6.1], ["Hifz (Memorization)", 6.6], ["Quran Recitation"], ["Arabic Language"]]} /><Inp x={24} y={112} w={320} h={32} ph="Add custom language..." text="" /></S>
       <S y={1156} h={176}><Head y={22} icon={Clock}>Available Time Slots</Head><Box x={24} y={52} style={{ fontSize: 13, color: "#9AA2AE" }}>Add your available class times. These will show on your public profile.</Box>
         <Box x={24} y={82} style={{ display: "flex", gap: 8 }}>{slot > 0 && <span style={{ display: "flex", gap: 7, alignItems: "center", background: "#F0FDFA", border: "1px solid #CCFBF1", color: "#0F766E", borderRadius: 8, padding: "6px 11px", fontSize: 14, scale: String(0.7 + 0.3 * slot) }}><Clock size={14} />{SLOT}<X size={13} color="#5EEAD4" /></span>}{f > A(8, 5.2) && <span style={{ display: "flex", gap: 7, alignItems: "center", background: "#F0FDFA", border: "1px solid #CCFBF1", color: "#0F766E", borderRadius: 8, padding: "6px 11px", fontSize: 14, scale: String(0.7 + 0.3 * p(f, A(8, 5.2), A(8, 5.6))) }}><Clock size={14} />Sat 10:00 AM<X size={13} color="#5EEAD4" /></span>}</Box>
         <Inp x={24} y={104 + 18} w={320} h={32} ph="e.g. Mon–Wed 10:00 AM, Sat 4:00 PM..." text={slot > 0 ? "" : T(SLOT, 8, 1.6, 3.2)} on={on(8, 1.4, 3.65)} /><Box x={352} y={122} w={77} h={32} style={{ border: "1px solid #DDE1E6", borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, fontSize: 13, fontWeight: 500, scale: String(1 - press(f, A(8, 3.6)) * 0.08) }}><Plus size={14} />Add</Box></S>
-      <Box x={428} y={1342} w={768} h={44} style={{ background: C.emerald, color: "#fff", borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center", gap: 13, fontSize: 14.5, fontWeight: 600, scale: String(1 - press(f, A(9, 2.2)) * 0.03) }}>{saved > 0.5 ? <><Check size={17} strokeWidth={3} />Saved!</> : <><Save size={16} />Save Profile</>}</Box>
+      <Box x={428} y={1342} w={768} h={44} style={{ background: C.emerald, color: "#fff", borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center", gap: 13, fontSize: 14.5, fontWeight: 600, scale: String(1 - press(f, A(9, 1.7)) * 0.03) }}>{saved > 0.5 ? <><Check size={17} strokeWidth={3} />Saved!</> : <><Save size={16} />Save Profile</>}</Box>
       <S y={1426} h={380}><Head y={22} icon={Video}>My Videos</Head><Box x={24} y={52} style={{ fontSize: 13, color: "#9AA2AE" }}>Upload recitation, introduction, or sample class videos. These appear on your marketplace profile.</Box><Box x={630} y={18} w={114} h={33} style={{ border: "1px solid #DDE1E6", borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, fontSize: 13, fontWeight: 500 }}><Plus size={14} />Add Video</Box>
-        {([["Welcome to my class", "Introduction", "#EFF6FF", "#1D4ED8", 1.9], ["Surah Al-Fatihah", "Quran Recitation", "#ECFDF5", "#047857", 2.9], ["Tajweed lesson with kids", "Sample Class", "#FAF5FF", "#7E22CE", 3.9]] as [string, string, string, string, number][]).map(([a, b, bg, c, at], i) => { const k = p(f, A(10, at), A(10, at + 0.45), out); return <Box key={a} x={24} y={86 + i * 90} w={720} h={76} style={{ border: `1px solid ${C.line}`, borderRadius: 12, background: "#fff", opacity: k, translate: `0px ${(1 - k) * 24}px` }}><Box x={14} y={14} w={48} h={48} style={{ background: "#111827", borderRadius: 9, display: "grid", placeItems: "center" }}><Play size={19} color="#fff" fill="#fff" /></Box><Box x={78} y={14} style={{ fontSize: 15, fontWeight: 600, color: C.ink }}>{a}</Box><Box x={78} y={40} style={{ background: bg, color: c, borderRadius: 6, padding: "3px 8px", fontSize: 12, fontWeight: 600 }}>{b}</Box><Box x={572} y={29} style={{ fontSize: 13, color: C.mute }}>Public</Box><Box x={620} y={27} w={38} h={22} style={{ borderRadius: 22, background: "#111827" }}><Box x={18} y={2} w={18} h={18} style={{ borderRadius: 18, background: "#fff" }} /></Box><Box x={680} y={29}><Trash2 size={17} color="#F87171" /></Box></Box>; })}</S>
+        {([["Welcome to my class", "Introduction", "#EFF6FF", "#1D4ED8", 2.2], ["Surah Al-Fatihah", "Quran Recitation", "#ECFDF5", "#047857", 3.4], ["Tajweed lesson with kids", "Sample Class", "#FAF5FF", "#7E22CE", 4.6]] as [string, string, string, string, number][]).map(([a, b, bg, c, at], i) => { const k = p(f, A(10, at), A(10, at + 0.45), out); return <Box key={a} x={24} y={86 + i * 90} w={720} h={76} style={{ border: `1px solid ${C.line}`, borderRadius: 12, background: "#fff", opacity: k, translate: `0px ${(1 - k) * 24}px` }}><Box x={14} y={14} w={48} h={48} style={{ background: "#111827", borderRadius: 9, display: "grid", placeItems: "center" }}><Play size={19} color="#fff" fill="#fff" /></Box><Box x={78} y={14} style={{ fontSize: 15, fontWeight: 600, color: C.ink }}>{a}</Box><Box x={78} y={40} style={{ background: bg, color: c, borderRadius: 6, padding: "3px 8px", fontSize: 12, fontWeight: 600 }}>{b}</Box><Box x={572} y={29} style={{ fontSize: 13, color: C.mute }}>Public</Box><Box x={620} y={27} w={38} h={22} style={{ borderRadius: 22, background: "#111827" }}><Box x={18} y={2} w={18} h={18} style={{ borderRadius: 18, background: "#fff" }} /></Box><Box x={680} y={29}><Trash2 size={17} color="#F87171" /></Box></Box>; })}</S>
     </Box>
   );
 };
 const Marks: React.FC<{ f: number }> = ({ f }) => (<>
-  <Ring f={f} a={A(3, 2.9)} b={A(3, 3.7)} x={504} y={195} w={28} h={28} r={28} /><Ring f={f} a={A(5, 7.2)} b={A(5, 8.8)} x={452} y={456} w={720} h={92} r={8} />
-  <Ring f={f} a={A(9, 0.6)} b={A(9, 1.9)} x={428} y={382} w={768} h={44} r={8} /><Ring f={f} a={A(10, 6)} b={A(10, 8.7)} x={1018} y={372} w={98} h={248} r={12} />
+  <Ring f={f} a={A(3, 2.9)} b={A(3, 3.7)} x={504} y={195} w={28} h={28} r={28} /><Ring f={f} a={A(5, 6.6)} b={A(5, 8.8)} x={452} y={434} w={720} h={114} r={8} />
+  <Ring f={f} a={A(9, 0.6)} b={A(9, 1.6)} x={428} y={382} w={768} h={44} r={8} /><Ring f={f} a={A(10, 6.4)} b={A(10, 8.7)} x={1018} y={372} w={98} h={248} r={12} />
 </>);
 
 /* ---------- what parents see ---------- */
@@ -87,7 +87,7 @@ const Why: React.FC<{ f: number }> = ({ f }) => (<><Side f={f} a={A(2, 0)} title
 
 const LIST: [string, string[], string][] = [["Yusuf Rahman", ["Kids", "Teens", "Tajweed / Qaida"], "#F59E0B"], ["Amina Saleh", ["Kids", "Hifz (Memorization)"], "#059669"], ["New Teacher", [], "#94A3B8"], ["Omar Farid", ["Kids", "Adults", "Quran Recitation"], "#F59E0B"]];
 const Filter: React.FC<{ f: number }> = ({ f }) => {
-  const hit = p(f, A(7, 4.6), A(7, 4.95)), gone = p(f, A(7, 7.6), A(7, 8.3), inOut), warn = p(f, A(7, 6.6), A(7, 7.1));
+  const hit = p(f, A(7, 4.6), A(7, 4.95)), gone = p(f, A(7, 8.2), A(7, 8.9), inOut), warn = p(f, A(7, 6.6), A(7, 7.1));
   return (
     <AbsoluteFill style={{ fontFamily: body }}>
       <div style={{ position: "absolute", left: 260, top: 86, fontFamily: head, fontWeight: 700, fontSize: 70, letterSpacing: "-.03em", color: C.ink }}>How parents search</div>
@@ -100,10 +100,10 @@ const Filter: React.FC<{ f: number }> = ({ f }) => {
     </AbsoluteFill>
   );
 };
-const Compare: React.FC<{ f: number }> = ({ f }) => { const a = p(f, A(11, 1.3), A(11, 1.9), out), b = p(f, A(11, 4.6), A(11, 5.3), out); return (
+const Compare: React.FC<{ f: number }> = ({ f }) => { const a = p(f, A(11, 1.3), A(11, 1.9), out), b = p(f, A(11, 5.5), A(11, 6.2), out); return (
   <AbsoluteFill>{([[a, 190, false, "Empty profile", "#EF4444"], [b, 1070, true, "Complete profile", C.emerald]] as [number, number, boolean, string, string][]).map(([k, x, full, l, c]) => <div key={l} style={{ position: "absolute", left: x, top: 116, opacity: Math.min(1, k * 1.6), translate: `0px ${(1 - k) * 110}px` }}><div style={{ display: "flex", gap: 16, alignItems: "center", fontFamily: head, fontWeight: 700, fontSize: 50, letterSpacing: "-.02em", color: C.ink, marginBottom: 26 }}><span style={{ width: 54, height: 54, borderRadius: 54, background: c, display: "grid", placeItems: "center" }}>{full ? <Check size={32} color="#fff" strokeWidth={3.4} /> : <X size={32} color="#fff" strokeWidth={3.4} />}</span>{l}</div><Market full={full} /></div>)}</AbsoluteFill>); };
-const Admin: React.FC<{ f: number }> = ({ f }) => (<><Side f={f} a={A(12, 0)} title="Admin and you" lines={["Admin sets your rank and price", "Admin makes your profile live", "You keep it complete and current"]} /><div style={{ position: "absolute", left: 1130, top: 196 }}><Market full /><Ring f={f} a={A(12, 1.6)} b={A(12, 4.4)} x={172} y={94} w={162} h={42} r={30} /><Ring f={f} a={A(12, 2.6)} b={A(12, 5.2)} x={36} y={427} w={588} h={56} /></div></>);
+const Admin: React.FC<{ f: number }> = ({ f }) => (<><Side f={f} a={A(12, 0)} title="Admin and you" lines={["Admin sets your rank and price", "Admin makes your profile live", "You keep it complete and current"]} /><div style={{ position: "absolute", left: 1130, top: 196 }}><Market full /><Ring f={f} a={A(12, 2.1)} b={A(12, 3)} x={163} y={106} w={150} h={38} r={30} /><Ring f={f} a={A(12, 3.1)} b={A(12, 5.2)} x={36} y={427} w={588} h={56} /></div></>);
 
-const cues: Cue[] = [[3, 1.55, "page1", 0.32], [3, 4.55, "glass", 0.2], ...typing(4, 1.35, 1.7, 2), ...typing(4, 2.5, 3.6, 13), ...typing(4, 4.1, 5, 9), ...typing(5, 1.5, 7, 64), [7, 4.6, "click", 0.5], [7, 7.7, "slide2", 0.36], ...typing(8, 1.6, 3.2, 14), [8, 3.7, "tap", 0.3], [8, 5.2, "tap2", 0.3], [9, 2.35, "book", 0.34], [10, 1.95, "slide1", 0.3], [10, 2.95, "slide2", 0.3], [10, 3.95, "slide3", 0.3], [11, 1.35, "slide4", 0.32], [11, 4.65, "fan", 0.32]];
+const cues: Cue[] = [[3, 1.55, "page1", 0.32], [3, 4.55, "glass", 0.2], ...typing(4, 1.35, 1.7, 2), ...typing(4, 2.5, 3.6, 13), ...typing(4, 4.1, 5, 9), ...typing(5, 1.5, 6.4, 60), [7, 4.6, "click", 0.5], [7, 8.3, "slide2", 0.36], ...typing(8, 1.6, 3.2, 14), [8, 3.7, "tap", 0.3], [8, 5.2, "tap2", 0.3], [9, 1.85, "book", 0.34], [10, 2.25, "slide1", 0.3], [10, 3.45, "slide2", 0.3], [10, 4.65, "slide3", 0.3], [11, 1.35, "slide4", 0.32], [11, 5.55, "fan", 0.32]];
 export const ProfileSop: React.FC = () => <SopFilm plan={plan} title="My Profile" cues={cues} nav={(f) => 7 * p(f, A(3, 1.5), A(3, 1.8))} page={Page} marks={Marks} inserts={[{ a: A(2, 0) - 0.4, b: A(3, 0) - 0.35, el: Why }, { a: A(7, 0) - 0.1, b: A(8, 0) - 0.4, el: Filter }, { a: A(11, 0) - 0.1, b: A(12, 0) + 0.1, el: Compare }, { a: A(12, 0) - 0.05, b: A(13, 0) + 0.3, el: Admin }]} />;
 export const PROFILE_LEN = plan.total;
