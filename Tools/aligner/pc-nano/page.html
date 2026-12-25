@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nano test</title>
+<style>
+@font-face{font-family:Hafs;src:url(/hafs.ttf)}*{box-sizing:border-box}
+body{margin:0;background:#0D0D0F;color:#F4F4F5;font:14px system-ui;height:100vh;display:grid;grid-template-columns:minmax(300px,42%) 1fr}
+#left{padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto}#right{background:#19191D;padding:16px;overflow:auto}
+h1{font-size:18px;margin:0}video{width:100%;max-height:42vh;background:#000;border-radius:10px}
+select,button,input{background:#222228;color:inherit;border:0;border-radius:10px;padding:8px 10px;font:inherit;min-width:0}button{cursor:pointer}button.main{background:#689677;color:#0D0D0F;font-weight:600}button:disabled{color:#77777d;background:#19191D}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#file{flex:1}input[type=number]{width:70px}
+#now{font:34px/1.7 Hafs;text-align:center;direction:rtl;min-height:60px}#words{direction:rtl;font:26px/2 Hafs}
+.w{cursor:pointer;padding:2px 5px;border-radius:8px;display:inline-block}.w.on{background:#689677;color:#0D0D0F}.w.rep{color:#e5b567}.w.stop{color:#7fb4e6}.w.est{text-decoration:underline dotted #999}.w.on{color:#0D0D0F}
+.no{color:#8DBB9B;font:12px system-ui;direction:ltr;display:inline-block;margin:0 6px}.muted{color:#a1a1aa}#raw{direction:rtl;font-size:17px;line-height:1.9}
+@media(max-width:700px){body{display:block;height:auto}}
+</style>
+<div id="left"><h1>Nano test <span class="muted" style="font-size:12px">phone app's code, on this PC</span></h1>
+<div class="row"><select id="file" aria-label="Recording"></select><button id="add">Add file</button><input id="pick" type="file" accept="audio/*,video/*" hidden></div>
+<video id="v" controls></video><div id="now"></div>
+<div class="row"><select id="surah" aria-label="Surah"><option value="">Find the ayahs by itself</option></select><span id="ay" hidden><input id="from" type="number" min="1" value="1" aria-label="From ayah"> to <input id="to" type="number" min="1" value="7" aria-label="To ayah"></span></div>
+<button id="go" class="main">Listen with Nano</button><div id="msg" class="muted" role="status"></div>
+<div class="muted"><span style="color:#e5b567">Gold</span> = repeated · <span style="color:#7fb4e6">Blue</span> = word before a stop, added by MFA · dotted = time guessed. Click a word to hear it.</div></div>
+<div id="right"><div id="words"></div><details id="det" hidden><summary class="muted">What Nano wrote before matching</summary><div id="raw"></div></details></div>
+<script>
+const $=i=>document.getElementById(i),q=encodeURIComponent;let words=[],els=[],surahs=[],busy=false
+const get=async(u,o)=>{const r=await fetch(u,o),j=await r.json();if(!r.ok)throw Error(j.error||'Did not work');return j}
+async function list(sel){const l=await get('/list'),f=$('file');sel??=f.value;f.replaceChildren(...l.map(x=>new Option((x.done?'✓ ':'')+x.name,x.name)));if(l.some(x=>x.name===sel))f.value=sel}
+async function open(){const n=$('file').value;if(!n)return;$('v').src='/media?name='+q(n);show(await get('/result?name='+q(n)))}
+function show(r){words=r?.words||[];els=[];const box=$('words');box.replaceChildren();$('now').textContent='';$('det').hidden=!r;$('raw').textContent=r?r.nanoWords.map(w=>w.w).join(' '):''
+ if(!r){$('msg').textContent='Not heard yet.';return}
+ const seen=new Set();let last='';for(const w of words){const a=w.surah+':'+w.ayah;if(a!==last){const n=document.createElement('span');n.className='no';n.textContent=w.ayah?a:'Bismillah';box.append(n);last=a}
+  const e=document.createElement('span'),k=a+':'+w.word;e.className='w'+(seen.has(k)?' rep':'')+(w.stopWord?' stop':'')+(w.estimated?' est':'');seen.add(k);e.textContent=w.text
+  e.title=w.start.toFixed(2)+' – '+w.end.toFixed(2)+' s'+w.madds.map(m=>`\n${m.rule}: ${m.harakat} (rule ${m.golden})`).join('');e.onclick=()=>{$('v').currentTime=w.start;$('v').play()};box.append(e,' ');els.push(e)}
+ const g=r.ranges.map(x=>`${surahs[x.surah-1]?.[1]} ${x.from}–${x.to}`).join(', ');$('msg').textContent=words.length?`${g} · ${words.length} words · ${(r.audioMs/1000).toFixed(0)} s of audio`:'The ayahs were not recognised: choose the surah and ayahs, then listen again.'}
+let on=-1;(function tick(){const t=$('v').currentTime;let i=-1;for(let k=0;k<words.length;k++)if(words[k].start<=t&&t<words[k].end)i=k
+ if(i!==on){els[on]?.classList.remove('on');on=i;if(i>=0){els[i]?.classList.add('on');if(!$('v').paused)els[i]?.scrollIntoView({block:'nearest'})}$('now').textContent=i>=0?words[i].text:''}requestAnimationFrame(tick)})()
+async function watch(){busy=true;$('go').disabled=true;for(;;){const s=await get('/status');if(!s.running){busy=false;$('go').disabled=false;await list();if($('file').value===s.name)await open();if(s.error)$('msg').textContent=s.error;return}
+ $('msg').textContent=`${s.name}: ${s.stage}… ${Math.round(s.part*100)}%`;await new Promise(r=>setTimeout(r,700))}}
+$('go').onclick=async()=>{const s=$('surah').value;try{await get('/run?name='+q($('file').value)+(s?`&range=${s},${$('from').value},${$('to').value}`:''),{method:'POST'});watch()}catch(e){$('msg').textContent=e.message}}
+$('surah').onchange=()=>{const s=surahs[$('surah').value-1];$('ay').hidden=!s;if(s){$('from').max=$('to').max=s[2];$('from').value=1;$('to').value=s[2]}}
+for(const i of ['from','to'])$(i).onchange=()=>{const s=surahs[$('surah').value-1];const c=x=>Math.max(1,Math.min(s[2],Math.round(+x)||1));$('from').value=c($('from').value);$('to').value=Math.max(c($('to').value),+$('from').value)}
+$('file').onchange=open;$('add').onclick=()=>$('pick').click()
+$('pick').onchange=async()=>{const f=$('pick').files[0];if(!f)return;$('msg').textContent='Adding…';try{const r=await get('/upload?name='+q(f.name),{method:'POST',body:f});await list(r.name);await open()}catch(e){$('msg').textContent=e.message}$('pick').value=''}
+;(async()=>{surahs=await get('/surahs');$('surah').append(...surahs.map(s=>new Option(s[0]+'. '+s[1],s[0])));await list();await open();if((await get('/status')).running)watch()})()
+</script></html>
