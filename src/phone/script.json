@@ -1,4 +1,15 @@
 {
+  "01-intro": "Welcome to the Al Noor Quran Academy teachers portal.",
   "create": "On the sign-in page, tap Create an account. Enter your email, choose a password, confirm it, and tap Create account.",
-  "verify": "Enter the code sent to your email, then wait for the admin to approve you."
+  "verify": "Enter the code sent to your email, then wait for the admin to approve you.",
+  "02-login": "Sign in with your email and password, and your day is ready.",
+  "03-dashboard": "The dashboard shows today's date, your students, and the tasks you use most.",
+  "04-messages": "Message parents directly, with text, photos and voice notes.",
+  "05-students": "Open a student's daily diary. Log the lesson, set the homework, and notify the parent.",
+  "06-attendance": "Mark attendance in one tap, and see the whole month at a glance.",
+  "07-quran": "While a student recites, tap any word they miss. It is saved for review.",
+  "08-reports": "Monthly reports are added up for you, and ready to print.",
+  "09-points": "Reward effort with points, and watch students climb seven ranks, from Student to Elite.",
+  "10-profile": "And your profile shows what you teach, and when.",
+  "11-outro": "That is the teachers portal. Thank you for watching."
 }

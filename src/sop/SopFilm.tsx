@@ -136,7 +136,7 @@ export const SopFilm: React.FC<Props> = ({ plan, title, cues, menu, tab = -1, sc
       <Label plan={plan} f={f} />
       <Intro f={f} end={plan.plan[0].dur} title={title} />
       <Outro f={f} from={last.start - 0.1} />
-      {plan.plan.filter((b) => have.has(`sop/${plan.key}/${b.n}.wav`)).map((b) => <Sequence key={b.n} name={`Voice ${b.n}`} from={at(b.start + 0.3)} layout="none"><Audio src={staticFile(`sop/${plan.key}/${b.n}.wav`)} /></Sequence>)}
+      {plan.plan.filter((b) => !b.skip && have.has(`sop/${plan.key}/${b.n}.wav`)).map((b) => <Sequence key={b.n} name={`Voice ${b.n}`} from={at(b.start + 0.3)} layout="none"><Audio src={staticFile(`sop/${plan.key}/${b.n}.wav`)} /></Sequence>)}
       {plan.taps.filter((q) => q.press).map((q, i) => <Sequence key={`t${i}`} name="Sound click" from={at(q.f - 0.02)} durationInFrames={Math.ceil(fps)} layout="none"><Audio src={staticFile("sfx/click.wav")} volume={0.5} /></Sequence>)}
       {([[1, 0.2, "cloth", 0.3], [1, 1.15, "paper", 0.2], ...cues] as Cue[]).map(([b, t, n, v], i) => <Sequence key={i} name={`Sound ${n}`} from={at(plan.at(b, t))} durationInFrames={Math.ceil(fps * 1.2)} layout="none"><Audio src={staticFile(`sfx/${n}.wav`)} volume={v} /></Sequence>)}
       {[Math.min(2.75, plan.plan[0].dur * 0.42), plan.plan[0].dur - 0.3, last.start - 0.08, ...inserts.flatMap((i) => [i.a, i.b])].map((s, i) => <Sequence key={`c${i}`} name="Sound cloth" from={at(s)} durationInFrames={Math.ceil(fps * 1.2)} layout="none"><Audio src={staticFile(`sfx/cloth${i % 2 ? "" : "2"}.wav`)} volume={0.36} /></Sequence>)}

@@ -7,14 +7,14 @@ export type Video = keyof typeof vo;
 type Cam = [t: number, x: number, y: number, z: number, ry?: number];
 type Tap = [t: number, x: number, y: number, press?: 0];
 /** One spoken line. Times inside a beat are written for the script read at 2.45 words a second, and stretch with the recording. */
-export type Beat = {  label?: string; cam?: Cam[]; taps?: Tap[]; hold?: number };
+export type Beat = {  label?: string; cam?: Cam[]; taps?: Tap[]; hold?: number; /** Leaves the line out of the film; numbering stays as in the script. */ skip?: boolean };
 export type Cue = [beat: number, t: number, file: string, volume: number];
 const PRE = 0.3, GAP = 0.45;
 
 export const build = (key: Video, beats: Beat[]) => {
   let from = 0;
   const plan = beats.map((b, i) => {
-    const n = String(i + 1).padStart(2, "0"), voice = (vo[key] as Record<string, number>)[n], dur = PRE + voice + GAP + (b.hold ?? 0), start = from;
+    const n = String(i + 1).padStart(2, "0"), voice = (vo[key] as Record<string, number>)[n], dur = b.skip ? 0 : PRE + voice + GAP + (b.hold ?? 0), start = from;
     from += dur;
     const len = (script[key] as Record<string, string>)[n].split(" ").length / 2.45 + 1.05;
     return { ...b, n, voice, start, dur, len };

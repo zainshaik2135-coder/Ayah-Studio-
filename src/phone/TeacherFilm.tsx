@@ -1,27 +1,32 @@
 import React from "react";
 import { Audio } from "@remotion/media";
-import { AbsoluteFill, Easing, Sequence, getStaticFiles, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Easing, Sequence, getStaticFiles, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { StarBurst } from "../Film";
 import { Mark } from "../Logo";
 import { C, PEOPLE, RANKS, TEACHER, body, head, quran } from "../theme";
 import { Approval, Create, SignIn, Verify } from "../parent/Account";
-import { AWARD_OPEN, AWARD_PICK, DURATION, EMAIL, EMAIL_T, INTRO_END, INTRO_TITLE, OUTRO_TITLE, PASS_LEN, PASS_T, RANK_START, RANK_STEP, RANK_WIDE, REPLY, REPLY_T, S, VO, inOut, mix, out, p, toFilm, toPicture } from "../timeline";
+import { AWARD_OPEN, AWARD_PICK, EMAIL, EMAIL_T, INTRO_END, INTRO_TITLE, PASS_LEN, PASS_T, RANK_START, RANK_STEP, RANK_WIDE, REPLY, REPLY_T, S, VO, inOut, mix, out, p, toFilm, toPicture } from "../timeline";
 import { RankCard } from "../ui/Pages2";
 import { Box } from "../ui/Shell";
 import { Attendance, Award, Dashboard, DiaryPop, HERO, Login, Messages, Points, Profile, Quran, Reports, Students } from "./Pages";
 import vo from "./vo.json";
 import { Bar, Drawer, Finger, Tabs, Tap, Wide } from "./Shell";
 
-/* The teachers' film for phones. It runs on the same picture clock and voice as the wide film; only screens, taps and camera differ. */
+/* The teachers' film for phones. It runs on the same picture clock as the wide film, with its own voice. */
 const G = Easing.bezier(0.5, 0, 0.6, 1);
 /** Value that moves between keyframes given as [start, end, value]. */
 const steps = (t: number, first: number, q: [a: number, b: number, v: number][]) => q.reduce((v, [a, b, to]) => mix(v, to, p(t, a, b, inOut)), first);
 type Cam = [t: number, x: number, y: number, z: number, ry?: number];
 /* ---------- the account opening, put in where the title slide leaves ---------- */
+/* The pictures were timed to an earlier recording: its lengths are WAS. `warp` moves every moment so each picture stays on its words with the lengths in vo.json; pauses between lines keep their length. */
+const WAS = [3.38, 3.91, 4.555, 4.065, 5.805, 4.185, 4.59, 3.5, 5.29, 3.255, 4.955], FROM = [0], TO = [0];
+VO.forEach(([n, at], i) => { const start = TO[TO.length - 1] + at - FROM[FROM.length - 1]; FROM.push(at, at + WAS[i]); TO.push(start, start + (vo as Record<string, number>)[n]); });
+const LAST = TO[TO.length - 1], TAIL = 1.4;
+const warp = (f: number) => interpolate(f, [...FROM, FROM[FROM.length - 1] + 9], [...TO, LAST + 9]), unwarp = (f: number) => interpolate(f, [...TO, LAST + 9], [...FROM, FROM[FROM.length - 1] + 9]);
 /** Each part is drawn on its own clock (`len`) and lasts as long as its voice line needs; new recordings only need new lengths in vo.json. */
-const PRE = 0.3, X = toFilm(INTRO_END), part = (at: number, len: number, min: number, voice: number) => ({ at, len, dur: Math.max(min, PRE + voice + 0.32) });
+const PRE = 0.3, X = warp(toFilm(INTRO_END)), part = (at: number, len: number, min: number, voice: number) => ({ at, len, dur: Math.max(min, PRE + voice + 0.32) });
 const CREATE = part(X, 7.8, 7.2, vo.create), VERIFY = part(X + CREATE.dur, 6.2, 5.7, vo.verify), INS = CREATE.dur + VERIFY.dur;
-export const PHONE_DURATION = DURATION + INS;
+export const PHONE_DURATION = LAST + TAIL + INS;
 type Part = ReturnType<typeof part>;
 const film = (s: Part, t: number) => s.at + (t * s.dur) / s.len, local = (s: Part, f: number) => ((f - s.at) * s.len) / s.dur;
 /** Film seconds of a moment on the main picture clock. */
@@ -127,7 +132,7 @@ const CUES: Cue[] = [
   [0.2, "cloth", 0.3], [1.15, "paper", 0.22], [INTRO_TITLE + 0.05, "cloth2", 0.36], [INTRO_END + 0.05, "cloth", 0.36], ...typing(EMAIL_T, EMAIL.length, 0.5), ...typing(PASS_T, PASS_LEN, 0.5), ...typing(REPLY_T, REPLY.length, 0.36), ...typing([22.95, 23.8], 14, 0.3), ...typing([50.02, 50.6], 9, 0.3),
   ...TAPS.map((q): Cue => [q.f - 0.02, "click", 0.5]), [7.12, "sweep", 0.6], [7.42, "fan", 0.26], [7.62, "glass", 0.2], [8.02, "cloth2", 0.42], [8.68, "book", 0.24], ...PAGES.slice(1).map((q, i): Cue => [q.at + 0.03, i % 2 ? "page1" : "page2", 0.3]), ...[13.08, 30.08, 40.43].map((s): Cue => [s, "cloth2", 0.18]),
   [14.95, "tap", 0.28], [15.12, "tap2", 0.28], [15.32, "tap", 0.28], [17.05, "tap2", 0.36], [20.03, "paper", 0.32], [21.3, "slide1", 0.26], [22.55, "slide3", 0.26], [27.63, "tap", 0.36], [33.1, "pencil", 0.55], [34.45, "slide2", 0.34], [AWARD_OPEN + 0.03, "paper", 0.3], [AWARD_PICK + 0.05, "coins", 0.3], [RANK_START - 0.42, "cloth", 0.4],
-  ...Array.from({ length: 6 }).map((_, i): Cue => [RANK_START + (i + 1) * RANK_STEP - 0.12, `slide${1 + (i % 4)}`, 0.38]), [RANK_WIDE, "fan", 0.4], [S.outro + 0.08, "cloth", 0.45], [OUTRO_TITLE + 0.05, "cloth2", 0.4],
+  ...Array.from({ length: 6 }).map((_, i): Cue => [RANK_START + (i + 1) * RANK_STEP - 0.12, `slide${1 + (i % 4)}`, 0.38]), [RANK_WIDE, "fan", 0.4], [S.outro + 0.08, "cloth", 0.45],
 ];
 const ACC_LABELS: typeof LABELS = [[film(CREATE, 0.5), film(CREATE, 7), "1. Create your account"], [film(VERIFY, 0.15), film(VERIFY, 5.4), "2. Verify and get approved"]];
 const span = (s: Part, a: number, b: number) => [film(s, a), film(s, b)] as const;
@@ -136,15 +141,15 @@ const ACC_CUES: Cue[] = [
   [film(VERIFY, 0.07), "page1", 0.3], [film(VERIFY, 0.5), "glass", 0.24], ...typing(span(VERIFY, 1.45, 2.3), 6, 0.5), [film(VERIFY, 2.77), "page2", 0.3], [X + INS - 0.4, "page1", 0.3],
 ];
 export const TeacherPhoneFilm: React.FC = () => {
-  const { fps } = useVideoConfig(), now = useCurrentFrame() / fps, acc = now >= X && now < X + INS, t = toPicture(now < X ? now : Math.max(X, now - INS)), c = acc ? camera(now, ACC_CAM) : camera(t), have = new Set(getStaticFiles().map((q) => q.name)), up = p(t, S.outro + 0.05, S.outro + 0.6, inOut), f = (s: number) => Math.max(0, Math.round(s * fps));
+  const { fps } = useVideoConfig(), now = useCurrentFrame() / fps, acc = now >= X && now < X + INS, t = toPicture(unwarp(now < X ? now : Math.max(X, now - INS))), c = acc ? camera(now, ACC_CAM) : camera(t), have = new Set(getStaticFiles().map((q) => q.name)), up = p(t, S.outro + 0.05, S.outro + 0.6, inOut), f = (s: number) => Math.max(0, Math.round(s * fps));
   return (
     <AbsoluteFill style={{ background: C.cream, overflow: "hidden" }}><Wide x={(c.x - 195) * 0.3} y={(c.y - 422) * 0.3} /><World t={t} f={now} acc={acc} c={c} />
       {t < INTRO_TITLE + 0.6 && <LogoCard t={t} at={0.15} />}{now < X + 1 && <Title t={now < X ? t : INTRO_END + now - X} at={INTRO_TITLE} end={INTRO_END} />}<Ranks t={t} />{acc ? <Label t={now} list={ACC_LABELS} /> : <Label t={t} />}
-      {up > 0 && <AbsoluteFill style={{ clipPath: `inset(${(1 - up) * 100}% 0 0 0)` }}><LogoCard t={t} at={S.outro + 0.35} /></AbsoluteFill>}<Title t={t} at={OUTRO_TITLE} />
-      {VO.map(([n, at]) => <Sequence key={n} name={`Voice ${n}`} from={f(late(at))} layout="none"><Audio src={staticFile(`vo/${n}.wav`)} /></Sequence>)}
+      {up > 0 && <AbsoluteFill style={{ clipPath: `inset(${(1 - up) * 100}% 0 0 0)` }}><LogoCard t={t} at={S.outro + 0.35} /></AbsoluteFill>}
+      {VO.filter(([n]) => have.has(`phone-vo/${n}.wav`)).map(([n, at]) => <Sequence key={n} name={`Voice ${n}`} from={f(late(warp(at)))} layout="none"><Audio src={staticFile(`phone-vo/${n}.wav`)} /></Sequence>)}
       {([["create", CREATE], ["verify", VERIFY]] as [string, Part][]).filter(([n]) => have.has(`phone-vo/${n}.wav`)).map(([n, s]) => <Sequence key={n} name={`Voice ${n}`} from={f(s.at + PRE)} layout="none"><Audio src={staticFile(`phone-vo/${n}.wav`)} /></Sequence>)}
       {ACC_CUES.map(([at, n, v], i) => <Sequence key={`a${i}`} name={`Sound ${n}`} from={f(at)} durationInFrames={Math.ceil(fps * 1.2)} layout="none"><Audio src={staticFile(`sfx/${n}.wav`)} volume={v} /></Sequence>)}
-      {CUES.map(([at, n, v], i) => <Sequence key={i} name={`Sound ${n}`} from={f(late(toFilm(at)))} durationInFrames={Math.ceil(fps * 1.2)} layout="none"><Audio src={staticFile(`sfx/${n}.wav`)} volume={v} /></Sequence>)}
+      {CUES.map(([at, n, v], i) => <Sequence key={i} name={`Sound ${n}`} from={f(late(warp(toFilm(at))))} durationInFrames={Math.ceil(fps * 1.2)} layout="none"><Audio src={staticFile(`sfx/${n}.wav`)} volume={v} /></Sequence>)}
     </AbsoluteFill>
   );
 };
