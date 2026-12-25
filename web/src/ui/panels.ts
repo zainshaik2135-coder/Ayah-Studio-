@@ -1,4 +1,4 @@
-// The settings tabs of the captions screen (style, effects, transition, word by word, templates) and the Text tool.
+// The settings tabs of the captions screen (style, effects, transition, word by word, templates) and the Others tool.
 // All built from the rules' own lists: a new setting or effect needs no code here.
 import { CapKind, type Caption, type EffectMask, type Placement, type ProjectDocument, type ProjectElement, type Target } from '../model/document.ts';
 import { FIELDS, FONTS, GROUPS, fieldsIn, hasOwn, look, resetStyle, resolveStyle, styleToAll, writeStyle, type Field } from '../rules/style.ts';
@@ -12,7 +12,8 @@ import type { Layout } from '../render/captionDraw.ts';
 import { Compositor, type FrameInput } from '../render/compositor.ts';
 import { HAFS, SCRIPTS, fontReady, quran, scriptOf } from '../quran/quran.ts';
 import { store } from '../media/store.ts';
-import { Modal, button, choices, colourRow, confirmBox, el, fieldRow, icon, iconButton, notice, numberRow, pickList, row, show, textRow, toggle, toast } from './kit.ts';
+import { Modal, button, choices, colourRow, confirmBox, el, fieldRow, hands, icon, iconButton, notice, numberRow, pickList, row, setText, show, textRow, toggle, toast } from './kit.ts';
+import { Samples, type SampleHost } from './samples.ts';
 
 export interface PanelHost {
   doc(): ProjectDocument;
@@ -96,7 +97,7 @@ export abstract class Panel {
   }
   private key(): string { return [look.version, Panel.scope, this.h.current()?.id].join(); }
   /** Follows undo and the selection, but never takes the list away under a finger or while it is still gliding. */
-  tick(): void { if (!this.touched && performance.now() - this.moved > 200 && this.key() !== this.seen) this.rebuild(); }
+  tick(): void { if (!this.touched && !hands.dragging && performance.now() - this.moved > 200 && this.key() !== this.seen) this.rebuild(); }
   /** One undo step per burst: changes to the same setting within 1.5 s share it (a slider drag). */
   protected edit(key: string, change: () => void, rebuild = false): void {
     const now = performance.now();
@@ -495,8 +496,8 @@ export class TemplatePanel {
   tick(): void { if (this.key() !== this.seen && !this.body.querySelector(':active')) this.build(); }
 }
 
-// ---------------------------------------------------------------- the Text tool
-export interface ElementHost { doc(): ProjectDocument; edit(key: string, change: () => void): void; time(): number; pickLogo(done: (mediaId: string) => void): void;
+// ---------------------------------------------------------------- the Others tool: surah name, reciter, own texts, pictures, stickers, frames
+export interface ElementHost extends SampleHost { doc(): ProjectDocument; edit(key: string, change: () => void): void; time(): number; pickLogo(done: (mediaId: string) => void): void;
   /** The person of a picture alone, as a new picture. `quiet`: says nothing when it is see-through already. */ cutOut(mediaId: string, quiet: boolean, done: (mediaId: string) => void): void; selected(): string | null; select(id: string | null): void }
 export const elementName = (e: ProjectElement): string => (e.kind === 'text' || e.kind === 'reciter') && e.text.trim() ? e.text.trim().slice(0, 24) : e.part === 'person' || e.mediaAssetId === PERSON ? 'Person' : STICKERS.find(s => s.id === e.mediaAssetId)?.name ?? ELEMENT_LABEL[e.kind];
 export class ElementsPanel {
@@ -504,16 +505,33 @@ export class ElementsPanel {
   readonly body: HTMLElement;
   private readonly h: ElementHost;
   private seen = '';
-  constructor(h: ElementHost, body = el('div.panel-body')) { this.h = h; this.body = body; this.root.append(this.body); this.build(); }
+  private readonly samples: Samples;
+  constructor(h: ElementHost, body = el('div.panel-body')) { this.h = h; this.samples = new Samples(h, { thing: (kind, s) => this.add(kind, s), frame: () => { let k = ''; h.edit('frame' + Date.now(), () => { k = addFrame(h.doc()); }); this.select(FX_PART + k); } }); this.body = body; this.root.append(this.body); this.build(); }
   get selected(): string | null { return this.h.selected(); }
   get element(): ProjectElement | undefined { return this.h.doc().elements.find(e => e.id === this.selected); }
   /** The frame that is selected: its key. */
   private get frame(): string | null { const id = this.selected, k = id?.startsWith(FX_PART) ? id.slice(FX_PART.length) : ''; return k && isFrame(k) && this.frames().includes(k) ? k : null; }
   private frames(): string[] { return activeEffects(this.h.doc()).filter(isFrame); }
-  private key(): string { return JSON.stringify(this.h.doc().overlays.filter(o => isFrame(o.type))) + this.h.doc().elements.map(e => [e.id, e.start, e.end, e.x, e.y, e.size].join()).join() + this.selected; }
+  /** What the panel is made of; when it changes it is built again. */
+  private key(): string {
+    const doc = this.h.doc(), of = (o: (typeof doc.overlays)[number]) => { const e = resolveEffect(doc, effectKey(o)); return [effectKey(o), o.enabled, e.raw('form'), e.raw('border'), e.raw('layer')].join(); };
+    return [...doc.overlays.filter(o => isFrame(o.type)).map(of), ...doc.elements.map(e => e.id), this.selected].join('|');
+  }
+  /** Numbers that also change on the picture and the timeline: their sliders follow where they are. */
+  private values(): string {
+    const doc = this.h.doc(), e = this.element, k = this.frame, o = k && doc.overlays.find(x => effectKey(x) === k);
+    return e ? [e.start, e.end, e.x, e.y, e.size].join() : o ? JSON.stringify([o.start, o.end, o.values]) : '';
+  }
+  private seenValues = '';
+  private sync: (() => void)[] = [];
+  /** An edit made here: nothing is built again, so the control stays under the finger; the others follow. */
+  private mine(): void { this.seen = this.key(); this.seenValues = this.values(); this.sync.forEach(f => f()); }
   select(id: string | null): void { this.h.select(id); this.build(); }
   /** Follows drags on the picture and the timeline; a control under the finger stays. */
-  tick(): void { if (this.key() !== this.seen && !this.body.querySelector(':active')) this.build(); }
+  tick(): void {
+    if (!hands.dragging) this.samples.tick();
+    if (this.key() !== this.seen) { if (!hands.dragging && !this.body.querySelector(':active')) this.build(); } else if (this.values() !== this.seenValues) this.mine();
+  }
   /** A picture for the part of the person: its background goes by itself, unless it has none. */
   private person(e: ProjectElement, placed: () => void): void {
     const put = (id: string, from = '') => { changePicture(this.h.doc(), e, id); if (from) e.cutFrom = from; else delete e.cutFrom; };
@@ -526,17 +544,18 @@ export class ElementsPanel {
   }
   build(): void { keepScroll(this.body, () => this.fill()); }
   private fill(): void {
-    const doc = this.h.doc(), e = this.element, kinds = [['surah', 'Surah', 'captions'], ['reciter', 'Reciter', 'style'], ['text', 'Text', 'style'], ['logo', 'Picture', 'image']] as const;
-    this.body.replaceChildren(el('div.adds', ...kinds.map(([k, label, ic]) => button(label, () => this.add(k), '', ic))),
-      el('h3', 'Stickers'), el('div.adds.stickers', ...STICKERS.map(s => { const b = button(s.name, () => this.add('logo', s)), i = el<'img'>('img'); i.src = `templates/${s.id.slice(8)}.webp`; i.alt = ''; b.prepend(i); return b; })),
-      el('h3', 'Frames'), el('div.adds', button('New frame', () => { let k = ''; this.h.edit('frame' + Date.now(), () => { k = addFrame(doc); }); this.select(FX_PART + k); }, '', 'plus')));
+    const doc = this.h.doc(), e = this.element;
+    this.body.replaceChildren(this.samples.root);
+    this.sync = [];
     this.seen = this.key();
+    this.seenValues = this.values();
     const frames = this.frames(), things = [...doc.elements.map(x => ({ value: x.id, label: elementName(x) })), ...frames.map(k => ({ value: FX_PART + k, label: effectLabel(doc, k) }))];
     if (things.length) this.body.append(choices(things, () => this.selected ?? '', id => this.select(id), 'chips'));
     if (this.frame) { this.frameSettings(this.frame); return; }
     if (!e) { if (!things.length) this.body.append(el('p.muted.center', 'Add the surah name, the reciter, your own text, a logo or a frame.')); return; }
-    const set = <K extends keyof ProjectElement>(k: K, again = false) => (v: ProjectElement[K]) => { this.h.edit(e.id + k, () => { e[k] = v; }); if (again) this.build(); else this.seen = this.key(); };
-    const pc = (label: string, k: 'size' | 'opacity' | 'x' | 'y', min: number, max: number) => numberRow(label, min, max, 1, () => Math.round(e[k] * 100), v => set(k)(v / 100), v => v + '%');
+    const set = <K extends keyof ProjectElement>(k: K, again = false) => (v: ProjectElement[K]) => { this.h.edit(e.id + k, () => { e[k] = v; }); if (again) this.build(); else this.mine(); };
+    const live = <T extends { refresh(): void }>(r: T): T => { this.sync.push(() => r.refresh()); return r; };
+    const pc = (label: string, k: 'size' | 'opacity' | 'x' | 'y', min: number, max: number) => live(numberRow(label, min, max, 1, () => Math.round(e[k] * 100), v => set(k)(v / 100), v => v + '%'));
     const g = el('section.group');
     const name = (n: number) => { const s = quran.surah(n); return s ? `${n}. ${s.transliteration}` : 'no captions yet'; };
     if (e.kind === 'surah') g.append(numberRow('Surah', 0, 114, 1, () => e.surah, set('surah'), v => (v ? name(v) : `Auto (${name(surahOf(doc, { ...e, surah: 0 }))})`), '.long'), toggle('Arabic calligraphy', e.showArabic, set('showArabic')), toggle('Name in English', e.showLatin, set('showLatin')));
@@ -555,18 +574,23 @@ export class ElementsPanel {
   }
   /** When it shows. */
   private shows(id: string, x: { start?: number; end?: number }): HTMLElement {
-    const a = x.start ?? 0, b = x.end ?? -1, times = (from: number, to: number) => { this.h.edit(id + 'time', () => { x.start = from; x.end = to; look.touch(); }); this.build(); };
-    return el('div.row', el('div.row-head', el('span.label', 'Shows'), el('span.value', a <= 0 && b < 0 ? 'Whole video' : b < 0 ? 'From ' + clock(a) : `${clock(a)} to ${clock(b)}`)), el('div.pills', button('Whole video', () => times(0, -1)), button('Start here', () => times(this.h.time(), b > this.h.time() ? b : -1)),
-      button('End here', () => { const t = this.h.time(); if (t > a + 0.1) times(a, t); else notice('Shows', `The end must come after the start (${clock(a)}).`); })));
+    const a = () => x.start ?? 0, b = () => x.end ?? -1, says = () => (a() <= 0 && b() < 0 ? 'Whole video' : b() < 0 ? 'From ' + clock(a()) : `${clock(a())} to ${clock(b())}`), value = el('span.value', says());
+    const times = (from: number, to: number) => { this.h.edit(id + 'time', () => { x.start = from; x.end = to; look.touch(); }); this.mine(); };
+    this.sync.push(() => setText(value, says()));
+    return el('div.row', el('div.row-head', el('span.label', 'Shows'), value), el('div.pills', button('Whole video', () => times(0, -1)), button('Start here', () => times(this.h.time(), b() > this.h.time() ? b() : -1)),
+      button('End here', () => { const t = this.h.time(); if (t > a() + 0.1) times(a(), t); else notice('Shows', `The end must come after the start (${clock(a())}).`); })));
   }
   /** A frame closes the video from its sides; its window is also moved, sized and turned on the picture. */
   private frameSettings(key: string): void {
     const doc = this.h.doc(), e = resolveEffect(doc, key), o = doc.overlays.find(x => effectKey(x) === key)!, name = effectLabel(doc, key), g = el('section.group');
-    const edit = (what: string, change: () => void, again = false) => { this.h.edit(key + what, change); if (again) this.build(); }; // the other sliders follow when the finger is off (tick)
-    g.append(numberRow('All sides', 0, 45, 1, () => Math.round(Math.max(0, frameIn(doc, key)) * 100), v => edit('all', () => closeFrame(doc, key, v / 100)), v => v + '%'));
+    const edit = (what: string, change: () => void, again = false) => { this.h.edit(key + what, change); if (again) this.build(); else this.mine(); };
+    // Fine steps under the finger, whole numbers to read.
+    const live = (label: string, min: number, max: number, unit: string, get: () => number, set: (v: number) => void) => { const r = numberRow(label, min, max, 0.1, get, set, v => Math.round(v) + unit); this.sync.push(() => r.refresh()); return r; };
+    g.append(live('All sides', 0, 45, '%', () => Math.max(0, frameIn(doc, key)) * 100, v => edit('all', () => closeFrame(doc, key, v / 100))));
     for (const f of e.def.fields) {
       if (f.key === 'layer' || (f.key === 'round' && e.raw('form') === 'Oval')) continue;
-      g.append(fieldRow(f.kind === 'number' ? { ...f, step: 1 } : f, f.kind === 'number' ? String(Math.round(e.num(f.key))) : e.raw(f.key), (v, again) => edit(f.key, () => writeEffect(doc, key, f.key, v), again)));
+      g.append(f.kind === 'number' ? live(f.label, f.min, f.max, f.unit, () => resolveEffect(doc, key).num(f.key), v => edit(f.key, () => writeEffect(doc, key, f.key, String(v))))
+        : fieldRow(f, e.raw(f.key), (v, again) => edit(f.key, () => writeEffect(doc, key, f.key, v), again)));
     }
     g.append(layerRow(e.raw('layer'), [VIDEO_ONLY, TOGETHER], v => edit('layer', () => setLayer(doc, key, v), true)), this.shows(FX_PART + key, o));
     this.body.append(el('div.part-head', el('h3', name), iconButton('Delete ' + name, 'trash', () => { this.h.edit('delete' + key, () => removeEffect(doc, key)); this.select(null); }, 'sq red')), g);

@@ -32,7 +32,7 @@ const PARTS = {
     await size(390, 844, true); await begin(); await add(['a.mp4', 'c.mp3']); await js(caption);
     for (const [at, w, h] of [part === 'compact' ? ['phone', 390, 844] : ['pc', 1366, 768]]) {
       await size(w, h, at === 'phone'); await wait(400); await see(at, 'main');
-      await click('Text'); await see(at, 'text empty'); await js(`[...document.querySelectorAll('.adds button')].find(b=>b.textContent==='Text').click()`); await see(at, 'text one'); await js(`ayah.doc.elements=[]; ayah.pickThing(null); ayah.touched(); ayah.section('main')`); await wait(200);
+      await click('Others'); await see(at, 'text empty'); await js(`[...document.querySelectorAll('.adds button')].find(b=>b.textContent==='Text').click()`); await see(at, 'text one'); await js(`ayah.doc.elements=[]; ayah.pickThing(null); ayah.touched(); ayah.section('main')`); await wait(200);
       await js(`ayah.pickClip(ayah.doc.videoClips[0])`); await until('ayah.captions', 'captions screen'); await wait(300);
       await click('Captions'); await js(`ayah.captions.showWords(false)`); await see(at, 'list'); await js(`ayah.captions.showWords(true)`); await see(at, 'tap'); await js(`ayah.captions.tap.showSetup(true)`); await see(at, 'tap setup'); await js(`ayah.captions.showWords(false)`);
       await click('Text'); await see(at, 'style arabic'); await js(`document.querySelectorAll('.panel-body').forEach(e=>e.scrollTop=9999)`); await see(at, 'style arabic end');
@@ -183,7 +183,13 @@ const PARTS = {
     await js(`ayah.player.seekTo(2)`); await click('Back to all tools').catch(() => js(`ayah.select(null)`)); await click('Effects'); await wait(400); await see('effect-boxes');
     for (const [name, type] of [['Old film', 'fxFilmLook'], ['Faded colours', 'fxFaded']]) { const tap = () => js(`[...document.querySelectorAll('.tile')].find(b=>b.textContent.trim()==='${name}').click()`); await tap(); assert.deepEqual(await js(`return ayah.doc.overlays.filter(o=>o.enabled).map(o=>o.type)`), [type]); await still(); await wait(900); await see('effect-' + type); await tap(); }
     // a frame: from the Text section, closed with one slider, still there after the reload below
-    if (phone) { await click('Close'); await wait(200); } await click('Text'); await wait(200); await click('New frame'); await wait(300); assert.equal(await js(`return document.querySelector('.part-head h3').textContent`), 'Frame'); assert.deepEqual(await js(`return [ayah.doc.overlays.filter(o=>o.enabled).map(o=>o.type),ayah.thing]`), [['fxFilmFrame'], 'fx:fxFilmFrame']);
+    if (phone) { await click('Close'); await wait(200); } await click('Others'); await wait(200); await click('New frame'); await wait(300); assert.equal(await js(`return document.querySelector('.part-head h3').textContent`), 'Frame'); assert.deepEqual(await js(`return [ayah.doc.overlays.filter(o=>o.enabled).map(o=>o.type),ayah.thing]`), [['fxFilmFrame'], 'fx:fxFilmFrame']);
+    // its sliders and grips: the one under the finger is never built anew, the others follow, no grips over the picture meanwhile
+    const moved = await js(`const W=ms=>new Promise(r=>setTimeout(r,ms)), s=[...document.querySelectorAll('.panel-body .slider')], all=s.find(x=>x.ariaLabel==='All sides'), wide=s.find(x=>x.ariaLabel==='Width'), was=+wide.value, box=document.querySelector('.frames'), out=[];
+      for(let i=0;i<10;i++){ all.value=6+i; all.dispatchEvent(new Event('input',{bubbles:true})); await W(30); } out.push(all.isConnected,getComputedStyle(box).visibility,+wide.value<was); all.dispatchEvent(new Event('change',{bubbles:true})); await W(50); out.push(getComputedStyle(box).visibility);
+      const g=document.querySelector('.frame.on .s'), r=g.getBoundingClientRect(), x=r.x+20, y=r.y+20, P=(t,y)=>g.dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:1,button:0,buttons:1,clientX:x,clientY:y})), high=s.find(x=>x.ariaLabel==='Height'), h0=+high.value, keep=Element.prototype.setPointerCapture; Element.prototype.setPointerCapture=()=>{};
+      P('pointerdown',y); for(let i=1;i<=10;i++){ P('pointermove',y-i*4); await W(30); } await W(200); out.push(high.isConnected,+high.value<h0,getComputedStyle(g).opacity); P('pointerup',y-40); Element.prototype.setPointerCapture=keep; await W(100); out.push(getComputedStyle(g).opacity); return out`);
+    assert.deepEqual(moved, [true, 'hidden', true, 'visible', true, true, '0', '1']);
     await still(); await wait(500); await see('frame');
     await wait(900); const saved = await doc(); await cdp('Page.reload'); await until(`document.querySelector('.project-open')`, 'project list'); await js(`document.querySelector('.project-open').click()`); await until('window.ayah', 'opened again'); assert.equal(await doc(), saved, 'still there after a reload');
   },
@@ -343,7 +349,7 @@ const PARTS = {
     await js(`[...document.querySelectorAll('.list-row')].find(r=>/Saheeh/i.test(r.textContent)).click()`); await until(`ayah.layout?.tr`, 'translation shown'); await wait(900); await shot('translation');
     await click('Templates and presets'); await click('Purple flower'); await wait(1200); await shot('template');
     await size(1366, 768, false); await wait(700); await shot('desktop-captions');
-    await click('Back to timeline'); await wait(500); await shot('desktop-timeline'); await click('Text'); await wait(200); await click('Surah'); await wait(900); await shot('desktop-text');
+    await click('Back to timeline'); await wait(500); await shot('desktop-timeline'); await click('Others'); await wait(200); await click('Surah'); await wait(900); await shot('desktop-text');
     // it is all still there after a reload
     await wait(900); const before = await js(`return JSON.stringify([ayah.doc.manualCaptions,ayah.doc.overlays,ayah.doc.elements])`);
     await cdp('Page.reload'); await until(`document.querySelector('.project-open')`, 'project list'); await js(`document.querySelector('.project-open').click()`); await until('window.ayah', 'opened again');
@@ -442,7 +448,7 @@ const PARTS = {
     }
     await js(`ayah.section('main')`); await wait(150);
     // a text: on the timeline, moved and shortened there, moved on the picture
-    await js(caption + 'ayah.player.seekTo(1);'); await click('Text'); await wait(150); await js(`[...document.querySelectorAll('.adds button')].find(b=>b.textContent==='Text').click()`); await until(`document.querySelector('.frame')`, 'text on the picture'); await wait(250);
+    await js(caption + 'ayah.player.seekTo(1);'); await click('Others'); await wait(150); await js(`[...document.querySelectorAll('.adds button')].find(b=>b.textContent==='Text').click()`); await until(`document.querySelector('.frame')`, 'text on the picture'); await wait(250);
     const E = () => js('const e=ayah.doc.elements[0]; return [e.start,e.end,e.x,e.y,e.size]'), at = t => js(`const r=document.querySelector('.main-pane .timeline').getBoundingClientRect(); return [r.x+ayah.timeline.x(${t}), r.y+90+12]`);
     await js('ayah.timeline.zoom(60)'); await wait(80);
     let [ex, ey] = await at(6); await mouse(ex + 8, ey, (await at(3))[0] + 8, ey); let e = await E(); assert.ok(Math.abs(e[1] - 3) < 0.1, 'end grip: ' + e);
@@ -656,7 +662,7 @@ const PARTS = {
   },
   // Moving things on the picture is never taken for dropping a file; real files still can be dropped.
   async drop({ js, begin, add, until, click, cdp, wait, size }) {
-    await size(1366, 768, false); await begin(); await add(['a.mp4']); await wait(300); await click('Text'); await wait(200);
+    await size(1366, 768, false); await begin(); await add(['a.mp4']); await wait(300); await click('Others'); await wait(200);
     await js(`[...document.querySelectorAll('.adds button')].find(b=>b.textContent==='Text').click(); window.seen=[]; new MutationObserver(()=>{if(ayah.root.classList.contains('dropping'))window.seen.push(1)}).observe(ayah.root,{attributes:true}); addEventListener('dragstart',e=>window.seen.push('drag '+e.defaultPrevented));`); await until(`document.querySelector('.frame')`, 'text'); await wait(250);
     const y0 = await js('return ayah.doc.elements[0].y'), m = (type, x, y) => cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
     for (const select of [false, true]) { // also with page text marked, as after a double click
@@ -782,7 +788,7 @@ const PARTS = {
     { const top = r.score.indexOf(Math.max(...r.score)) - 30, up = r.score.slice(31).reduce((a, b) => a + b, 0), down = r.score.slice(0, 30).reduce((a, b) => a + b, 0); console.log(`dust: ${r.dots} bright points in 5 pictures, ${top} points higher after 0.1 s, up ${(up / down).toFixed(2)} x as good as down`); assert.equal(r.e, 0); assert.ok(r.dots > 50, 'dust is there'); assert.ok(top >= 4 && top <= 18 && up > down * 1.2, 'dust rises'); }
 
     // Stickers: earphones where the playhead stands, undo takes them away.
-    await js(`ayah.closeCaptions(); ayah.player.seekTo(1.5)`); await wait(300); const before = await js('return JSON.stringify(ayah.doc.elements)'); await click('Text'); await wait(200); await click('Earphones'); await wait(300); await shot('light-sticker');
+    await js(`ayah.closeCaptions(); ayah.player.seekTo(1.5)`); await wait(300); const before = await js('return JSON.stringify(ayah.doc.elements)'); await click('Others'); await wait(200); await click('Earphones'); await wait(300); await shot('light-sticker');
     const e = await js('return ayah.doc.elements.at(-1)'); assert.equal(e.mediaAssetId, 'builtin:earphones'); assert.ok(Math.abs(e.start - 1.5) < 0.05 && Math.abs(e.end - e.start - 4) < 1e-6, 'at the playhead, 4 s'); assert.ok(e.glow > 0 && e.fadeIn > 0 && e.fadeOut > 0, 'glow and fades'); assert.equal(await js('return ayah.thing'), e.id, 'its settings are open');
     await click('Undo'); await wait(200); assert.equal(await js('return JSON.stringify(ayah.doc.elements)'), before, 'undo takes the sticker away');
 

@@ -189,7 +189,7 @@ export function frameShape(doc: ProjectDocument, key: string): EffectMask {
   return { ...newMask('rect'), x: 0.5 + e.num('x') / 100, y: 0.5 + e.num('y') / 100, w: (e.num('wide') / 100) * w, h: (e.num('high') / 100) * h, angle: e.num('tilt'), feather: 0 };
 }
 export function shapeFrame(doc: ProjectDocument, key: string, m: EffectMask): void {
-  const [w, h] = sides(doc), put = (k: string, v: number) => writeEffect(doc, key, k, String(Math.round(v * 10) / 10));
+  const [w, h] = sides(doc), put = (k: string, v: number) => writeEffect(doc, key, k, String(Math.round(v * 100) / 100));
   put('wide', (m.w / w) * 100); put('high', (m.h / h) * 100); put('x', (m.x - 0.5) * 100); put('y', (m.y - 0.5) * 100); put('tilt', m.angle);
 }
 /** Takes one away; a copy leaves nothing behind. */
