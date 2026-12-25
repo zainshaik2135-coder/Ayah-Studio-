@@ -201,6 +201,19 @@ def fetch_wikimedia(longest=0):
             web(r["url"], RAW / r["raw"]); print(r["id"], r["title"], flush=True); time.sleep(3)
 
 
+def mirror(longest=0):
+    """ia/mirror.json: Wikimedia file -> [archive.org item, file, sha1], only byte-identical ones. Used when Wikimedia limits downloads; the checker still plays Wikimedia's own."""
+    same = json.loads((DATA / "ia/mirror.json").read_text(encoding="utf-8")); byid = {"wm-" + hashlib.sha256(t.encode()).hexdigest()[:10]: v for t, v in same.items()}; host = {"quran-murattal-aaqib-azeez-cc0": "ia800403.us.archive.org", "quran-murattal-aaqib-azeez-by-sa": "ia800909.us.archive.org"}
+    for r in json.loads((APP / "data/recordings.json").read_text(encoding="utf-8")):
+        to = RAW / r["raw"]; v = byid.get(r["id"])
+        if not v or longest and r["seconds"] > longest or to.exists() or (APP / "data/results" / (r["id"] + ".json")).exists(): continue
+        while len(list((RAW / "wikimedia").glob("*"))) > 40: time.sleep(20)  # disk: Nano deletes what it has heard
+        d = json.loads((DATA / "ia" / (v[0] + ".json")).read_text(encoding="utf-8"))["dir"]; part = Path(str(to) + ".mirror")
+        ok = subprocess.run(["curl", "-fsS", "--retry", "3", "-C", "-", "-m", "3000", "-o", str(part), f"https://{host[v[0]]}{d}/{urllib.parse.quote(v[1])}"]).returncode == 0
+        if ok and hashlib.sha1(part.read_bytes()).hexdigest() == v[2]: os.replace(part, to); print(r["id"], r["title"], flush=True)
+        else: part.unlink(missing_ok=True); print("NOT", r["id"], r["title"], flush=True)
+
+
 def tidy():  # audio copies of recordings that are no longer listed
     keep = {Path(r["file"]).name for r in json.loads((APP / "data/recordings.json").read_text(encoding="utf-8")) if r.get("file")}
     for p in (APP / "audio").glob("*.opus"):
@@ -208,6 +221,7 @@ def tidy():  # audio copies of recordings that are no longer listed
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["mirror"]: mirror(float(sys.argv[2]) if sys.argv[2:] else 0); sys.exit()
     if sys.argv[1:2] == ["fetch"]: fetch_wikimedia(float(sys.argv[2]) if sys.argv[2:] else 0); sys.exit()
     for src in sys.argv[1:]:
         new, skipped = {"events": events, "crowd": crowd, "wikimedia": wikimedia, "archive": archive}[src]()
