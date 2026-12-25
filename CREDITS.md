@@ -16,3 +16,5 @@ The logo in `src/logo-paths.ts` is a hand-made vector redraw of the academy logo
 Parent portal film (`AlNoorParentPortal`, 1080 x 1920): same sounds, fonts and icons. Voice: `Qwen3-TTS-12Hz-1.7B-CustomVoice`, built-in speaker "Aiden" (Apache-2.0). The family, code, invoices and ranks shown are invented. The "Verify your email" screen is drawn in the style of the portal's account pages, because the real one only opens during a sign-up.
 
 Teacher training videos (`TrainingPoints`, `TrainingDiary`, `TrainingProfile`): same sounds, fonts and icons. Voice: `Qwen3-TTS-12Hz-1.7B-CustomVoice`, built-in speaker "Aiden" (Apache-2.0).
+
+Teachers' portal film for phones (`AlNoorTeachersPortalPhone`): same sounds, fonts and icons. Voice: `Qwen3-TTS-12Hz-1.7B-CustomVoice`, built-in speaker "Aiden" (Apache-2.0).

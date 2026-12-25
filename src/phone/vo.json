@@ -1,15 +1,15 @@
 {
-  "01-intro": 3.38,
-  "02-login": 3.91,
-  "03-dashboard": 4.555,
-  "04-messages": 4.065,
-  "05-students": 5.805,
-  "06-attendance": 4.185,
-  "07-quran": 4.59,
-  "08-reports": 3.5,
-  "09-points": 5.29,
-  "10-profile": 3.255,
-  "11-outro": 3.0,
-  "create": 7.665,
-  "verify": 4.71
+  "01-intro": 3.245,
+  "create": 7.345,
+  "verify": 4.585,
+  "02-login": 3.25,
+  "03-dashboard": 4.76,
+  "04-messages": 4.05,
+  "05-students": 5.67,
+  "06-attendance": 3.765,
+  "07-quran": 5.595,
+  "08-reports": 3.165,
+  "09-points": 5.985,
+  "10-profile": 3.495,
+  "11-outro": 2.855
 }
