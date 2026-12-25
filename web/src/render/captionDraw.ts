@@ -37,6 +37,9 @@ function flow(items: Item[], room: number, limit: number, italic: boolean, spaci
       out[out.length - 1]!.push(k);
       x += w;
     });
+    // An ayah number never stands alone on the last line: the word before it comes along.
+    const end = out.at(-1)!, before = out.at(-2), k = end[0]!, full = (i: number) => sizes[i]!.w + sizes[i]!.gap * 2;
+    if (before && before.length > 1 && end.length === 1 && items[k]!.marker && full(k) + full(before.at(-1)!) <= room) end.unshift(before.pop()!);
     return out;
   };
   let fit = 1, sizes = measure(1), rows = lines(sizes);

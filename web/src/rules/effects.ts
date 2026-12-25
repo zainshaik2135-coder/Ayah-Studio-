@@ -234,11 +234,11 @@ export const TEMPLATES: readonly Template[] = [
     // From the user's reference video (2026-12-25, 720 x 404), measured: black, a person cut out in black and white on the right, white text on the
     // left, everything with the same glow and in one calm heat wave (3.5 px, 2.95 s), dust that rises in front; earphones before the recitation.
     id: 'light', name: 'Light on black', wantsTranslation: true,
-    arabic: { shadowOn: '0', lineSpacing: '95' }, translation: { size: '92', bold: '1', italic: '1', shadowOn: '0', gap: '2' },
+    arabic: { shadowOn: '0', lineSpacing: '95', maxLines: '3' }, translation: { size: '92', maxLines: '3', bold: '1', italic: '1', shadowOn: '0', gap: '2' },
     places: [
       { x: 0.313, y: 0.472, w: 0.58, size: 1, trY: 0, trW: 0.5, together: true, person: [0.754, 1.02, 0.86], intro: [0.44, 0.562, 0.64] },
       { x: 0.5, y: 0.215, w: 0.92, size: 0.75, trY: 0, trW: 0.9, together: true, person: [0.5, 1.02, 0.57], intro: [0.44, 0.555, 0.7] },
-      { x: 0.5, y: 0.205, w: 0.92, size: 0.85, trY: 0, trW: 0.9, together: true, person: [0.5, 1.016, 0.74], intro: [0.45, 0.55, 0.75] },
+      { x: 0.5, y: 0.215, w: 0.92, size: 0.82, trY: 0, trW: 0.9, together: true, person: [0.5, 1.016, 0.7], intro: [0.45, 0.55, 0.75] },
       { x: 0.5, y: 0.26, w: 0.92, size: 1.05, trY: 0, trW: 0.9, together: true, person: [0.5, 1.012, 0.88], intro: [0.46, 0.53, 0.85] },
     ],
     elements: (p, first) => {
