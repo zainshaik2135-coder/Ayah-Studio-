@@ -4,6 +4,7 @@ A recording that fails gets a result with "failed": it stays in the list. One jo
 import argparse, difflib, fcntl, json, os, re, statistics, subprocess, sys, time, unicodedata, urllib.request
 from pathlib import Path
 
+from cloud import small
 from collect import web
 
 HERE = Path(__file__).resolve().parent; APP = HERE.parent; ROOT = APP.parents[1]
@@ -131,6 +132,7 @@ def main():
         except Exception as e: res = {"failed": str(e)[-300:]}
         took = time.time() - t; res["tookSeconds"] = round(took, 1)
         write(out, res)
+        if r.get("url") and "failed" not in res: small(src, r)
         if a.drop and r.get("url"): src.unlink(missing_ok=True)
         done += 1; audio += r["seconds"]; spent += took
         print(f"{r['id']} {r['seconds']:.0f} s in {took:.0f} s | {res.get('failed') or str(len(res['words'])) + ' words, ' + str(res['agrees']) + ', doubt ' + str(res['doubt'])}", flush=True)
