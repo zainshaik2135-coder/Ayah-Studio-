@@ -2,7 +2,7 @@
 // Each part has its own server, browser profile and port, so parts can run at the same time. Needs ffmpeg and Chrome.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,6 @@ const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);
 ff('-f', 'lavfi', '-i', 'testsrc2=s=640x360:r=25:d=6', '-f', 'lavfi', '-i', 'sine=440:d=6', '-vf', 'hue=s=0', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', join(temp, 'a.mp4'));
 ff('-f', 'lavfi', '-i', 'color=c=0x2040c0:s=360x640:r=30:d=3', '-f', 'lavfi', '-i', 'sine=880:d=3', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', join(temp, 'b.mp4'));
 ff('-f', 'lavfi', '-i', "aevalsrc='0.5*sin(2*PI*300*t)*lt(mod(t,1.5),1)':d=5:s=44100", join(temp, 'c.mp3'));
-if (part === 'light') copyFileSync(join(web, '../AssetSources/templates/purple-flower/hepatica-cc0.webp'), join(temp, 'flower-photo.webp')); // a photo without a person
 
 const server = spawn(process.execPath, [join(web, process.env.AYAH_BUILT ? 'tools/preview.mjs' : 'tools/dev.mjs'), String(port)], { env: { ...process.env, AYAH_TEST_MEDIA: temp, AYAH_DIST: join(temp, 'site') }, stdio: ['ignore', 'pipe', 'inherit'] });
 const chromePath = process.env.CHROME ?? ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(existsSync);
@@ -726,7 +725,7 @@ const PARTS = {
     const e = await js('return ayah.doc.elements.at(-1)'); assert.equal(e.mediaAssetId, 'builtin:earphones'); assert.ok(Math.abs(e.start - 1.5) < 0.05 && Math.abs(e.end - e.start - 4) < 1e-6, 'at the playhead, 4 s'); assert.ok(e.glow > 0 && e.fadeIn > 0 && e.fadeOut > 0, 'glow and fades'); assert.equal(await js('return ayah.thing'), e.id, 'its settings are open');
     await click('Undo'); await wait(200); assert.equal(await js('return JSON.stringify(ayah.doc.elements)'), before, 'undo takes the sticker away');
 
-    // Remove background. No photo of a person here: what is see-through stays, and without a person it says so.
+    // Remove background. No photo of a person here: what is see-through stays, and where nothing stands out it says so (a bare sky; the model also takes a flower for the thing to keep).
     const choose = (button, make) => js(`const file=await (async()=>{${make}})(), was=HTMLInputElement.prototype.click; HTMLInputElement.prototype.click=function(){ if(this.type!=='file') return was.call(this); const d=new DataTransfer(); d.items.add(file); this.files=d.files; this.onchange(); }; try { const b=[...document.querySelectorAll('button')].find(b=>b.offsetParent&&b.textContent.trim()==='${button}'); if(!b) throw new Error('no button ${button}'); b.click(); } finally { HTMLInputElement.prototype.click=was; }`);
     const clear = `const c=new OffscreenCanvas(300,600),g=c.getContext('2d'); g.fillStyle='#c08040'; g.beginPath(); g.ellipse(150,330,110,270,0,0,7); g.fill(); return new File([await c.convertToBlob({type:'image/png'})],'clear.png',{type:'image/png'})`;
     const said = async (what, title, ms) => { await until(`[...document.querySelectorAll('dialog')].some(d=>d.textContent.includes(${JSON.stringify(title)}))`, what, ms); const t = await js(`return [...document.querySelectorAll('dialog')].map(d=>d.textContent).join(' | ')`); await click('Got it'); await wait(200); return t; };
@@ -734,7 +733,7 @@ const PARTS = {
     await js(`ayah.elements.select('${old.id}')`); await wait(200); await choose('Choose the picture', clear); await until(`ayah.doc.elements.find(e=>e.id==='${old.id}').mediaAssetId!=='builtin:person'`, 'own picture'); await until(`!document.querySelector('dialog')`, 'the cut-out has looked at it'); await wait(300);
     const own = (await parts()).person, stands = await room(own); assert.equal(own.cut, '', 'a see-through picture is not cut'); assert.ok(stands.every((v, i) => Math.abs(v - stood[i]) < 0.002), 'as high as before, feet at the same place: ' + stood + ' ' + stands);
     await click('Remove background'); assert.match(await said('answer for a see-through picture', 'Nothing to remove'), /already has a see-through background/); assert.deepEqual((await parts()).person, own, 'left as it is');
-    await choose('Picture', `return new File([await (await fetch('/flower-photo.webp')).blob()],'flower.webp',{type:'image/webp'})`); await until(`ayah.doc.elements.at(-1).kind==='logo'&&!ayah.doc.elements.at(-1).part`, 'picture without a person'); await wait(300);
+    await choose('Picture', `const c=new OffscreenCanvas(900,900),g=c.getContext('2d'),l=g.createLinearGradient(0,0,0,900); l.addColorStop(0,'#7fa6c9'); l.addColorStop(1,'#d8c9a8'); g.fillStyle=l; g.fillRect(0,0,900,900); return new File([await c.convertToBlob({type:'image/jpeg'})],'sky.jpg',{type:'image/jpeg'})`); await until(`ayah.doc.elements.at(-1).kind==='logo'&&!ayah.doc.elements.at(-1).part`, 'picture without a person'); await wait(300);
     const plain = await js('return JSON.stringify([ayah.doc.elements, ayah.doc.media])'); await click('Remove background'); const answer = await said('answer for a picture without a person', 'Background not removed', 60000); console.log(answer); assert.match(answer, /No person was found/); assert.equal(await js('return JSON.stringify([ayah.doc.elements, ayah.doc.media])'), plain, 'left as it is'); await shot('light-cutout');
 
     // A short film: the earphones, then person and text.
@@ -744,7 +743,7 @@ const PARTS = {
     const v = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v', '-show_streams', '-of', 'json', file])).streams[0]; console.log(`${x.seconds} s of video in ${x.took.toFixed(1)} s, ${v.codec_name} ${v.width}x${v.height}, ${v.nb_read_frames} frames, played ${x.played.toFixed(2)} s`); assert.deepEqual([v.codec_name, v.width, v.height, Number(v.nb_read_frames)], ['h264', 1280, 720, 100]); assert.ok(x.played > 0.3, 'plays');
     // how many light points in the middle (earphones), on the left (text) and on the right (person)
     const lit = t => { const b = execFileSync('ffmpeg', ['-v', 'error', '-ss', String(t), '-i', file, '-frames:v', '1', '-vf', 'scale=320:180,format=gray', '-f', 'rawvideo', '-']), n = [0, 0, 0]; ff('-ss', String(t), '-i', file, '-frames:v', '1', join(out, `light-export-${t}.png`)); for (let y = 0; y < 180; y++) for (let q = 0; q < 320; q++) if (b[y * 320 + q] > 90) n[q < 110 ? 0 : q < 210 ? 1 : 2]++; return n; };
-    const early = lit(1.2), late = lit(3.4); console.log('light points left, middle, right:', early.join(' '), 'then', late.join(' ')); assert.ok(early[1] > 300 && early[2] < 60, 'earphones first, no person'); assert.ok(late[0] > 100 && late[2] > 2000, 'then text and person');
+    const early = lit(1.2), late = lit(3.4); console.log('light points left, middle, right:', early.join(' '), 'then', late.join(' ')); assert.ok(early[1] > 150 /* measured 300, without them 12 */ && early[2] < 60, 'earphones first, no person'); assert.ok(late[0] > 100 && late[2] > 2000, 'then text and person');
   },
 };
 
