@@ -13,7 +13,7 @@ import { PhoneShell, Ring, Side, SopFilm, typing } from "./SopFilm";
 const MX = 284, MY = 40, TOP = MY + 58;
 const plan = build("diary", [
   {},
-  { label: "Open the student's Daily Diary", cam: [[0.2, 668, 376, 1.2, -4], [1.1, 480, 340, 1.5], [2.4, 760, 330, 1.45], [3.6, 1040, 300, 1.75], [5.6, 668, 250, 1.9]], taps: [[1.25, 116, 215], [4.4, 1196, 304]] },
+  { label: "Open the student's Daily Diary", cam: [[0.2, 668, 376, 1.2, -4], [1.1, 480, 340, 1.5], [2.4, 760, 330, 1.45], [3.6, 812, 300, 1.75], [5.6, 668, 250, 1.9]], taps: [[1.25, 116, 215], [4.4, 1196, 304]] },
   { label: "Date and attendance", cam: [[0.8, 668, 210, 2.05], [6.8, 668, 214, 2.1]], taps: [[3.2, 718, 166]] },
   { label: "Your register updates itself", cam: [[0.9, 700, 330, 1.5], [6.2, 700, 334, 1.54]] },
   { label: "What you covered in class", cam: [[1, 668, 330, 1.95], [7.4, 668, 336, 2]], taps: [[3, 360, 330], [6, 467, 330]] },
@@ -111,6 +111,6 @@ const Marks: React.FC<{ f: number }> = ({ f }) => (<>
   <Ring f={f} a={A(10, 0.5)} b={A(10, 3.2)} x={MX + 428} y={MY + 600} w={128} h={37} r={7} /><Ring f={f} a={A(10, 3.6)} b={A(10, 6.8)} x={MX + 566} y={MY + 600} w={188} h={37} r={7} />
 </>);
 const Parents: React.FC<{ f: number }> = ({ f }) => (<><Side f={f} a={A(12, 0)} title="What parents see" lines={["The lesson and how it went", "The homework to practise", "Your note about their child"]} /><PhoneShell x={1230} y={66} h={940}><ParentDiary t={(f - A(12, 0.3)) * 0.85} /></PhoneShell></>);
-const cues: Cue[] = [[2, 1.3, "page1", 0.32], [2, 4.5, "paper", 0.32], [4, 0.15, "cloth2", 0.32], [4, 1.45, "tap2", 0.4], [5, 3.1, "slide1", 0.28], [5, 6.1, "slide2", 0.28], ...typing(6, 4.6, 5.4, 7), ...typing(6, 6.1, 6.4, 1), ...typing(6, 6.9, 7.3, 2), ...typing(7, 4.5, 5.2, 7), ...typing(7, 5.6, 6.3, 6), [8, 1.9, "slide3", 0.28], ...typing(8, 3.2, 4, 7), ...typing(8, 4.5, 4.85, 2), ...typing(8, 5.2, 5.6, 2), ...typing(9, 1.8, 3.7, 40), ...typing(9, 4.3, 7.3, 44), [10, 7.5, "book", 0.34], [11, 2.5, "paper", 0.32], [11, 6.5, "book", 0.34]];
+const cues: Cue[] = [[2, 1.3, "page1", 0.32], [2, 4.5, "paper", 0.32], [4, 0.15, "cloth2", 0.15], [4, 1.45, "tap2", 0.4], [5, 3.1, "slide1", 0.28], [5, 6.1, "slide2", 0.28], ...typing(6, 4.6, 5.4, 7), ...typing(6, 6.1, 6.4, 1), ...typing(6, 6.9, 7.3, 2), ...typing(7, 4.5, 5.2, 7), ...typing(7, 5.6, 6.3, 6), [8, 1.9, "slide3", 0.28], ...typing(8, 3.2, 4, 7), ...typing(8, 4.5, 4.85, 2), ...typing(8, 5.2, 5.6, 2), ...typing(9, 1.8, 3.7, 40), ...typing(9, 4.3, 7.3, 44), [10, 7.5, "book", 0.34], [11, 2.5, "paper", 0.32], [11, 6.5, "book", 0.34]];
 export const DiarySop: React.FC = () => <SopFilm plan={plan} title="Daily Diary" cues={cues} nav={(f) => 2 * p(f, A(2, 1.25), A(2, 1.55))} page={Page} modal={Modal} dim={shown} marks={Marks} inserts={[{ a: A(12, 0), b: A(13, 0) + 0.3, el: Parents }]} />;
 export const DIARY_LEN = plan.total;
