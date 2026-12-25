@@ -1,12 +1,13 @@
 """Test page for Nano on the PC, with the phone app's own code (build.sh first). Only this computer can open it.
     python Tools/aligner/pc-nano/serve.py   -> http://127.0.0.1:8766/
 Recordings, results: %LOCALAPPDATA%/AyahStudio/nano-test. One job at a time; the model's memory is freed after each."""
-import hashlib, http.server, json, os, re, shutil, subprocess, threading, urllib.parse
+import hashlib, http.server, json, os, re, shutil, subprocess, threading, time, urllib.parse
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[2]
 D = Path(os.environ["LOCALAPPDATA"]) / "AyahStudio" / "nano-test"
 REC, RES = D / "recordings", D / "results"
+REV = ROOT / "Tools/aligner/reviews/nano"  # the user's own checks by ear = the answers Nano is measured against
 JAVA = r"C:\Program Files\Unity\Hub\Editor\6000.0.85f2\Editor\Data\PlaybackEngines\AndroidPlayer\OpenJDK\bin\java.exe"
 M = ROOT / "AssetSources/models"; NANO = M / "cohere-transcribe-2.0-nano/phone"; MFA = M / "mfa-quran-hafs/phone"
 ASSETS = ROOT / "Tools/v3-aligner-app/app/src/main/assets"
@@ -24,6 +25,11 @@ def like_phone(p):
     """Android's decoder starts HE-AAC 962 samples (its SBR delay, 22 ms) before ffmpeg's; Nano writes other words for such a shift."""
     r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=profile", "-of", "csv=p=0", str(p)], capture_output=True, text=True)
     return ["-af", "atrim=start_sample=962,asetpts=N/SR/TB"] if r.stdout.strip().startswith("HE-AAC") else []
+
+
+def review(p):
+    f = REV / (key(p) + ".json")
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
 
 
 def align(p, rng):
@@ -79,11 +85,12 @@ class H(http.server.BaseHTTPRequestHandler):
         if u.path == "/surahs":
             s = json.loads((RESOURCES / "quran-uthmani.json").read_text(encoding="utf-8"))["surahs"]
             return self.send([[x["number"], x["transliteration"], x["ayahCount"]] for x in s])
-        if u.path == "/list": return self.send([{"name": p.name, "done": (RES / (key(p) + ".json")).exists()} for p in sorted(REC.iterdir()) if p.suffix.lower() in KINDS])
+        if u.path == "/list": return self.send([{"name": p.name, "done": (RES / (key(p) + ".json")).exists(), "checked": bool((review(p) or {}).get("checked"))} for p in sorted(REC.iterdir()) if p.suffix.lower() in KINDS])
         if u.path == "/status": return self.send(job)
         p = self.rec(q.get("name", ""))
         if u.path == "/result" and p:
             f = RES / (key(p) + ".json"); return self.send(f.read_bytes() if f.exists() else b"null")
+        if u.path == "/review" and p: return self.send(review(p))
         if u.path == "/media" and p: return self.media(p)
         self.send_error(404)
 
@@ -114,6 +121,14 @@ class H(http.server.BaseHTTPRequestHandler):
                 while n > 0 and (c := self.rfile.read(min(1 << 16, n))): f.write(c); n -= len(c)
             if n: part.unlink(); return
             part.replace(to); return self.send({"name": to.name})
+        if u.path == "/review" and (p := self.rec(q.get("name", ""))) and 0 < n < 1_000_000:
+            b = json.loads(self.rfile.read(n)); f = RES / (key(p) + ".json")
+            if not f.exists() or not isinstance(b.get("marks"), list): return self.send({"error": "Nothing to check yet."}, code=400)
+            r = json.loads(f.read_text(encoding="utf-8")); REV.mkdir(parents=True, exist_ok=True); part = REV / (key(p) + ".part")
+            # what was judged is kept with the verdict: a later Nano run may differ
+            part.write_text(json.dumps({"name": p.name, "saved": time.strftime("%Y-%m-%d %H:%M"), "checked": bool(b.get("checked")), "marks": b["marks"],
+                                        "judged": {k: r[k] for k in ("ranges", "words", "nanoWords")}}, ensure_ascii=False, indent=1), encoding="utf-8")
+            part.replace(REV / (key(p) + ".json")); return self.send({})
         if u.path == "/run" and (p := self.rec(q.get("name", ""))):
             rng = [int(v) for v in q["range"].split(",")] if re.fullmatch(r"\d+,\d+,\d+", q.get("range", "")) else []
             with lock:
