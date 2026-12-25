@@ -60,7 +60,7 @@ kbd{font:600 12px Inter;opacity:.7;margin-inline-start:8px}.dim{color:var(--dim)
 <script>
 const $=i=>document.getElementById(i),a=$('a'),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 const KINDS={extra:'Extra word',wrong:'Wrong word',missing:'Word missing',repeat:'Repeat missing',time:'Timing wrong',stretch:'Stretch (madd) wrong',other:'Something else'}
-const SRC={wikimedia:'Wikimedia recordings',events:'Memorisation practice',crowd:'Short clips, many people'}
+const SRC={wikimedia:'Wikimedia recordings',archive:'Live prayers and mosques',events:'Memorisation practice',crowd:'Short clips, many people'}
 const STATES={todo:'To do',done:'Done',empty:'No captions'}
 let recs=[],surahs=[],rec=null,res=null,chk=null,items=[],els=[],sel=-1,cur=null,view='todo',opening=0
 const store={get:k=>{try{return localStorage.getItem('nano-checker.'+k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem('nano-checker.'+k,v)}catch{}}}
@@ -91,7 +91,7 @@ async function open(r){const my=++opening;stopMic();await flush();if(my!==openin
  const w=[];if(!res)w.push('Nano has not heard this recording yet.');else if(res.failed)w.push('Nano failed on this recording: '+res.failed);else{
   if(!res.words.length)w.push('Nano did not find out which ayahs these are, so there are no captions. Below is what it wrote. You can still explain what is wrong.')
   if(r.known&&res.agrees&&res.agrees!=='same'&&res.found?.length)w.push(`The source says ${range(r.known)}. Nano found ${range(res.found)}.`);else if(!res.words.length&&r.known)w.push(`The source says ${range(r.known)}.`)}
- warn(w.join(' '));if(d.check&&d.result&&d.result.version!==res.version){const b=el('button','','Check the newer one');b.style.marginInlineStart='10px';b.onclick=async()=>{try{await flush();await get('/renew?id='+r.id,{method:'POST'});r.check=null;open(r)}catch(e){warn(e.message)}};$('warn').hidden=false;$('warn').append(' You see the captions you checked. Nano has heard this recording again since.',b)}
+ if(r.note)w.push(r.note);warn(w.join(' '));if(d.check&&d.result&&d.result.version!==res.version){const b=el('button','','Check the newer one');b.style.marginInlineStart='10px';b.onclick=async()=>{try{await flush();await get('/renew?id='+r.id,{method:'POST'});r.check=null;open(r)}catch(e){warn(e.message)}};$('warn').hidden=false;$('warn').append(' You see the captions you checked. Nano has heard this recording again since.',b)}
  $('work').hidden=!res;$('saved').innerHTML='&nbsp;';a.src=r.file?'/'+r.file:r.url;setSpeed(speed)
  if(res)draw();list();document.querySelector('#list .cur')?.scrollIntoView({block:'nearest'});$('main').scrollTop=0;store.set('last',r.id)}
 function warn(t){$('warn').textContent=t;$('warn').hidden=!t}

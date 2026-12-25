@@ -1,5 +1,3576 @@
 [
  {
+  "id": "wm-a4b294ef3a",
+  "source": "wikimedia",
+  "title": "Al-'Asr, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 41.33,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Chapter_103%2C_Al-Asr_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-a4b294ef3a.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_103,_Al-Asr_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 103, Al-Asr (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Asr (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 103
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-1d7d3e385b",
+  "source": "wikimedia",
+  "title": "An-Nasr, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 41.74,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/5/56/Chapter_110%2C_An-Nasr_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-1d7d3e385b.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_110,_An-Nasr_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 110, An-Nasr (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of An-Nasr (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 110
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-2817bc841f",
+  "source": "wikimedia",
+  "title": "Quraysh, murattal v2",
+  "reciter": "Aaqib Azeez",
+  "seconds": 43.15,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Chapter_106%2C_Quraysh_%28Murattal%29_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-2817bc841f.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_106,_Quraysh_(Murattal)_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 106, Quraysh (Murattal) v2 - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Quraysh (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 106
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-712f0b7001",
+  "source": "wikimedia",
+  "title": "Al-Masad, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 43.55,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/c/cf/Chapter_111%2C_Al-Masad_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-712f0b7001.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_111,_Al-Masad_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 111, Al-Masad (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Masad (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 111
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-287a1073f7",
+  "source": "wikimedia",
+  "title": "An-Nas, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 43.81,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/a4/Chapter_114%2C_Al-Nas_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-287a1073f7.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_114,_Al-Nas_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 114, Al-Nas (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Nas (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 114
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-fe756963dd",
+  "source": "wikimedia",
+  "title": "Al-Fil, murattal v2",
+  "reciter": "Aaqib Azeez",
+  "seconds": 47.54,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/d/dc/Chapter_105%2C_Al-Fil_%28Murattal%29_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-fe756963dd.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_105,_Al-Fil_(Murattal)_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 105, Al-Fil (Murattal) v2 - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Fil (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 105
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-23803b6b91",
+  "source": "wikimedia",
+  "title": "Al-Fil, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 47.88,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/c/cf/Chapter_105%2C_Al-Fil_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-23803b6b91.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_105,_Al-Fil_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 105, Al-Fil (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Fil (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 105
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-1d8520ab94",
+  "source": "wikimedia",
+  "title": "An-Nas, murattal v2",
+  "reciter": "Aaqib Azeez",
+  "seconds": 50.08,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/8/82/Chapter_114%2C_Al-Nas_%28Murattal%29_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-1d8520ab94.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_114,_Al-Nas_(Murattal)_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 114, Al-Nas (Murattal) v2 - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Nas (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 114
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-786316953f",
+  "source": "wikimedia",
+  "title": "Ash-Sharh, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 50.86,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/9/96/Chapter_94%2C_Ash-Sharh_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-786316953f.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_94,_Ash-Sharh_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 94, Ash-Sharh (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Ash-Sharh, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 94
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-52171e38b2",
+  "source": "wikimedia",
+  "title": "An-Nasr, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 51.51,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/8/80/Chapter_110%2C_An-Nasr_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-52171e38b2.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_110,_An-Nasr_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 110, An-Nasr (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of An-Nasr (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 110
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-0b4d246d7c",
+  "source": "wikimedia",
+  "title": "Al-Qadr, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 52.64,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/a7/Chapter_97%2C_Al-Qadr_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-0b4d246d7c.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_97,_Al-Qadr_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 97, Al-Qadr (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Qadr (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 97
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-fc48d521bb",
+  "source": "wikimedia",
+  "title": "Al-Kafirun, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 55.28,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/0e/Chapter_109%2C_Al-Kafirun_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-fc48d521bb.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_109,_Al-Kafirun_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 109, Al-Kafirun (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Kafirun (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 109
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-abc49d60e1",
+  "source": "wikimedia",
+  "title": "Al-Ma'un, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 57.26,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/3/32/Chapter_107%2C_Al-Ma%27un_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-abc49d60e1.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_107,_Al-Ma%27un_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 107, Al-Ma'un (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Ma'un (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 107
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-f4835b3970",
+  "source": "wikimedia",
+  "title": "Al-Falaq, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 57.76,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Chapter_113%2C_Al-Falaq_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-f4835b3970.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_113,_Al-Falaq_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 113, Al-Falaq (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Falaq (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 113
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-82ba594b2d",
+  "source": "wikimedia",
+  "title": "Al-Fatihah, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 58.78,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/5/5f/Chapter_1%2C_Al-Fatiha_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-82ba594b2d.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_1,_Al-Fatiha_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 1, Al-Fatiha (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Fatiha (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز.",
+  "known": [
+   {
+    "surah": 1
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-9618c101d1",
+  "source": "wikimedia",
+  "title": "At-Takathur, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 58.83,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/06/Chapter_102%2C_At-Takathur_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-9618c101d1.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_102,_At-Takathur_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 102, At-Takathur (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of At-Takathur (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 102
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-0cbce28dff",
+  "source": "wikimedia",
+  "title": "Al-Humazah, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 61.94,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/b/bd/Chapter_104%2C_Al-Humazah_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-0cbce28dff.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_104,_Al-Humazah_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 104, Al-Humazah (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Humazah (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 104
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-a971bb714a",
+  "source": "wikimedia",
+  "title": "Al-Masad, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 61.96,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/c/c4/Chapter_111%2C_Al-Masad_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-a971bb714a.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_111,_Al-Masad_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 111, Al-Masad (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Masad (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 111
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-7ea7c8fc09",
+  "source": "wikimedia",
+  "title": "An-Nas, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 62.56,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/f/f4/Chapter_114%2C_Al-Nas_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-7ea7c8fc09.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_114,_Al-Nas_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 114, Al-Nas (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Nas (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 114
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-47a22c6d54",
+  "source": "wikimedia",
+  "title": "Quraysh, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 63.43,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/9/94/Chapter_106%2C_Quraysh_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-47a22c6d54.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_106,_Quraysh_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 106, Quraysh (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Quraysh (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 106
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-e9eb9a3f99",
+  "source": "wikimedia",
+  "title": "An-Nisa 157",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 64.13,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/9/92/Verse_157%2C_An-Nisa_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-e9eb9a3f99.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Verse_157,_An-Nisa_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Verse 157, An-Nisa - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of 4:157",
+  "known": [
+   {
+    "surah": 4,
+    "from": 157,
+    "to": 157
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-b3e8bcc4b0",
+  "source": "wikimedia",
+  "title": "Ash-Sharh, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 66.86,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/2/20/Chapter_94%2C_Ash-Sharh_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-b3e8bcc4b0.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_94,_Ash-Sharh_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 94, Ash-Sharh (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Al-Inshirah, mujawwad, Hafs an Asim",
+  "known": [
+   {
+    "surah": 94
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-511d9efcaf",
+  "source": "wikimedia",
+  "title": "An-Nisa 34",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 67.76,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/6/69/Verse_34%2C_An-Nisa_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-511d9efcaf.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Verse_34,_An-Nisa_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Verse 34, An-Nisa - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of verse 34 of An-Nisa, the 4th chapter of the Holy Qur'an, taken from a full recitation of An-Nisa.",
+  "known": [
+   {
+    "surah": 4,
+    "from": 34,
+    "to": 34
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-44751be442",
+  "source": "wikimedia",
+  "title": "Al-Qadr, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 68.74,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/6/60/Chapter_97%2C_Surah_Al-Qadr_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-44751be442.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_97,_Surah_Al-Qadr_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 97, Surah Al-Qadr (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Al-Qadr, mujawwad, Hafs an Asim",
+  "known": [
+   {
+    "surah": 97
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-f3fe45dac7",
+  "source": "wikimedia",
+  "title": "Al-Baqarah 216",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 69.96,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/e/e6/Verse_216%2C_Al-Baqara_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-f3fe45dac7.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Verse_216,_Al-Baqara_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Verse 216, Al-Baqara - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of Verse 216 of Al-Baqara, the second chapter of the Holy Qur'an.",
+  "known": [
+   {
+    "surah": 2,
+    "from": 216,
+    "to": 216
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-1a5f2204ff",
+  "source": "wikimedia",
+  "title": "Az-Zalzalah, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 71.76,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/a7/Chapter_99%2C_Al-Zalzalah_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-1a5f2204ff.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_99,_Al-Zalzalah_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 99, Al-Zalzalah (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Zalzalah (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 99
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-2f8816f88b",
+  "source": "wikimedia",
+  "title": "Al-Ma'un, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 72.72,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Chapter_107%2C_Al-Ma%27un_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-2f8816f88b.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_107,_Al-Ma%27un_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 107, Al-Ma'un (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Ma'un (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 107
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-8bc8773d4f",
+  "source": "wikimedia",
+  "title": "Al-Qari'ah, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 73.87,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Chapter_101%2C_Al-Qaria_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-8bc8773d4f.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_101,_Al-Qaria_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 101, Al-Qaria (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Qaria (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 101
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-9d7a970a37",
+  "source": "wikimedia",
+  "title": "At-Tin, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 75.7,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/43/Chapter_95%2C_At-Tin_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-9d7a970a37.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_95,_At-Tin_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 95, At-Tin (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of At-Tin (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز.",
+  "known": [
+   {
+    "surah": 95
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-f01a27e6c1",
+  "source": "wikimedia",
+  "title": "Al-Hashr 6",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 76.17,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/f/f9/Verse_6%2C_Al-Hashr_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-f01a27e6c1.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Verse_6,_Al-Hashr_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Verse 6, Al-Hashr - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of 59:6 - a snippet from the full recitation of Surah Al-Hashr",
+  "known": [
+   {
+    "surah": 59,
+    "from": 6,
+    "to": 6
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-88b3a150a3",
+  "source": "wikimedia",
+  "title": "Al-Fil, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 76.56,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/6/6d/Chapter_105%2C_Surah_Al-Fil_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-88b3a150a3.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_105,_Surah_Al-Fil_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 105, Surah Al-Fil (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Fil (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 105
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-c4c61a84a3",
+  "source": "wikimedia",
+  "title": "Al-Fatihah, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 76.94,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/f/f6/Chapter_1%2C_Al-Fatiha_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-c4c61a84a3.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_1,_Al-Fatiha_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 1, Al-Fatiha (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Fatiha (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز.",
+  "known": [
+   {
+    "surah": 1
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-41b19fdd9c",
+  "source": "wikimedia",
+  "title": "Al-'Adiyat, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 78.99,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Chapter_100%2C_Al-Adiyat_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-41b19fdd9c.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_100,_Al-Adiyat_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 100, Al-Adiyat (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Adiyat (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 100
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-02acb99bd6",
+  "source": "wikimedia",
+  "title": "Al-Kafirun, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 80.4,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/00/Chapter_109%2C_Al-Kafirun_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-02acb99bd6.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_109,_Al-Kafirun_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 109, Al-Kafirun (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Kafirun (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 109
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-3e56e56cad",
+  "source": "wikimedia",
+  "title": "Ad-Duhaa, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 82.42,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Chapter_93%2C_Ad-Dhuha_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-3e56e56cad.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_93,_Ad-Dhuha_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 93, Ad-Dhuha (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Ad-Dhuha (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز.",
+  "known": [
+   {
+    "surah": 93
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-29c720a1a9",
+  "source": "wikimedia",
+  "title": "Al-Humazah, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 87.17,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/7e/Chapter_104%2C_Al-Humazah_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-29c720a1a9.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_104,_Al-Humazah_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 104, Al-Humazah (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Humazah (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 104
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-44f04319a5",
+  "source": "wikimedia",
+  "title": "At-Takathur, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 90.34,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/4e/Chapter_102%2C_Surah_At-Takathur_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-44f04319a5.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_102,_Surah_At-Takathur_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 102, Surah At-Takathur (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of At-Takathur (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 102
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-1cf8cf00cc",
+  "source": "wikimedia",
+  "title": "Al-Qari'ah, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 100.01,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/d/da/Chapter_101%2C_Surah_Al-Qaria_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-1cf8cf00cc.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_101,_Surah_Al-Qaria_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 101, Surah Al-Qaria (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Qaria (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 101
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-e2135a627d",
+  "source": "wikimedia",
+  "title": "Az-Zalzalah, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 100.03,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/9/9a/Chapter_99%2C_Surah_Al-Zalzalah_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-e2135a627d.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_99,_Surah_Al-Zalzalah_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 99, Surah Al-Zalzalah (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Al-Zalzala, mujawwad, Hafs an Asim",
+  "known": [
+   {
+    "surah": 99
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-6457e75315",
+  "source": "wikimedia",
+  "title": "Ash-Shams, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 108.9,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/b/b6/Chapter_91%2C_Ash-Shams_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-6457e75315.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_91,_Ash-Shams_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 91, Ash-Shams (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of Surah Shams, murattal",
+  "known": [
+   {
+    "surah": 91
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-6cc8dbad42",
+  "source": "wikimedia",
+  "title": "Al-A'la, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 110.64,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/0d/Chapter_87%2C_Al-Ala_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-6cc8dbad42.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_87,_Al-Ala_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 87, Al-Ala (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Al-Ala, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 87
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-265ccc46b4",
+  "source": "wikimedia",
+  "title": "At-Tin, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 110.99,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/02/Chapter_95%2C_At-Tin_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-265ccc46b4.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_95,_At-Tin_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 95, At-Tin (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of At-Tin (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز.",
+  "known": [
+   {
+    "surah": 95
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-ed2863200b",
+  "source": "wikimedia",
+  "title": "At-Tariq, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 117.05,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/d/df/Chapter_86%2C_At-Tariq_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-ed2863200b.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_86,_At-Tariq_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 86, At-Tariq (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "At-Tariq, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 86
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-acb72b82a7",
+  "source": "wikimedia",
+  "title": "Ad-Duhaa, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 125.02,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/5/5a/Chapter_93%2C_Ad-Dhuha_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-acb72b82a7.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_93,_Ad-Dhuha_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 93, Ad-Dhuha (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of Ad-Dhuha (mujawwad)",
+  "known": [
+   {
+    "surah": 93
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-369043cb87",
+  "source": "wikimedia",
+  "title": "Al-'Alaq, murattal v2",
+  "reciter": "Aaqib Azeez",
+  "seconds": 125.86,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/9/91/Chapter_96%2C_Al-Alaq_%28Murattal%29_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-369043cb87.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_96,_Al-Alaq_(Murattal)_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 96, Al-Alaq (Murattal) v2 - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Alaq (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز.",
+  "known": [
+   {
+    "surah": 96
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-003296ca59",
+  "source": "wikimedia",
+  "title": "Al-A'la, murattal v2",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 126.2,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/6/6b/Chapter_87%2C_Al-Ala_%28Murattal%29_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-003296ca59.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_87,_Al-Ala_(Murattal)_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 87, Al-Ala (Murattal) v2 - Recitation of the Holy Qur'an.mp3”",
+  "description": "Al-Ala, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 87
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-2e8bf7db4a",
+  "source": "wikimedia",
+  "title": "Al-'Adiyat, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 132.34,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/6/64/Chapter_100%2C_Surah_Al-Adiyat_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-2e8bf7db4a.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_100,_Surah_Al-Adiyat_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 100, Surah Al-Adiyat (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Adiyat (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 100
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-e6af35c1a0",
+  "source": "wikimedia",
+  "title": "Ash-Shams, mujawwad v2",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 141.41,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/c/c6/Chapter_91%2C_Ash-Shams_%28Mujawwad%29_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-e6af35c1a0.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_91,_Ash-Shams_(Mujawwad)_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 91, Ash-Shams (Mujawwad) v2 - Recitation of the Holy Qur'an.mp3”",
+  "description": "Ash-Shams, mujawwad, Hafs an Asim",
+  "known": [
+   {
+    "surah": 91
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-51f45c93e9",
+  "source": "wikimedia",
+  "title": "Al-Infitar, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 146.39,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/8/8b/Chapter_82%2C_Al-Infitar_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-51f45c93e9.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_82,_Al-Infitar_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 82, Al-Infitar (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Infitar (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز.",
+  "known": [
+   {
+    "surah": 82
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-15901439c0",
+  "source": "wikimedia",
+  "title": "Al-Layl, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 147.83,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/f/f4/Chapter_92%2C_Al-Layl_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-15901439c0.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_92,_Al-Layl_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 92, Al-Layl (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of Chapter 92",
+  "known": [
+   {
+    "surah": 92
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-ff000b2461",
+  "source": "wikimedia",
+  "title": "Al-Bayyinah, murattal v2",
+  "reciter": "Aaqib Azeez",
+  "seconds": 148.19,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Chapter_98%2C_Al-Bayyina_%28Murattal%29_v2-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-ff000b2461.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_98,_Al-Bayyina_(Murattal)_v2-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 98, Al-Bayyina (Murattal) v2- Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Bayyina (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 98
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-6361deca48",
+  "source": "wikimedia",
+  "title": "Al-Balad, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 149.21,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Chapter_90%2C_Al-Balad_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-6361deca48.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_90,_Al-Balad_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 90, Al-Balad (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Al-Balad, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 90
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-ccfd773d96",
+  "source": "wikimedia",
+  "title": "Al-Ghashiyah, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 157.86,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/5/52/Chapter_88%2C_Al-Ghashiyah_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-ccfd773d96.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_88,_Al-Ghashiyah_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 88, Al-Ghashiyah (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Al-Ghashiyah, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 88
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-c01c554c8a",
+  "source": "wikimedia",
+  "title": "Al-Buruj, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 174.58,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Chapter_85%2C_Al-Burooj_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-c01c554c8a.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_85,_Al-Burooj_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 85, Al-Burooj (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Burooj (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز.",
+  "known": [
+   {
+    "surah": 85
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-0c4e949e6e",
+  "source": "wikimedia",
+  "title": "At-Tariq, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 181.97,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/b/ba/Chapter_86%2C_At-Tariq_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-0c4e949e6e.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_86,_At-Tariq_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 86, At-Tariq (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of At-Tariq",
+  "known": [
+   {
+    "surah": 86
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-e380d08986",
+  "source": "wikimedia",
+  "title": "Al-'Alaq, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 186.02,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/70/Chapter_96%2C_Al-Alaq_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-e380d08986.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_96,_Al-Alaq_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 96, Al-Alaq (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Al-Alaq, mujawwad, Hafs an Asim",
+  "known": [
+   {
+    "surah": 96
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-35a7a0b40c",
+  "source": "wikimedia",
+  "title": "Al-A'la, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 190.77,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/7f/Chapter_87%2C_Al-Ala_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-35a7a0b40c.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_87,_Al-Ala_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 87, Al-Ala (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of Surah Al-Ala",
+  "known": [
+   {
+    "surah": 87
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-d0b493a891",
+  "source": "wikimedia",
+  "title": "At-Takwir, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 195.16,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/6/63/Chapter_81%2C_At-Takwir_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-d0b493a891.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_81,_At-Takwir_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 81, At-Takwir (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of At-Takwir (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز.",
+  "known": [
+   {
+    "surah": 81
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-cbd3091c6b",
+  "source": "wikimedia",
+  "title": "Al-Inshiqaq, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 200.91,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/71/Chapter_84%2C_Al-Inshiqaq_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-cbd3091c6b.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_84,_Al-Inshiqaq_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 84, Al-Inshiqaq (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Al-Inshiqaq, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 84
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-c8216fcd55",
+  "source": "wikimedia",
+  "title": "Al-Balad, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 201.5,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/1/12/Chapter_90%2C_Al-Balad_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-c8216fcd55.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_90,_Al-Balad_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 90, Al-Balad (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of Al-Balad",
+  "known": [
+   {
+    "surah": 90
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-b75002a966",
+  "source": "wikimedia",
+  "title": "Al-Layl, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 213.32,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/48/Chapter_92%2C_Al-Lail_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-b75002a966.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_92,_Al-Lail_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 92, Al-Lail (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Improved recitation",
+  "known": [
+   {
+    "surah": 92
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-ac7b09bce5",
+  "source": "wikimedia",
+  "title": "Al-Bayyinah, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 226.78,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/01/Chapter_98%2C_Surah_Al-Bayyina_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-ac7b09bce5.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_98,_Surah_Al-Bayyina_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 98, Surah Al-Bayyina (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Al-Bayyina, mujawwad, Hafs an Asim",
+  "known": [
+   {
+    "surah": 98
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-f110e9049c",
+  "source": "wikimedia",
+  "title": "Al-Fajr, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 239.93,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/3/36/Chapter_89._Al-Fajr_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-f110e9049c.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_89._Al-Fajr_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 89. Al-Fajr (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Al-Fajr, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 89
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-a641dce9ae",
+  "source": "wikimedia",
+  "title": "Al-Ikhlas, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 25.44,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/2/20/Chapter_112%2C_Al-Ikhlas_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-a641dce9ae.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_112,_Al-Ikhlas_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 112, Al-Ikhlas (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Ikhlas (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 112
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-338d714393",
+  "source": "wikimedia",
+  "title": "Al-Kawthar, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 26.64,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/9/91/Chapter_108%2C_Al-Kawthar_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-338d714393.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_108,_Al-Kawthar_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 108, Al-Kawthar (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Kawthar (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 108
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-bf6727ed9d",
+  "source": "wikimedia",
+  "title": "Al-'Asr, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 29.34,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/1/19/Chapter_103%2C_Al-Asr_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-bf6727ed9d.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_103,_Al-Asr_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 103, Al-Asr (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Asr (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 103
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-6c95ce64bd",
+  "source": "wikimedia",
+  "title": "Al-Ikhlas, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 33.7,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Chapter_112%2C_Al-Ikhlas_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-6c95ce64bd.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_112,_Al-Ikhlas_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 112, Al-Ikhlas (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Ikhlas (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 112
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-f3d058c546",
+  "source": "wikimedia",
+  "title": "Al-Falaq, murattal v2",
+  "reciter": "Aaqib Azeez",
+  "seconds": 35.21,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/ac/Chapter_113%2C_Al-Falaq_%28Murattal%29_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-f3d058c546.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_113,_Al-Falaq_(Murattal)_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 113, Al-Falaq (Murattal) v2 - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Falaq (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 113
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-c806ed79a1",
+  "source": "wikimedia",
+  "title": "Al-Kawthar, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 35.47,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Chapter_108%2C_Al-Kawthar_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-c806ed79a1.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_108,_Al-Kawthar_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 108, Al-Kawthar (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Kawthar (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 108
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-db399ed926",
+  "source": "wikimedia",
+  "title": "An-Nasr, murattal v2",
+  "reciter": "Aaqib Azeez",
+  "seconds": 36.26,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/c/cd/Chapter_110%2C_An-Nasr_%28Murattal%29_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-db399ed926.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_110,_An-Nasr_(Murattal)_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 110, An-Nasr (Murattal) v2 - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of An-Nasr (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 110
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-5511f8f0cc",
+  "source": "wikimedia",
+  "title": "Al-Falaq, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 38.74,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Chapter_113%2C_Al-Falaq_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-5511f8f0cc.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_113,_Al-Falaq_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 113, Al-Falaq (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Falaq (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 113
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-4d5b5d9f13",
+  "source": "wikimedia",
+  "title": "Quraysh, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 39.81,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/b/ba/Chapter_106%2C_Quraysh_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-4d5b5d9f13.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_106,_Quraysh_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 106, Quraysh (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Quraysh (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 106
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-5b8a3626b8",
+  "source": "wikimedia",
+  "title": "Al-Ghashiyah, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 240.88,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/46/Chapter_88%2C_Al-Ghashiyah_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-5b8a3626b8.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_88,_Al-Ghashiyah_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 88, Al-Ghashiyah (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of Al-Ghashiyah",
+  "known": [
+   {
+    "surah": 88
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-3b5ddf24d9",
+  "source": "wikimedia",
+  "title": "Abasa, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 246.75,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/00/Chapter_80%2C_Abasa_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-3b5ddf24d9.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_80,_Abasa_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 80, Abasa (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Abasa (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز.",
+  "known": [
+   {
+    "surah": 80
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-a6847b8bca",
+  "source": "wikimedia",
+  "title": "Al-Jumu'ah, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 285.05,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/f/f6/Chapter_62%2C_Al-Jumu%27ah_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-a6847b8bca.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_62,_Al-Jumu%27ah_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 62, Al-Jumu'ah (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Jumu'ah (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 62
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-9d824103f0",
+  "source": "wikimedia",
+  "title": "Al-Inshiqaq, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 285.75,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Chapter_84%2C_Al-Inshiqaq_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-9d824103f0.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_84,_Al-Inshiqaq_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 84, Al-Inshiqaq (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of Al-Inshiqaq.",
+  "known": [
+   {
+    "surah": 84
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-a940c58f0e",
+  "source": "wikimedia",
+  "title": "Al-Qiyamah, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 291.03,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/2/21/Chapter_75%2C_Al-Qiyama_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-a940c58f0e.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_75,_Al-Qiyama_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 75, Al-Qiyama (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Qiyama (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز.",
+  "known": [
+   {
+    "surah": 75
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-299a33d5a3",
+  "source": "wikimedia",
+  "title": "Al-Munafiqun, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 293.49,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/3/36/Chapter_63%2C_Al-Munafiqun_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-299a33d5a3.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_63,_Al-Munafiqun_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 63, Al-Munafiqun (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Munafiqun (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 63
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-6bbc5ca2b7",
+  "source": "wikimedia",
+  "title": "An-Nazi'at, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 300.85,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/07/Chapter_79%2C_An-Nazi%27at_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-6bbc5ca2b7.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_79,_An-Nazi%27at_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 79, An-Nazi'at (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of An-Nazi'at (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 79
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-1af580b6fd",
+  "source": "wikimedia",
+  "title": "An-Naba, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 303.49,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/3/38/Chapter_78%2C_An-Naba_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-1af580b6fd.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_78,_An-Naba_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 78, An-Naba (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of An-Naba (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز.",
+  "known": [
+   {
+    "surah": 78
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-79ab8ff785",
+  "source": "wikimedia",
+  "title": "Al-Kahf 83–101",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 309.89,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/01/Verses_83-101%2C_al-Kahf_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-79ab8ff785.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Verses_83-101,_al-Kahf_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Verses 83-101, al-Kahf (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of verses 83-101 of al-Kahf, the 18th chapter of the Holy Qur'an.",
+  "known": [
+   {
+    "surah": 18,
+    "from": 83,
+    "to": 101
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-b1b8d77ba8",
+  "source": "wikimedia",
+  "title": "Al-Mursalat, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 316.73,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/6/63/Chapter_77%2C_Al-Mursalat_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-b1b8d77ba8.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_77,_Al-Mursalat_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 77, Al-Mursalat (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Al-Mursalat, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 77
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-034dec829b",
+  "source": "wikimedia",
+  "title": "Al-Mutaffifin, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 324.31,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/70/Chapter_83%2C_Al-Mutaffifin_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-034dec829b.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_83,_Al-Mutaffifin_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 83, Al-Mutaffifin (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Al-Mutaffifin, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 83
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-636b7b95a8",
+  "source": "wikimedia",
+  "title": "Al-Muzzammil, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 333.71,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/5/5a/Chapter_73%2C_Al-Muzzammil_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-636b7b95a8.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_73,_Al-Muzzammil_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 73, Al-Muzzammil (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Muzzammil (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 73
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-adb99eaf22",
+  "source": "wikimedia",
+  "title": "Al-Fajr, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 364.3,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/2/22/Chapter_89._Al-Fajr_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-adb99eaf22.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_89._Al-Fajr_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 89. Al-Fajr (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of Al-Fajr, 89th chapter of the Qur'an",
+  "known": [
+   {
+    "surah": 89
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-3d3c9488ff",
+  "source": "wikimedia",
+  "title": "Nuh, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 377.04,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Chapter_71%2C_Nuh_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.wav",
+  "raw": "wikimedia/wm-3d3c9488ff.wav",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_71,_Nuh_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.wav",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 71, Nuh (Murattal) - Recitation of the Holy Qur'an.wav”",
+  "description": "Nuh, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 71
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-c2da8172c8",
+  "source": "wikimedia",
+  "title": "As-Saf, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 380.6,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/1/11/Chapter_61%2C_As-Saff_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-c2da8172c8.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_61,_As-Saff_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 61, As-Saff (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of As-Saff (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 61
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-ecb51cc290",
+  "source": "wikimedia",
+  "title": "Al-Muddaththir, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 390.61,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/7e/Chapter_74%2C_Al-Muddaththir_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-ecb51cc290.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_74,_Al-Muddaththir_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 74, Al-Muddaththir (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Al-Muddathir, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 74
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-52d4fd31de",
+  "source": "wikimedia",
+  "title": "Al-Ma'arij, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 419.11,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/e/e3/Chapter_70%2C_Al-Maarij_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-52d4fd31de.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_70,_Al-Maarij_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 70, Al-Maarij (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Maarij (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 70
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-6c3644f2dd",
+  "source": "wikimedia",
+  "title": "Al-Jinn, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 421.51,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/9/9a/Chapter_72%2C_Al-Jinn_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.wav",
+  "raw": "wikimedia/wm-6c3644f2dd.wav",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_72,_Al-Jinn_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.wav",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 72, Al-Jinn (Murattal) - Recitation of the Holy Qur'an.wav”",
+  "description": "Al-Jinn, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 72
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-a4d1706b5d",
+  "source": "wikimedia",
+  "title": "At-Taghabun, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 424.12,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/49/Chapter_64%2C_At-Taghabun_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-a4d1706b5d.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_64,_At-Taghabun_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 64, At-Taghabun (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of At-Taghabun (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 64
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-82104e9e40",
+  "source": "wikimedia",
+  "title": "At-Tahrim, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 425.01,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/e/e5/Chapter_66%2C_At-Tahrim_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-82104e9e40.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_66,_At-Tahrim_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 66, At-Tahrim (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Tahrim, Hafs an Asim, murattal",
+  "known": [
+   {
+    "surah": 66
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-692f224ae0",
+  "source": "wikimedia",
+  "title": "Al-Jumu'ah, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 428.12,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/1/15/Chapter_62%2C_Al-Jumu%27ah_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-692f224ae0.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_62,_Al-Jumu%27ah_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 62, Al-Jumu'ah (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Jumu'ah (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 62
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-5e090c588e",
+  "source": "wikimedia",
+  "title": "Al-Qalam, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 434.21,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/8/8b/Chapter_68%2C_Al-Qalam_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-5e090c588e.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_68,_Al-Qalam_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 68, Al-Qalam (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Al-Qalam, Hafs an Asim, murattal (tadweer)",
+  "known": [
+   {
+    "surah": 68
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-fa624c91f4",
+  "source": "wikimedia",
+  "title": "Al-Mursalat, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 444.92,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/4a/Chapter_74%2C_Al-Mursalat_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-fa624c91f4.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_74,_Al-Mursalat_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 74, Al-Mursalat (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Surah Al-Muddathir, murattal",
+  "note": "The file's name says chapter 74, but that is not the number of the surah it names.",
+  "known": [
+   {
+    "surah": 77
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-cb9d196203",
+  "source": "wikimedia",
+  "title": "Al-Munafiqun, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 464.46,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/2/21/Chapter_63%2C_Al-Munafiqun_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-cb9d196203.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_63,_Al-Munafiqun_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 63, Al-Munafiqun (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Munafiqun (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 63
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-83189be8e0",
+  "source": "wikimedia",
+  "title": "Al-Haqqah, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 464.61,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/6/6a/Chapter_69%2C_Al-Haqqa_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-83189be8e0.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_69,_Al-Haqqa_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 69, Al-Haqqa (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Al-Haqqa, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 69
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-76a97efd82",
+  "source": "wikimedia",
+  "title": "At-Talaq, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 465.03,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/c/c9/Chapter_65%2C_At-Talaq_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-76a97efd82.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_65,_At-Talaq_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 65, At-Talaq (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "At-Talaq, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 65
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-6a34752499",
+  "source": "wikimedia",
+  "title": "Al-Insan, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 465.74,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Chapter_76%2C_Al-Insan_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-6a34752499.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_76,_Al-Insan_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 76, Al-Insan (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Insan (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز.",
+  "known": [
+   {
+    "surah": 76
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-3c244722a6",
+  "source": "wikimedia",
+  "title": "At-Tur, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 491.7,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/c/c4/Chapter_52%2C_At-Tur_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-3c244722a6.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_52,_At-Tur_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 52, At-Tur (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of At-Tur (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز.",
+  "known": [
+   {
+    "surah": 52
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-28e05ad970",
+  "source": "wikimedia",
+  "title": "Al-Mulk, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 500.52,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Chapter_67%2C_Al-Mulk_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-28e05ad970.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_67,_Al-Mulk_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 67, Al-Mulk (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Al-Mulk, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 67
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-3f63f21154",
+  "source": "wikimedia",
+  "title": "An-Naba, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 503.01,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/c/cd/Chapter_78%2C_An-Naba_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-3f63f21154.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_78,_An-Naba_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 78, An-Naba (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "An-Naba, tahqeeq, Hafs an Asim",
+  "known": [
+   {
+    "surah": 78
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-a9ded42ca5",
+  "source": "wikimedia",
+  "title": "Al-Mursalat, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 504.4,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/2/28/Chapter_77%2C_Al-Mursalat_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-a9ded42ca5.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_77,_Al-Mursalat_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 77, Al-Mursalat (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of Al-Mursalat",
+  "known": [
+   {
+    "surah": 77
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-580c476c3d",
+  "source": "wikimedia",
+  "title": "An-Najm, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 537.26,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/c/ca/Chapter_53%2C_An-Najm_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-580c476c3d.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_53,_An-Najm_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 53, An-Najm (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of An-Najm (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 53
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-d09f7df1a7",
+  "source": "wikimedia",
+  "title": "As-Saf, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 539.06,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/d/d4/Chapter_61%2C_As-Saff_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-d09f7df1a7.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_61,_As-Saff_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 61, As-Saff (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of As-Saff (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 61
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-8f9121b276",
+  "source": "wikimedia",
+  "title": "Adh-Dhariyat, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 549.56,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/77/Chapter_51%2C_Adh-Dhariyat_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-8f9121b276.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_51,_Adh-Dhariyat_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 51, Adh-Dhariyat (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Adh-Dhariyat (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 51
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-0c6eacdc16",
+  "source": "wikimedia",
+  "title": "Al-Qamar, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 555.21,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Chapter_54%2C_Al-Qamar_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-0c6eacdc16.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_54,_Al-Qamar_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 54, Al-Qamar (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Qamar (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 54
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-e0f8df6ce1",
+  "source": "wikimedia",
+  "title": "Al-Hujurat, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 558.52,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/aa/Chapter_49%2C_Al-Hujurat_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-e0f8df6ce1.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_49,_Al-Hujurat_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 49, Al-Hujurat (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Hujurat (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 49
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-710a757205",
+  "source": "wikimedia",
+  "title": "As-Sajdah, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 570.62,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Chapter_32%2C_As-Sajdah_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-710a757205.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_32,_As-Sajdah_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 32, As-Sajdah (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of As-Sajdah (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 32
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-e29379dd27",
+  "source": "wikimedia",
+  "title": "Ad-Dukhan, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 571.48,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Chapter_44%2C_Ad-Dukhan_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-e29379dd27.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_44,_Ad-Dukhan_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 44, Ad-Dukhan (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Ad-Dukhan (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 44
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-a530de0018",
+  "source": "wikimedia",
+  "title": "Qaf, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 577.62,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/c/cd/Chapter_50%2C_Qaf_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-a530de0018.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_50,_Qaf_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 50, Qaf (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Qaf (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 50
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-8ed14ca6f1",
+  "source": "wikimedia",
+  "title": "Al-Mumtahanah, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 588.09,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/0b/Chapter_60%2C_Al-Mumtahanah_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-8ed14ca6f1.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_60,_Al-Mumtahanah_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 60, Al-Mumtahanah (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Mumtahanah (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 60
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-454f970668",
+  "source": "wikimedia",
+  "title": "At-Taghabun, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 588.12,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/d/d7/Chapter_64%2C_At-Taghabun_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-454f970668.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_64,_At-Taghabun_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 64, At-Taghabun (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of Ch. 64",
+  "known": [
+   {
+    "surah": 64
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-17243493d8",
+  "source": "wikimedia",
+  "title": "Nuh, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 602.67,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/6/66/Chapter_71%2C_Nuh_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-17243493d8.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_71,_Nuh_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 71, Nuh (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of Nuh",
+  "known": [
+   {
+    "surah": 71
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-9912b8d54f",
+  "source": "wikimedia",
+  "title": "Al-Insan, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 648.23,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/b/b7/Chapter_76%2C_Al-Insan_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-9912b8d54f.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_76,_Al-Insan_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 76, Al-Insan (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of Al-Insan",
+  "known": [
+   {
+    "surah": 76
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-64039ef43e",
+  "source": "wikimedia",
+  "title": "Ar-Rahman, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 683.34,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/d/d9/Chapter_55%2C_Ar-Rahman_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-64039ef43e.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_55,_Ar-Rahman_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 55, Ar-Rahman (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Ar-Rahman (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 55
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-bc54458368",
+  "source": "wikimedia",
+  "title": "Al-Waqi'ah, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 683.39,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/8/86/Chapter_56%2C_Al-Waqi%27a_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-bc54458368.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_56,_Al-Waqi%27a_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 56, Al-Waqi'a (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Waqi'a (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 56
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-3252cbf46f",
+  "source": "wikimedia",
+  "title": "Al-Mujadila, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 700.55,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/2/29/Chapter_58%2C_Al-Mujadila_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-3252cbf46f.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_58,_Al-Mujadila_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 58, Al-Mujadila (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Mujadila (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 58
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-1b16e83bd3",
+  "source": "wikimedia",
+  "title": "Al-Hashr, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 724.11,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/02/Chapter_59%2C_Al-Hashr_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-1b16e83bd3.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_59,_Al-Hashr_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 59, Al-Hashr (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Hashr (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 59
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-b310c49cd9",
+  "source": "wikimedia",
+  "title": "Al-Jathiyah, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 734.01,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Chapter_45%2C_Al-Jathiya_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-b310c49cd9.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_45,_Al-Jathiya_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 45, Al-Jathiya (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Jathiya (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 45
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-66b4637773",
+  "source": "wikimedia",
+  "title": "At-Talaq, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 737.91,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/42/Chapter_65%2C_At-Talaq_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-66b4637773.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_65,_At-Talaq_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 65, At-Talaq (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of At-Talaq",
+  "known": [
+   {
+    "surah": 65
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-ed80fa1af8",
+  "source": "wikimedia",
+  "title": "Al-Haqqah, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 756.09,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Chapter_69%2C_Al-Haqqa_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-ed80fa1af8.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_69,_Al-Haqqa_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 69, Al-Haqqa (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of Al-Haqqa",
+  "known": [
+   {
+    "surah": 69
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-ec4b83f773",
+  "source": "wikimedia",
+  "title": "Luqman, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 772.02,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/2/28/Chapter_31%2C_Luqman_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-ec4b83f773.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_31,_Luqman_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 31, Luqman (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Luqman (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 31
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-fb7f9c0f60",
+  "source": "wikimedia",
+  "title": "Al-Hadid, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 778.63,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/5/57/Chapter_57%2C_Al-Hadid_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-fb7f9c0f60.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_57,_Al-Hadid_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 57, Al-Hadid (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Hadid (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 57
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-b5d425bb44",
+  "source": "wikimedia",
+  "title": "Al-Mulk, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 820.1,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/9/9b/Chapter_67%2C_Surah_Al-Mulk_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-b5d425bb44.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_67,_Surah_Al-Mulk_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 67, Surah Al-Mulk (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Al-Mulk, mujawwad, Hafs an Asim",
+  "known": [
+   {
+    "surah": 67
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-d9c9a912ff",
+  "source": "wikimedia",
+  "title": "Al-Fath, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 848.88,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/5/54/Chapter_48%2C_Al-Fath_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-d9c9a912ff.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_48,_Al-Fath_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 48, Al-Fath (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Fath (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 48
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-546f1ca836",
+  "source": "wikimedia",
+  "title": "Al-Mulk, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 850.29,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/08/Chapter_67%2C_Al-Mulk_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-546f1ca836.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_67,_Al-Mulk_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 67, Al-Mulk (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of Al-Mulk, the 67th chapter of the Qur'an.",
+  "known": [
+   {
+    "surah": 67
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-ce082a1523",
+  "source": "wikimedia",
+  "title": "Muhammad, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 873.43,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/d/df/Chapter_47%2C_Muhammad_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-ce082a1523.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_47,_Muhammad_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 47, Muhammad (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Muhammad, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 47
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-4f46ac560b",
+  "source": "wikimedia",
+  "title": "Al-Mumtahanah, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 884.43,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/9/96/Chapter_60%2C_Al-Mumtahanah_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-4f46ac560b.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_60,_Al-Mumtahanah_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 60, Al-Mumtahanah (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Mumtahanah (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 60
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-2da2884d20",
+  "source": "wikimedia",
+  "title": "Al-Qalam, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 888.56,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/45/Chapter_68%2C_Al-Qalam_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-2da2884d20.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_68,_Al-Qalam_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 68, Al-Qalam (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of Al-Qalam",
+  "known": [
+   {
+    "surah": 68
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-4b029dde5f",
+  "source": "wikimedia",
+  "title": "Al-Qamar, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 910.18,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/b/bc/Chapter_54%2C_Al-Qamar_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-4b029dde5f.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_54,_Al-Qamar_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 54, Al-Qamar (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of Al-Qamar.",
+  "known": [
+   {
+    "surah": 54
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-7f284d61a0",
+  "source": "wikimedia",
+  "title": "An-Najm, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 1007.8,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/8/8c/Chapter_53%2C_An-Najm_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-7f284d61a0.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_53,_An-Najm_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 53, An-Najm (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of An-Najm",
+  "known": [
+   {
+    "surah": 53
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-8b6481e9e0",
+  "source": "wikimedia",
+  "title": "Al-Ahqaf, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 1028.13,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/a6/Chapter_46%2C_Al-Ahqaf_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-8b6481e9e0.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_46,_Al-Ahqaf_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 46, Al-Ahqaf (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Ahqaf (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 46
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-4b2b3c29a6",
+  "source": "wikimedia",
+  "title": "Al-Hujurat, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 1047.54,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/07/Chapter_49%2C_Al-Hujurat_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-4b2b3c29a6.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_49,_Al-Hujurat_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 49, Al-Hujurat (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of Al-Hujurat",
+  "known": [
+   {
+    "surah": 49
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-952bba1275",
+  "source": "wikimedia",
+  "title": "Al-Hijr, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 1079.5,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/42/Chapter_15%2C_Al-Hijr_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-952bba1275.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_15,_Al-Hijr_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 15, Al-Hijr (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Hijr (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 15
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-e52084fa56",
+  "source": "wikimedia",
+  "title": "Fatir, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 1092.13,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/9/9b/Chapter_35%2C_Fatir_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-e52084fa56.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_35,_Fatir_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 35, Fatir (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Fatir (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 35
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-048dde21ad",
+  "source": "wikimedia",
+  "title": "Fussilat, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 1142.33,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/f/f1/Chapter_41%2C_Fussilat_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-048dde21ad.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_41,_Fussilat_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 41, Fussilat (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Fussilat, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 41
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-0ef324836b",
+  "source": "wikimedia",
+  "title": "Ar-Rahman, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 1146.15,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/01/Chapter_55%2C_Ar-Rahman_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-0ef324836b.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_55,_Ar-Rahman_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 55, Ar-Rahman (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Ar-Rahman (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 55
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-c21d5beec6",
+  "source": "wikimedia",
+  "title": "Sad, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 1163.36,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/a8/Chapter_38%2C_Sad_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-c21d5beec6.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_38,_Sad_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 38, Sad (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Sad (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 38
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-95080e535c",
+  "source": "wikimedia",
+  "title": "Saba, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 1182.38,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/00/Chapter_34%2C_Saba_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-95080e535c.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_34,_Saba_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 34, Saba (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Saba (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 34
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-72a7050d17",
+  "source": "wikimedia",
+  "title": "Ya-Sin, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 1187.19,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/5/5b/Chapter_36%2C_Ya-Sin_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-72a7050d17.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_36,_Ya-Sin_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 36, Ya-Sin (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Ya-Sin (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 36
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-92f220d477",
+  "source": "wikimedia",
+  "title": "Ar-Rum, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 1247.61,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Chapter_30%2C_Ar-Rum_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-92f220d477.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_30,_Ar-Rum_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 30, Ar-Rum (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Ar-Rum (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 30
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-943d4214a4",
+  "source": "wikimedia",
+  "title": "Ash-Shuraa, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 1251.66,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/70/Chapter_42%2C_Ash-Shura_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-943d4214a4.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_42,_Ash-Shura_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 42, Ash-Shura (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of As-Shura (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 42
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-63a2058774",
+  "source": "wikimedia",
+  "title": "Az-Zukhruf, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 1272.08,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/6/64/Chapter_43%2C_Az-Zukhruf_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-63a2058774.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_43,_Az-Zukhruf_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 43, Az-Zukhruf (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Az-Zukhruf (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 43
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-e1de3983e7",
+  "source": "wikimedia",
+  "title": "Ar-Ra'd, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 1316.95,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/73/Chapter_13%2C_Ar-Ra%27d_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-e1de3983e7.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_13,_Ar-Ra%27d_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 13, Ar-Ra'd (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Ra'd (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 13
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-f89360c287",
+  "source": "wikimedia",
+  "title": "Al-Furqan, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 1334.66,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/4d/Chapter_25%2C_Al-Furqan_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-f89360c287.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_25,_Al-Furqan_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 25, Al-Furqan (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Furqan (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 25
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-d7b76ee9b3",
+  "source": "wikimedia",
+  "title": "Ibrahim, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 1361.3,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/a6/Chapter_14%2C_Ibrahim_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-d7b76ee9b3.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_14,_Ibrahim_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 14, Ibrahim (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Ibrahim (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 14
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-3ee97a111e",
+  "source": "wikimedia",
+  "title": "Maryam, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 1431.98,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/3/3a/Chapter_19%2C_Maryam_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-3ee97a111e.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_19,_Maryam_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 19, Maryam (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Maryam (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 19
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-3d8661324b",
+  "source": "wikimedia",
+  "title": "As-Saffat, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 1525.19,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/f/f2/Chapter_37%2C_As-Saaffat_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-3d8661324b.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_37,_As-Saaffat_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 37, As-Saaffat (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of As-Saffat (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 37
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-417aad59fa",
+  "source": "wikimedia",
+  "title": "Al-Hadid, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 1608.05,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/2/21/Chapter_57%2C_Al-Hadid_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-417aad59fa.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_57,_Al-Hadid_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 57, Al-Hadid (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of Al-Hadid",
+  "known": [
+   {
+    "surah": 57
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-17a7eebcdf",
+  "source": "wikimedia",
+  "title": "Al-Mu'minun, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 1613.95,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Chapter_23%2C_Al-Mu%CA%BCminun_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-17a7eebcdf.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_23,_Al-Mu%CA%BCminun_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 23, Al-Muʼminun (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Mu'minun (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 23
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-7f25088fcc",
+  "source": "wikimedia",
+  "title": "Az-Zumar, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 1661.81,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/2/22/Chapter_39%2C_Az-Zumar_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-7f25088fcc.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_39,_Az-Zumar_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 39, Az-Zumar (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Az-Zumar, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 39
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-c638ca8183",
+  "source": "wikimedia",
+  "title": "Al-'Ankabut, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 1698.06,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/d/d2/Chapter_29%2C_Al-Ankabut_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-c638ca8183.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_29,_Al-Ankabut_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 29, Al-Ankabut (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Ankabut (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 29
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-ed340aefef",
+  "source": "wikimedia",
+  "title": "Ghafir, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 1759.22,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/a8/Chapter_40%2C_Ghafir_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-ed340aefef.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_40,_Ghafir_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 40, Ghafir (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Ghafir, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 40
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-589745dc27",
+  "source": "wikimedia",
+  "title": "An-Naml, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 1869.96,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/b/ba/Chapter_27%2C_An-Naml_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-589745dc27.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_27,_An-Naml_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 27, An-Naml (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of An-Naml (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 27
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-3f9e429bad",
+  "source": "wikimedia",
+  "title": "Taha, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 1971.1,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/76/Chapter_20%2C_Ta-Ha_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-3f9e429bad.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_20,_Ta-Ha_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 20, Ta-Ha (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Ta-Ha (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 20
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-bcaecf69f5",
+  "source": "wikimedia",
+  "title": "Al-Ahzab, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 1971.88,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/2/2b/Chapter_33%2C_Al-Ahzab_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-bcaecf69f5.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_33,_Al-Ahzab_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 33, Al-Ahzab (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Ahzab (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز.",
+  "known": [
+   {
+    "surah": 33
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-2fd3bca52e",
+  "source": "wikimedia",
+  "title": "Al-Anbya, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 2030.92,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/c/c4/Chapter_21%2C_Al-Anbiya_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-2fd3bca52e.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_21,_Al-Anbiya_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 21, Al-Anbiya (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Anbiya (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 21
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-1ad05eb85a",
+  "source": "wikimedia",
+  "title": "Al-Anfal, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 2060.17,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/44/Chapter_8%2C_Al-Anfal_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-1ad05eb85a.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_8,_Al-Anfal_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 8, Al-Anfal (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Al-Anfal, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 8
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-275ef01e96",
+  "source": "wikimedia",
+  "title": "Ash-Shu'ara, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 2070.91,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/05/Chapter_26%2C_Ash-Shu%27ara_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-275ef01e96.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_26,_Ash-Shu%27ara_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 26, Ash-Shu'ara (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of As-Shu'ara (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 26
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-e93a8afaf1",
+  "source": "wikimedia",
+  "title": "Al-Hajj, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 2087.66,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Chapter_22%2C_Al-Hajj_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-e93a8afaf1.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_22,_Al-Hajj_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 22, Al-Hajj (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Hajj (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 22
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-9764ee50c0",
+  "source": "wikimedia",
+  "title": "Al-Qasas, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 2116.44,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/c/ca/Chapter_28%2C_Al-Qasas_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-9764ee50c0.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_28,_Al-Qasas_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 28, Al-Qasas (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Qasas (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 28
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-61b66b1531",
+  "source": "wikimedia",
+  "title": "An-Nur, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 2189.54,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Chapter_24%2C_An-Nur_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-61b66b1531.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_24,_An-Nur_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 24, An-Nur (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of An-Nur (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 24
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-d7e2cf624a",
+  "source": "wikimedia",
+  "title": "Al-Isra, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 2281.46,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/5/52/Chapter_17%2C_Al-Isra_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-d7e2cf624a.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_17,_Al-Isra_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 17, Al-Isra (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Isra (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 17
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-d4ee270553",
+  "source": "wikimedia",
+  "title": "Al-Kahf, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 2360.35,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Chapter_18%2C_Al-Kahf_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-d4ee270553.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_18,_Al-Kahf_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 18, Al-Kahf (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Kahf (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 18
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-7213c33131",
+  "source": "wikimedia",
+  "title": "Maryam, mujawwad",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 2446.79,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/e/ea/Chapter_19%2C_Maryam_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-7213c33131.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_19,_Maryam_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 19, Maryam (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Recitation of Maryam",
+  "known": [
+   {
+    "surah": 19
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-598bcd02a2",
+  "source": "wikimedia",
+  "title": "Yusuf, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 2790.19,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Chapter_12%2C_Yusuf_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-598bcd02a2.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_12,_Yusuf_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 12, Yusuf (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Yusuf (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 12
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-4a46c02583",
+  "source": "wikimedia",
+  "title": "Yunus, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 2818.85,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/5/50/Chapter_10%2C_Yunus_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-4a46c02583.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_10,_Yunus_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 10, Yunus (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Yunus, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 10
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-c30eb6d57f",
+  "source": "wikimedia",
+  "title": "Hud, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 3029.04,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Chapter_11%2C_Hud_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-c30eb6d57f.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_11,_Hud_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 11, Hud (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Hud (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 11
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-71192cc3dc",
+  "source": "wikimedia",
+  "title": "An-Nahl, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 3064.78,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/8/8b/Chapter_16%2C_An-Nahl_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-71192cc3dc.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_16,_An-Nahl_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 16, An-Nahl (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of An-Nahl (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 16
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-02a2e45e79",
+  "source": "wikimedia",
+  "title": "At-Tawbah, murattal",
+  "reciter": "Not stated (uploader Atcovi)",
+  "seconds": 3772.1,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/77/Chapter_9%2C_At-Tawbah_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.wav",
+  "raw": "wikimedia/wm-02a2e45e79.wav",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_9,_At-Tawbah_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.wav",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 9, At-Tawbah (Murattal) - Recitation of the Holy Qur'an.wav”",
+  "description": "At-Tawbah, murattal, Hafs an Asim",
+  "known": [
+   {
+    "surah": 9
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-bf6c1abf71",
+  "source": "wikimedia",
+  "title": "Al-Kahf, mujawwad",
+  "reciter": "Aaqib Azeez",
+  "seconds": 3813.55,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/e/e0/Chapter_18%2C_Al-Kahf_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-bf6c1abf71.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_18,_Al-Kahf_(Mujawwad)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 18, Al-Kahf (Mujawwad) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Kahf (mujawwad; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 18
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-6a0609af2d",
+  "source": "wikimedia",
+  "title": "Al-Ma'idah, murattal v2",
+  "reciter": "Aaqib Azeez",
+  "seconds": 4250.85,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/9/9e/Chapter_5%2C_Al-Ma%27idah_%28Murattal%29_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-6a0609af2d.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_5,_Al-Ma%27idah_(Murattal)_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 5, Al-Ma'idah (Murattal) v2 - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Ma'idah (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 5
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-17750fe1a1",
+  "source": "wikimedia",
+  "title": "Al-An'am, murattal v2",
+  "reciter": "Aaqib Azeez",
+  "seconds": 4502.47,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/d/da/Chapter_6%2C_Al-An%27am_%28Murattal%29_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-17750fe1a1.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_6,_Al-An%27am_(Murattal)_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 6, Al-An'am (Murattal) v2 - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-An'am (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 6
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-26f4c4130e",
+  "source": "wikimedia",
+  "title": "Al-A'raf, murattal v2",
+  "reciter": "Aaqib Azeez",
+  "seconds": 4815.12,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Chapter_7%2C_Al-A%27raf_%28Murattal%29_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-26f4c4130e.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_7,_Al-A%27raf_(Murattal)_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 7, Al-A'raf (Murattal) v2 - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-A'raf (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 7
+   }
+  ],
+  "holdout": true
+ },
+ {
+  "id": "wm-9a791892e3",
+  "source": "wikimedia",
+  "title": "Ali 'Imran, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 5076.97,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/3/39/Chapter_3%2C_Al_Imran_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.wav",
+  "raw": "wikimedia/wm-9a791892e3.wav",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_3,_Al_Imran_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.wav",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 3, Al Imran (Murattal) - Recitation of the Holy Qur'an.wav”",
+  "description": "Qur'an recitation of Al-Imran (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 3
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-f960d72986",
+  "source": "wikimedia",
+  "title": "An-Nisa, murattal v2",
+  "reciter": "Aaqib Azeez",
+  "seconds": 5550.71,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/4b/Chapter_4%2C_An-Nisa_%28Murattal%29_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-f960d72986.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_4,_An-Nisa_(Murattal)_v2_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 4, An-Nisa (Murattal) v2 - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of An-Nisa (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 4
+   }
+  ],
+  "holdout": false
+ },
+ {
+  "id": "wm-95f1716280",
+  "source": "wikimedia",
+  "title": "Al-Baqarah, murattal",
+  "reciter": "Aaqib Azeez",
+  "seconds": 8710.03,
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/4f/Chapter_2%2C_Al-Baqarah_%28Murattal%29_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "raw": "wikimedia/wm-95f1716280.mp3",
+  "page": "https://commons.wikimedia.org/wiki/File:Chapter_2,_Al-Baqarah_(Murattal)_-_Recitation_of_the_Holy_Qur%27an.mp3",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "credit": "Atcovi, Wikimedia Commons, “Chapter 2, Al-Baqarah (Murattal) - Recitation of the Holy Qur'an.mp3”",
+  "description": "Qur'an recitation of Al-Baqarah (murattal; Hafs an Asim) by Aaqib Azeez / عاقب عزيز",
+  "known": [
+   {
+    "surah": 2
+   }
+  ],
+  "holdout": false
+ },
+ {
   "id": "events-test-001",
   "source": "events",
   "title": "At-Tahrim 1–2",
@@ -3562,6 +7133,386 @@
    }
   ],
   "holdout": false
+ },
+ {
+  "id": "ia-ImamSayidAhmedAbdullahImamSayidTaraveeh0102",
+  "source": "archive",
+  "title": "Imam Sayid Taraveeh 0102",
+  "reciter": "Imam Sayid",
+  "seconds": 432.22,
+  "file": "audio/ia-ImamSayidAhmedAbdullahImamSayidTaraveeh0102.opus",
+  "raw": "archive/ImamSayidAhmedAbdullahImamSayidTaraveeh0102.mp3",
+  "page": "https://archive.org/details/ImamSayidAhmedAbdullahImamSayidTaraveeh0102",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid Ahmed Abdullah, “Imam Sayid Taraveeh 0102”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": false
+ },
+ {
+  "id": "ia-ImamSayidAlFatiha01",
+  "source": "archive",
+  "title": "AlFatiha01",
+  "reciter": "Imam Sayid",
+  "seconds": 528.07,
+  "file": "audio/ia-ImamSayidAlFatiha01.opus",
+  "raw": "archive/ImamSayidAlFatiha01.mp3",
+  "page": "https://archive.org/details/ImamSayidAlFatiha01",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid, “AlFatiha01”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": true
+ },
+ {
+  "id": "ia-ImamSayidTaraveeh0101",
+  "source": "archive",
+  "title": "Taraveeh0101",
+  "reciter": "Imam Sayid",
+  "seconds": 512.57,
+  "file": "audio/ia-ImamSayidTaraveeh0101.opus",
+  "raw": "archive/ImamSayidTaraveeh0101.mp3",
+  "page": "https://archive.org/details/ImamSayidTaraveeh0101",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid, “Taraveeh0101”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": false
+ },
+ {
+  "id": "ia-ImamSayidTaraveeh0105",
+  "source": "archive",
+  "title": "Taraveeh0105",
+  "reciter": "Imam Sayid",
+  "seconds": 416.76,
+  "file": "audio/ia-ImamSayidTaraveeh0105.opus",
+  "raw": "archive/ImamSayidTaraveeh0105.mp3",
+  "page": "https://archive.org/details/ImamSayidTaraveeh0105",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid, “Taraveeh0105”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": false
+ },
+ {
+  "id": "ia-ImamSayidTaraveeh0106",
+  "source": "archive",
+  "title": "Taraveeh0106",
+  "reciter": "Imam Sayid",
+  "seconds": 475.79,
+  "file": "audio/ia-ImamSayidTaraveeh0106.opus",
+  "raw": "archive/ImamSayidTaraveeh0106.mp3",
+  "page": "https://archive.org/details/ImamSayidTaraveeh0106",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid, “Taraveeh0106”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": true
+ },
+ {
+  "id": "ia-ImamSayidTaraveeh0107",
+  "source": "archive",
+  "title": "Taraveeh0107",
+  "reciter": "Imam Sayid",
+  "seconds": 448.47,
+  "file": "audio/ia-ImamSayidTaraveeh0107.opus",
+  "raw": "archive/ImamSayidTaraveeh0107.mp3",
+  "page": "https://archive.org/details/ImamSayidTaraveeh0107",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid, “Taraveeh0107”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": false
+ },
+ {
+  "id": "ia-ImamSayidTaraveeh0108",
+  "source": "archive",
+  "title": "Taraveeh0108",
+  "reciter": "Imam Sayid",
+  "seconds": 390.48,
+  "file": "audio/ia-ImamSayidTaraveeh0108.opus",
+  "raw": "archive/ImamSayidTaraveeh0108.mp3",
+  "page": "https://archive.org/details/ImamSayidTaraveeh0108",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid, “Taraveeh0108”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": false
+ },
+ {
+  "id": "ia-ImamSayidTaraveeh0109",
+  "source": "archive",
+  "title": "Taraveeh0109",
+  "reciter": "Imam Sayid",
+  "seconds": 537.99,
+  "file": "audio/ia-ImamSayidTaraveeh0109.opus",
+  "raw": "archive/ImamSayidTaraveeh0109.mp3",
+  "page": "https://archive.org/details/ImamSayidTaraveeh0109",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid, “Taraveeh0109”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": true
+ },
+ {
+  "id": "ia-ImamSayidTaraveeh0110",
+  "source": "archive",
+  "title": "Taraveeh0110",
+  "reciter": "Imam Sayid",
+  "seconds": 268.98,
+  "file": "audio/ia-ImamSayidTaraveeh0110.opus",
+  "raw": "archive/ImamSayidTaraveeh0110.mp3",
+  "page": "https://archive.org/details/ImamSayidTaraveeh0110",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid, “Taraveeh0110”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": false
+ },
+ {
+  "id": "ia-ImamSayidTaraveeh0111",
+  "source": "archive",
+  "title": "Taraveeh0111",
+  "reciter": "Imam Sayid",
+  "seconds": 290.4,
+  "file": "audio/ia-ImamSayidTaraveeh0111.opus",
+  "raw": "archive/ImamSayidTaraveeh0111.mp3",
+  "page": "https://archive.org/details/ImamSayidTaraveeh0111",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid, “Taraveeh0111”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": true
+ },
+ {
+  "id": "ia-ImamSayidTaraveeh0201",
+  "source": "archive",
+  "title": "Taraveeh0201",
+  "reciter": "Imam Sayid",
+  "seconds": 477.91,
+  "file": "audio/ia-ImamSayidTaraveeh0201.opus",
+  "raw": "archive/ImamSayidTaraveeh0201.mp3",
+  "page": "https://archive.org/details/ImamSayidTaraveeh0201",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid, “Taraveeh0201”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": false
+ },
+ {
+  "id": "ia-ImamSayidTaraveeh0202",
+  "source": "archive",
+  "title": "Taraveeh0202",
+  "reciter": "Imam Sayid",
+  "seconds": 466.0,
+  "file": "audio/ia-ImamSayidTaraveeh0202.opus",
+  "raw": "archive/ImamSayidTaraveeh0202.mp3",
+  "page": "https://archive.org/details/ImamSayidTaraveeh0202",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid, “Taraveeh0202”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": true
+ },
+ {
+  "id": "ia-ImamSayidTaraveeh0203",
+  "source": "archive",
+  "title": "Taraveeh0203",
+  "reciter": "Imam Sayid",
+  "seconds": 446.72,
+  "file": "audio/ia-ImamSayidTaraveeh0203.opus",
+  "raw": "archive/ImamSayidTaraveeh0203.mp3",
+  "page": "https://archive.org/details/ImamSayidTaraveeh0203",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid, “Taraveeh0203”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": false
+ },
+ {
+  "id": "ia-ImamSayidTaraveeh0205",
+  "source": "archive",
+  "title": "Taraveeh0205",
+  "reciter": "Imam Sayid",
+  "seconds": 485.22,
+  "file": "audio/ia-ImamSayidTaraveeh0205.opus",
+  "raw": "archive/ImamSayidTaraveeh0205.mp3",
+  "page": "https://archive.org/details/ImamSayidTaraveeh0205",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid, “Taraveeh0205”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": true
+ },
+ {
+  "id": "ia-ImamSayidTaraveeh0206",
+  "source": "archive",
+  "title": "Taraveeh0206",
+  "reciter": "Imam Sayid",
+  "seconds": 455.81,
+  "file": "audio/ia-ImamSayidTaraveeh0206.opus",
+  "raw": "archive/ImamSayidTaraveeh0206.mp3",
+  "page": "https://archive.org/details/ImamSayidTaraveeh0206",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid, “Taraveeh0206”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": false
+ },
+ {
+  "id": "ia-ImamSayidTaraveeh0207",
+  "source": "archive",
+  "title": "Taraveeh0207",
+  "reciter": "Imam Sayid",
+  "seconds": 244.79,
+  "file": "audio/ia-ImamSayidTaraveeh0207.opus",
+  "raw": "archive/ImamSayidTaraveeh0207.mp3",
+  "page": "https://archive.org/details/ImamSayidTaraveeh0207",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid, “Taraveeh0207”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": false
+ },
+ {
+  "id": "ia-ImamSayidTaraveeh0208",
+  "source": "archive",
+  "title": "Taraveeh0208",
+  "reciter": "Imam Sayid",
+  "seconds": 398.08,
+  "file": "audio/ia-ImamSayidTaraveeh0208.opus",
+  "raw": "archive/ImamSayidTaraveeh0208.mp3",
+  "page": "https://archive.org/details/ImamSayidTaraveeh0208",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid, “Taraveeh0208”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": false
+ },
+ {
+  "id": "ia-ImamSayidTaraveeh0209",
+  "source": "archive",
+  "title": "Taraveeh0209",
+  "reciter": "Imam Sayid",
+  "seconds": 250.75,
+  "file": "audio/ia-ImamSayidTaraveeh0209.opus",
+  "raw": "archive/ImamSayidTaraveeh0209.mp3",
+  "page": "https://archive.org/details/ImamSayidTaraveeh0209",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid, “Taraveeh0209”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": true
+ },
+ {
+  "id": "ia-ImamSayidTaraveeh0210",
+  "source": "archive",
+  "title": "Taraveeh0210",
+  "reciter": "Imam Sayid",
+  "seconds": 376.29,
+  "file": "audio/ia-ImamSayidTaraveeh0210.opus",
+  "raw": "archive/ImamSayidTaraveeh0210.mp3",
+  "page": "https://archive.org/details/ImamSayidTaraveeh0210",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid, “Taraveeh0210”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": true
+ },
+ {
+  "id": "ia-ImamSayidWitr01",
+  "source": "archive",
+  "title": "Witr01",
+  "reciter": "Imam Sayid",
+  "seconds": 316.68,
+  "file": "audio/ia-ImamSayidWitr01.opus",
+  "raw": "archive/ImamSayidWitr01.mp3",
+  "page": "https://archive.org/details/ImamSayidWitr01",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid, “Witr01”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": false
+ },
+ {
+  "id": "ia-ImamSayidwitr02",
+  "source": "archive",
+  "title": "witr02",
+  "reciter": "Imam Sayid",
+  "seconds": 392.2,
+  "file": "audio/ia-ImamSayidwitr02.opus",
+  "raw": "archive/ImamSayidwitr02.mp3",
+  "page": "https://archive.org/details/ImamSayidwitr02",
+  "licence": "CC BY-SA 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "credit": "Imam Sayid, “witr02”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The imam uploaded his own prayers himself.",
+  "known": null,
+  "holdout": false
+ },
+ {
+  "id": "ia-surah-ibraheem-27-31-qari-akhtar-ziya-07-12-2025",
+  "source": "archive",
+  "title": "Ibrahim 27–31, live",
+  "reciter": "Akhtar Ziya",
+  "seconds": 160.76,
+  "file": "audio/ia-surah-ibraheem-27-31-qari-akhtar-ziya-07-12-2025.opus",
+  "raw": "archive/surah-ibraheem-27-31-qari-akhtar-ziya-07-12-2025.mp3",
+  "page": "https://archive.org/details/surah-ibraheem-27-31-qari-akhtar-ziya-07-12-2025",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "credit": "Rahmaniyah Masjid, “Surah Ibraheem 27 31 Qari Akhtar Ziya 07 12 2025”, archive.org",
+  "changes": "converted to a small Opus copy, same licence",
+  "description": "The mosque uploaded a recitation at its own meeting.",
+  "known": [
+   {
+    "surah": 14,
+    "from": 27,
+    "to": 31
+   }
+  ],
+  "holdout": true
  },
  {
   "id": "crowd-d040f4f4e1",

@@ -1,8 +1,10 @@
 """Nano over every recording of data/recordings.json, resumable: one result file each, written as soon as it is done.
     python run.py [events|crowd|wikimedia] [--limit N] [--retry-failed] [--minutes N]      after build.sh and collect.py
 A recording that fails gets a result with "failed": it stays in the list. One job at a time, low priority."""
-import argparse, difflib, importlib.util, json, os, re, statistics, subprocess, sys, time, unicodedata, urllib.request
+import argparse, difflib, json, os, re, statistics, subprocess, sys, time, unicodedata, urllib.request
 from pathlib import Path
+
+from collect import web
 
 HERE = Path(__file__).resolve().parent; APP = HERE.parent; ROOT = APP.parents[1]
 H = Path(os.environ.get("NANO_HOME", Path.home() / ".cache/ayah-nano")); RAW = Path(os.environ.get("NANO_DATA", Path.home() / "nano-data")) / "audio"; TMP = H / "tmp"
@@ -100,9 +102,10 @@ def write(out, res):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("sources", nargs="*"); ap.add_argument("--limit", type=int); ap.add_argument("--minutes", type=float); ap.add_argument("--retry-failed", action="store_true"); ap.add_argument("--ids"); ap.add_argument("--marks", action="store_true", help="only work out the doubt marks again, without Nano")
+    ap = argparse.ArgumentParser(); ap.add_argument("sources", nargs="*"); ap.add_argument("--limit", type=int); ap.add_argument("--minutes", type=float); ap.add_argument("--retry-failed", action="store_true"); ap.add_argument("--longest", type=float, help="leave out what is longer than this many seconds"); ap.add_argument("--drop", action="store_true", help="delete a Wikimedia file once Nano has heard it"); ap.add_argument("--ids"); ap.add_argument("--marks", action="store_true", help="only work out the doubt marks again, without Nano")
     a = ap.parse_args(); RES.mkdir(parents=True, exist_ok=True); TMP.mkdir(parents=True, exist_ok=True); nano = Nano(); t0 = time.time(); done = audio = 0; spent = 0.0
     todo = [r for r in json.loads((APP / "data/recordings.json").read_text(encoding="utf-8")) if not a.sources or r["source"] in a.sources]
+    if a.longest: todo = [r for r in todo if r["seconds"] <= a.longest]
     if a.marks:
         for r in todo:
             f = RES / (r["id"] + ".json")
@@ -116,6 +119,7 @@ def main():
         pcm, tmp, heard = TMP / "a.f32", TMP / "a.json", TMP / "a.heard"; t = time.time(); src = RAW / r["raw"]
         for x in (pcm, tmp, heard): x.unlink(missing_ok=True)
         try:
+            if r.get("url"): web(r["url"], src)
             subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", str(src), "-vn", *like_phone(src), "-ac", "1", "-ar", "16000", "-f", "f32le", str(pcm)], check=True, capture_output=True)
             if pcm.stat().st_size < 6400: raise RuntimeError("no sound in the file")
             nano([pcm, tmp, M / "cohere-transcribe-2.0-nano/phone", M / "mfa-quran-hafs/phone", H / "assets", heard])
@@ -124,6 +128,7 @@ def main():
         except Exception as e: res = {"failed": str(e)[-300:]}
         took = time.time() - t; res["tookSeconds"] = round(took, 1)
         write(out, res)
+        if a.drop and r.get("url"): src.unlink(missing_ok=True)
         done += 1; audio += r["seconds"]; spent += took
         print(f"{r['id']} {r['seconds']:.0f} s in {took:.0f} s | {res.get('failed') or str(len(res['words'])) + ' words, ' + str(res['agrees']) + ', doubt ' + str(res['doubt'])}", flush=True)
     nano.stop(); print(f"{done} recordings, {audio / 60:.1f} min of sound in {spent / 60:.1f} min ({audio / max(spent, .1):.1f}x)")

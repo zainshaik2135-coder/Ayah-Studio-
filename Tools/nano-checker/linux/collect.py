@@ -1,7 +1,7 @@
 """Builds data/recordings.json (what the checker lists) and the small audio copies, from freely licensed sources only.
-    python collect.py events|crowd|wikimedia...     needs: pip install pyarrow, ffmpeg. Raw files: ${NANO_DATA:-~/nano-data}
+    python collect.py events|crowd|archive|wikimedia...     needs: pip install pyarrow, ffmpeg. Raw files: ${NANO_DATA:-~/nano-data}
 Running it again keeps the entries of the other sources. Licences are checked per file; what is skipped is listed in data/skipped.json."""
-import collections, hashlib, json, os, re, subprocess, sys, unicodedata, urllib.parse, urllib.request
+import collections, hashlib, html, json, os, re, subprocess, sys, time, unicodedata, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -113,6 +113,82 @@ def crowd():
     return got, [{"what": f"{repo}: {v} clips", "why": k} for k, v in why.most_common()]
 
 
+def surah_of(title):
+    """Wikimedia names: "Chapter 74, Al-Mursalat (Murattal) v2 - ...". One number there is wrong: the name decides when both are known."""
+    m = re.match(r"(?:File:)?Chapter (\d+)[.,]? (?:Surah )?(.+?) \(", title)
+    return (surah_no(m[2]) or int(m[1])) if m and 1 <= int(m[1]) <= 114 else None
+
+
+def web(url, to):  # Wikimedia asks for a slow pace: one at a time, and wait as long as it says
+    if to.exists(): return
+    for _ in range(30):
+        r = subprocess.run(["curl", "-sSL", "-m", "1500", "-A", "recitation-checker/1.0 (generic script)", "-D", str(to) + ".head", "-o", str(to) + ".part", url], capture_output=True, text=True); h = Path(str(to) + ".head").read_text(errors="replace") if r.returncode == 0 else ""
+        code = re.findall(r"^HTTP/\S+ (\d+)", h, re.M)[-1:]; n = re.findall(r"(?im)^content-length: (\d+)", h)[-1:]
+        if code == ["200"] and (not n or os.path.getsize(str(to) + ".part") == int(n[0])): os.replace(str(to) + ".part", to); os.remove(str(to) + ".head"); return
+        w = re.findall(r"(?im)^retry-after: (\d+)", h); time.sleep(min(120, int(w[0]) if w else 15) + 1)
+    raise RuntimeError(f"{url}: could not be fetched")
+
+
+CC = {"CC0": "https://creativecommons.org/publicdomain/zero/1.0/"}
+
+
+def wikimedia():
+    """info.json = imageinfo with extmetadata of every candidate file (title -> data), saved from the Commons API."""
+    info = json.loads((DATA / "wm/info.json").read_text(encoding="utf-8")); out, skipped = [], []; (RAW / "wikimedia").mkdir(parents=True, exist_ok=True); text = lambda s: html.unescape(re.sub("<[^>]+>", "", s or "")).strip()
+    for t, x in info.items():
+        m = {k: v["value"] for k, v in x["extmetadata"].items()}; lic = m.get("LicenseShortName", ""); own = "own work" in text(m.get("Credit")).lower(); page = x["descriptionurl"]
+        if not re.fullmatch(r"CC0|CC BY(-SA)? [\d.]+( [a-z]+)?", lic): skipped.append({"what": t, "page": page, "why": f"licence: {lic or 'none given'}"}); continue
+        if not own: skipped.append({"what": t, "page": page, "why": f"not the uploader's own work (source given: {text(m.get('Credit'))[:80] or 'none'})"}); continue
+        if t in NOT_RECITATION: skipped.append({"what": t, "page": page, "why": NOT_RECITATION[t]}); continue
+        d = text(m.get("ImageDescription")); s = surah_of(t); who = re.search(r"by (Aaqib Azeez)", d); i = "wm-" + hashlib.sha256(t.encode()).hexdigest()[:10]; style = "mujawwad" if "mujawwad" in t.lower() else "murattal" if "murattal" in t.lower() else None
+        no = re.match(r"File:Chapter (\d+)", t); note = f"The file's name says chapter {no[1]}, but that is not the number of the surah it names." if s and no and int(no[1]) != s else None
+        v2 = " v2" if " v2" in t else ""
+        out.append({"id": i, "source": "wikimedia", "title": (SURAHS[s - 1]["transliteration"] if s else re.sub(r"^File:|\.\w+$", "", t)) + (f", {style}{v2}" if style else v2), "reciter": who[1] if who else f"Not stated (uploader {x['user']})",
+                    "seconds": round(x.get("duration") or 0, 2), "url": x["url"].split("?")[0], "raw": f"wikimedia/{i}{Path(urllib.parse.unquote(urllib.parse.urlsplit(x['url']).path)).suffix.lower()}", "page": page, "licence": lic, "licenceUrl": CC.get(lic) or m.get("LicenseUrl"),
+                    "credit": f"{text(m.get('Artist'))}, Wikimedia Commons, “{t[5:]}”", "description": d[:400], **({"note": note} if note else {}), "known": [{"surah": s}] if s else None})
+        v = re.match(r"File:Verses? (\d+)(?:-(\d+))?, (.+?) (?:\(|-)", t)  # "Verse 34, An-Nisa - ..."
+        if v and (s := surah_no(v[3]) or {"Al-Baqara": 2, "Al-Hashr": 59, "al-Kahf": 18}.get(v[3])): out[-1].update(title=f"{SURAHS[s - 1]['transliteration']} {v[1]}" + (f"–{v[2]}" if v[2] else ""), known=[{"surah": s, "from": int(v[1]), "to": int(v[2] or v[1])}])
+    # short ones first: they are the first Nano hears, and the first the user can check
+    return sorted(out, key=lambda r: (not 40 <= r["seconds"] <= 240, r["seconds"])), skipped
+
+
+NOT_RECITATION = {}
+ARCHIVE = {  # looked at one by one: who made the recording, and may they license it
+    "ImamSayid": "The imam uploaded his own prayers himself.", "surah-": "The mosque uploaded a recitation at its own meeting.", "aporee_8034_9802": "The sound recordist's own recording inside the mosque."}
+ARCHIVE_KNOWN = {"surah-naba-qari-akhtar-ziya": [{"surah": 78}], "surah-hashar-mudassir-laqa-ul-hafeez-17-11-2024": [{"surah": 59}], "surah-hashar-qari-ibrahim-meer-muhammadi-17-11-2024": [{"surah": 59}],
+                 "surah-ibraheem-27-31-qari-akhtar-ziya-07-12-2025": [{"surah": 14, "from": 27, "to": 31}]}
+ARCHIVE_WHO = {"surah-naba-qari-akhtar-ziya": "Akhtar Ziya", "surah-hashar-mudassir-laqa-ul-hafeez-17-11-2024": "Mudassir Laqa ul Hafeez", "surah-hashar-qari-ibrahim-meer-muhammadi-17-11-2024": "Ibrahim Meer Muhammadi",
+               "surah-ibraheem-27-31-qari-akhtar-ziya-07-12-2025": "Akhtar Ziya", "aporee_8034_9802": "Not stated (inside Sultanahmet Mosque)"}
+
+
+def archive():
+    out, skipped = [], [{"what": w, "why": y} for w, y in ARCHIVE_SKIPPED]
+    for f in sorted((DATA / "ia").glob("*.json")):
+        k = f.stem; why = next((v for p, v in ARCHIVE.items() if k.startswith(p)), None)
+        if not why: continue
+        m = json.loads(f.read_text(encoding="utf-8"))["metadata"]; p = RAW / "archive" / (k + ".mp3"); lic = re.search(r"licenses/(by(?:-sa)?)/([\d.]+)/", m.get("licenseurl", "")); page = "https://archive.org/details/" + k
+        if not lic: skipped.append({"what": k, "page": page, "why": "licence: " + m.get("licenseurl", "none")}); continue
+        if not p.exists(): skipped.append({"what": k, "page": page, "why": "could not be downloaded here (its file server is not reachable from the cloud computer)"}); continue
+        i = "ia-" + k[:60]; s = ARCHIVE_KNOWN.get(k)
+        title = SURAHS[s[0]["surah"] - 1]["transliteration"] + (f" {s[0]['from']}–{s[0]['to']}" if "from" in s[0] else "") + ", live" if s else m["title"]
+        if n := re.search(r"Taraveeh ?(\d\d)(\d\d)$", title): title = f"Taraweeh, night {int(n[1])}, part {int(n[2])}"
+        out.append({"id": i, "source": "archive", "title": title, "reciter": ARCHIVE_WHO.get(k, "Imam Sayid"), "seconds": seconds(p), "file": opus(p, i), "raw": f"archive/{p.name}", "page": page, "licence": f"CC {lic[1].upper()} {lic[2]}", "licenceUrl": m["licenseurl"].replace("http:", "https:"),
+                    "credit": f"{m['creator'].rstrip('.')}, “{m['title']}”, archive.org", "changes": "converted to a small Opus copy, same licence", "description": why, "known": s})
+    return out, skipped
+
+
+ARCHIVE_SKIPPED = [
+    ("Imam Sayid, about 170 further recordings (archive.org)", "their licence forbids commercial use (CC BY-NC-SA)"),
+    ("Makkah and Madinah Taraweeh, Mishary Alafasy CDs, Saad al-Ghamdi, Muammar ZA, Ali Basfar, Nasser al-Qatami, Mustafa Ismail and similar (archive.org)", "uploaded by somebody else than the reciter or the broadcaster: the licence given there is worth nothing"),
+    ("Dhikr Al-Huda app recordings (archive.org)", "an app's collection of famous reciters, no sign that it owns them"),
+    ("ICR Ramadan 1446 Taraweeh, uploader Asim Javed (archive.org)", "a visitor's recordings; whether the reciters agreed is not shown, and the page details could not be read"),
+    ("quran-murattal-atcovi, quran-murattal-aaqib-azeez-by-sa (archive.org)", "copies of the Wikimedia recordings"),
+    ("Marrakesh souk and Cairo domino player (radio aporee)", "a radio or a record playing in the background: not the recordist's to license"),
+    ("Fes Koran school, Mali 'Turbo Quran' and others (radio aporee)", "only a 'public domain mark', which is not a licence"),
+    ("Dr. Mohammad Adam, surahs with Urdu (archive.org)", "readings from somebody else's book with translation; reciter not stated"),
+    ("freesound.org", "the site refuses automatic access")]
+
+
 def save(name, value):
     p = APP / "data" / name; t = p.with_suffix(".part"); t.write_text(json.dumps(value, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"); os.replace(t, p)
 
@@ -125,11 +201,11 @@ def tidy():  # audio copies of recordings that are no longer listed
 
 if __name__ == "__main__":
     for src in sys.argv[1:]:
-        new, skipped = {"events": events, "crowd": crowd}[src]()
+        new, skipped = {"events": events, "crowd": crowd, "wikimedia": wikimedia, "archive": archive}[src]()
         for r in new: r["holdout"] = holdout(r["id"])
         assert len({r["id"] for r in new}) == len(new)
         f = APP / "data/recordings.json"; old = json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
-        save("recordings.json", [r for r in old if r["source"] != src] + new)
+        save("recordings.json", sorted([r for r in old if r["source"] != src] + new, key=lambda r: ("wikimedia", "events", "archive", "crowd").index(r["source"])))
         f = APP / "data/skipped.json"; old = json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
         save("skipped.json", [s for s in old if s.get("source") != src] + [{"source": src, **s} for s in skipped])
         print(src, len(new), "recordings,", round(sum(r["seconds"] for r in new) / 60), "min; held out", sum(r["holdout"] for r in new), "| countries", len({r.get("country") for r in new}))
