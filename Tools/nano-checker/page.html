@@ -11,7 +11,7 @@ button.main,button.on{background:var(--accent);color:#0D0D0F}button.main:hover,b
 button:disabled{background:var(--off-fill);color:var(--off);cursor:default}select,input{min-height:44px;padding:0 10px}h1,h2,h3{font-weight:600;margin:0}
 kbd{font:600 12px Inter;opacity:.7;margin-inline-start:8px}.dim{color:var(--dim)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #side{background:var(--panel);display:flex;flex-direction:column;min-height:0;height:100vh}#top{padding:16px 14px 10px;display:grid;gap:8px}#top h1{font-size:18px;display:flex;gap:10px;align-items:center}#top h1 img{height:24px}
-#top .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}#top .seg button{padding:0 4px;font-size:13px;min-height:38px}#top select,#top input{width:100%}
+#top .seg{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}#top .seg button{padding:0 4px;font-size:13px;min-height:38px}#top select,#top input{width:100%}
 #list{overflow:auto;flex:1;padding:0 8px 12px}#list button{width:100%;min-height:0;text-align:start;background:none;padding:9px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;font-weight:400}
 #list button:hover,#list button:focus-visible{background:var(--fill)}#list button.cur{background:var(--fill-press)}#list b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#list small{font-size:12.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #list small:last-child{text-align:end}#list .st{font-size:12.5px;font-weight:600;color:var(--dim);text-align:end}#list .st.done{color:var(--head)}#list .st.red{color:var(--red)}#list p{padding:0 10px}
@@ -61,7 +61,7 @@ kbd{font:600 12px Inter;opacity:.7;margin-inline-start:8px}.dim{color:var(--dim)
 const $=i=>document.getElementById(i),a=$('a'),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 const KINDS={extra:'Extra word',wrong:'Wrong word',missing:'Word missing',repeat:'Repeat missing',time:'Timing wrong',stretch:'Stretch (madd) wrong',other:'Something else'}
 const SRC={wikimedia:'Wikimedia recordings',archive:'Live prayers and mosques',events:'Memorisation practice',crowd:'Short clips, many people'}
-const STATES={todo:'To do',done:'Done',empty:'No captions'}
+const STATES={todo:'To do',done:'Done',empty:'No captions',waiting:'Not heard yet'}
 let recs=[],surahs=[],rec=null,res=null,chk=null,items=[],els=[],sel=-1,cur=null,view='todo',opening=0
 const store={get:k=>{try{return localStorage.getItem('nano-checker.'+k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem('nano-checker.'+k,v)}catch{}}}
 const clock=(t,d)=>Math.floor(t/60)+':'+(d?(t%60).toFixed(1).padStart(4,'0'):String(Math.floor(t%60)).padStart(2,'0'))
@@ -70,13 +70,13 @@ const country=c=>{try{return new Intl.DisplayNames('en',{type:'region'}).of(c)}c
 
 // ---- list
 const isDone=r=>!!(r.check&&(r.check.right||r.check.listened)),noCaps=r=>r.state!=='ok'
-const inView=(r,v)=>v==='done'?isDone(r):v==='empty'?!isDone(r)&&noCaps(r):!isDone(r)&&!noCaps(r)
+const inView=(r,v)=>v===(isDone(r)?'done':r.state==='waiting'?'waiting':noCaps(r)?'empty':'todo')
 function shown(){const s=$('src').value,f=$('find').value.trim().toLowerCase();return recs.filter(r=>inView(r,view)&&(!s||r.source===s)&&(!f||r.hay.includes(f)))}
 function status(r){if(isDone(r))return[r.check.marks?r.check.marks+(r.check.marks>1?' mistakes':' mistake'):'✓ Right','done'];if(r.check?.marks)return[r.check.marks+' marked',''];if(r.state==='failed')return['Failed','red'];if(r.state==='waiting')return['Not heard yet',''];if(r.state==='empty')return['No ayah found','red'];return[r.look?r.look+' doubtful':'No doubts','']}
 function list(){const box=$('list'),s=$('src').value,now=shown();box.replaceChildren(...now.map(r=>{const b=el('button',r===rec?'cur':''),[t,c]=status(r);b.append(el('b','',r.title),el('span','st '+c,t),el('small','',[r.reciter,r.country&&country(r.country)].filter(Boolean).join(' · ')),el('small','',clock(r.seconds)));b.onclick=()=>{open(r);document.body.classList.remove('list')};if(r===rec)b.setAttribute('aria-current','true');return b}))
  if(!now.length)box.append(el('p','dim',view==='todo'?'Nothing left here.':'Nothing here.'))
  for(const b of $('states').children){const n=recs.filter(r=>inView(r,b.dataset.v)&&(!s||r.source===s)).length;b.textContent=STATES[b.dataset.v]+' '+n;b.classList.toggle('on',b.dataset.v===view);b.setAttribute('aria-pressed',b.dataset.v===view)}
- const d=recs.filter(isDone).length;$('count').textContent=`${d} of ${recs.length} done${view==='todo'?' · most doubtful first':''}`}
+ const d=recs.filter(isDone).length,h=recs.filter(r=>r.state!=='waiting').length;$('count').textContent=`You checked ${d} · Nano heard ${h} of ${recs.length}${view==='todo'?' · most doubtful first':''}`}
 function sort(){recs.sort((x,y)=>(y.doubt||0)-(x.doubt||0)||x.title.localeCompare(y.title,'en',{numeric:true}))}
 for(const v in STATES){const b=el('button');b.dataset.v=v;b.onclick=()=>{view=v;list()};$('states').append(b)}
 $('src').onchange=()=>{store.set('src',$('src').value);list()};$('find').oninput=list;$('menu').onclick=()=>document.body.classList.add('list')
