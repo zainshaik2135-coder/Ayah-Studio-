@@ -323,9 +323,13 @@ const PARTS = {
     await click('Choose the surah'); await wait(200); await shot('surah-list');
     await js(`[...document.querySelectorAll('.list-row')].find(r=>r.textContent.includes('Al-Fatihah')).click()`); await click('Start');
     await until(`ayah.player.playing&&ayah.player.time>0.3`, 'playing');
-    for (let i = 0; i < 6; i++) { await wait(420); await js(`const b=document.querySelector('.tap-next'); b.dispatchEvent(new PointerEvent('pointerdown',{pointerId:1,bubbles:true,cancelable:true}));`).catch(e => { if (!/setPointerCapture|pointer/i.test(e.message)) throw e; }); }
+    for (let i = 0; i < 6; i++) { await wait(420); await js(`const b=document.querySelector('.tap-words .word.now'); b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); b.click();`); }
     await shot('tapping'); await js(`ayah.player.pause()`);
     assert.equal(await js(`return ayah.doc.tapTakes[0].taps.length`), 6);
+    // paused: a click adds too, an earlier word again = a repeat; undo takes them back
+    for (const by of [0.6, 1.2]) { await js(`ayah.captions.seek(ayah.captions.tap.segments.at(-1).end+0.6,false)`); await wait(100); await js(by < 1 ? `const b=document.querySelector('.tap-words .word.now'); b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); b.click();` : `document.querySelector('.tap-words .word').click()`); }
+    assert.deepEqual(await js(`return ayah.doc.tapTakes[0].taps.map(x=>x.item.word)`), [0, 1, 2, 3, 4, 5, 6, 0]); await shot('tap-repeat');
+    await click('Undo'); await click('Undo'); assert.equal(await js(`return ayah.doc.tapTakes[0].taps.length`), 6);
     await wait(150); await click('Done: make the captions'); await wait(500); await shot('captions-list');
     assert.equal(await js(`return ayah.doc.manualCaptions.length`), 6);
     await js(`const b=document.querySelector('.groups .size button:last-of-type'); document.querySelector('.groups [title="One word more"]').click(); document.querySelector('.groups [title="One word more"]').click();`);

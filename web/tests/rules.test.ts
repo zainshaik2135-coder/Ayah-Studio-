@@ -72,18 +72,15 @@ test('openers are tapped word by word and lead into the surah', () => {
   assert.deepEqual(sizes(3), [3, 2, 3, 1, 2]);
   assert.equal(sizes(1).length, 11);
 });
-test('tapping: bounce, going back, seeking back, silences and the tap delay (same numbers as the app)', () => {
+test('tapping: bounce, going back, silences and the tap delay', () => {
   let t = new TapTimer(text);
   t.pick(W(112, 0));
   for (const at of [5, 6, 7]) t.tap(t.next(at), at);
   assert.equal(t.tap(t.next(7.02), 7.02), false);
   t.tap(W(112, 0), 8); t.tap(t.next(9), 9);
   assert.deepEqual(t.taps.map(x => x.item.word), [0, 1, 2, 0, 1]);
-  t.seeked(5.5); assert.equal(t.next(6.1).word, 1);
-  t.tap(t.next(6.1), 6.1); assert.equal(t.taps.length, 2);
-  t.undo(); assert.equal(t.taps.length, 5); t.redo(); assert.equal(t.taps.length, 2);
-  t.seeked(60); t.tap(W(2, 500), 61);
-  assert.equal(t.segments(0, 100)[2]!.start, 60);
+  assert.equal(t.next(6.1).word, 2); // goes on from the segment before the playhead
+  t.undo(); assert.equal(t.taps.length, 4); t.redo(); assert.equal(t.taps.length, 5);
 
   t = new TapTimer(text); t.pick(W(112, 0));
   const gaps = [[0, 1], [3, 4], [6, 7], [9, 10]].map(([start, end]) => ({ start: start!, end: end! }));
@@ -96,6 +93,35 @@ test('tapping: bounce, going back, seeking back, silences and the tap delay (sam
   const take = newTake('m'); t.save(take);
   const u = new TapTimer(text); u.load(structuredClone(take));
   assert.deepEqual(u.segments(r, 12), t.segments(r, 12));
+});
+test('a click puts a word behind the playhead: paused, repeats, inside a segment, in a hole', () => {
+  const t = new TapTimer(text), at = () => t.segments(0.2, 60).map(s => [s.item.word, s.start, s.end]), put = (w: number, x: number) => t.tap(W(112, w), x, 0, 0.2, 1, 60);
+  t.pick(W(112, 0)); t.from = 1;
+  assert.ok(put(0, 3) && put(1, 5)); // from the start, then from the segment before; no tap delay while paused
+  assert.deepEqual(at(), [[0, 1, 3], [1, 3, 5]]);
+  assert.equal(put(2, 5), false); // no room: nothing changes, nothing to undo
+  t.seeked(); assert.ok(put(0, 7)); assert.equal(t.next(7).word, 1); // a repeat is one more segment and goes on from there
+  assert.ok(put(1, 9));
+  assert.deepEqual(at(), [[0, 1, 3], [1, 3, 5], [0, 5, 7], [1, 7, 9]]);
+  t.seeked(); assert.ok(put(0, 4)); // inside: takes the start, the old word keeps the rest, later ones stay
+  assert.deepEqual(at(), [[0, 1, 3], [0, 3, 4], [1, 4, 5], [0, 5, 7], [1, 7, 9]]);
+  t.undo(); assert.equal(t.taps.length, 4);
+  t.remove(t.segments(0.2, 60), false, 1); t.seeked(); assert.equal(t.next(4).word, 1);
+  assert.ok(put(1, 4.5)); // the hole of a deleted word
+  assert.deepEqual(at(), [[0, 1, 3], [1, 3, 4.5], [0, 5, 7], [1, 7, 9]]);
+  t.seeked(); assert.ok(t.tap(W(112, 2), 11.2, 1, 0.2, 1, 60)); // playing: the tap delay counts
+  near([at().at(-1)!], [[2, 9, 11]]);
+  assert.ok(put(5, 14)); // words skipped on the way share the time
+  assert.deepEqual(at().slice(5).map(x => x[0]), [3, 4, 5]); assert.equal(at().at(-1)![2], 14);
+  assert.equal(new Set(t.taps.map(x => x.id)).size, t.taps.length);
+
+  const u = new TapTimer(text); u.pick(W(112, 0)); u.gaps = [{ start: 2, end: 3 }, { start: 6, end: 7 }];
+  assert.ok(u.tap(W(112, 0), 2.5, 0) && u.tap(W(112, 1), 5, 0)); // silences stay free
+  assert.equal(u.tap(W(112, 2), 2.7, 0), false);
+  assert.deepEqual(u.segments(0, 60).map(s => [s.start, s.end]), [[0, 2], [3, 5]]);
+  const v = new TapTimer(text); v.pick(W(112, 0)); v.from = 8;
+  assert.ok(v.tap(W(112, 0), 4, 0, 0, 2)); // before the found start: from the beginning of the video
+  assert.deepEqual(v.segments(0, 60).map(s => [s.start, s.end]), [[2, 4]]);
 });
 test('grouping again and again never loses a word or its time', () => {
   const t = new TapTimer(text); t.pick(W(2, 0));

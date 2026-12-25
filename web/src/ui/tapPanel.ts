@@ -1,13 +1,13 @@
-// Tap captioning: the recitation plays and the user taps the big arrow at the end of every word (or segment). Rules in
-// rules/tap.ts; the taps are kept in the project, captions are only made when the user adds them.
+// Tap captioning: the surah as one paragraph; a click on a word puts it behind the playhead, playing or paused (Space
+// while playing = the next word). Rules in rules/tap.ts; the taps are kept in the project, captions are only made when the user adds them.
 import { AUZU, BISMILLAH, CapKind, PHRASES, phraseByBook, type Caption, type TapItem, type TapTake } from '../model/document.ts';
 import { Grouping, findSilences, isNone, isOpener, itemAt, same, segmentFirst, shape, target, type Segment } from '../rules/captions.ts';
-import { HOLD, TapTimer, reaction, silenceBefore, type Grab } from '../rules/tap.ts';
+import { TapTimer, reaction, silenceBefore, type Grab } from '../rules/tap.ts';
 import { clamp, type Edge } from '../rules/timeline.ts';
 import { PEAKS_PER_SECOND } from '../media/library.ts';
 import { findStart } from '../media/listen.ts';
 import { quran } from '../quran/quran.ts';
-import { button, el, icon, iconButton, numberRow, pickList, setIcon, setText, show, sizeBox, toast, type IconName } from './kit.ts';
+import { button, el, icon, iconButton, numberRow, pickList, setText, show, sizeBox, toast, type IconName } from './kit.ts';
 
 export interface TapScreen {
   floor(): number; ceiling(): number; now(): number; playing(): boolean; play(): void; speed(): number;
@@ -37,7 +37,6 @@ export class TapPanel {
   private readonly timer = new TapTimer(quran.text);
   private segments: Segment[] = [];
   private delay = 0;
-  private hold: { at: number; time: number; pass: number } | null = null;
   private setupOpen = true;
   private grab: { g: Grab; moved: boolean } | null = null;
   private readonly main = el('div.tap-main');
@@ -51,9 +50,6 @@ export class TapPanel {
   private readonly deleteB = iconButton('Delete the selected segment', 'trash', () => this.remove(), 'sq red');
   private readonly doneB = iconButton('Done: make the captions', 'check', () => this.add(), 'sq primary done');
   private readonly phrases = el('div.tap-row.tap-phrases');
-  private readonly next = key(' ', 'arrowleft', 'tap-next', e => this.nextPressed(e));
-  private readonly nextWord = el('span.quran');
-  private readonly prev = key('Last word', null, 'tap-prev', () => this.back());
   private readonly says: Record<'auz' | 'bis' | 'more' | 'quiet', HTMLButtonElement>;
   private readonly surahB = button('Choose the surah', () => pickSurah(this.target().book, n => this.choose(n, 1)));
   private readonly ayah = el<'input'>('input.field.ayah');
@@ -62,7 +58,7 @@ export class TapPanel {
   private readonly sample = el('div.tap-sample.quran');
   private readonly delayRow = numberRow('Tap delay', -100, 500, 10, () => Math.round(this.delay * 1000), v => { this.take.ownDelay = true; this.take.delay = v / 1000; this.update(); }, v => `${v} ms`);
   private readonly auto = button('Auto', () => { this.take.ownDelay = false; this.update(); });
-  private readonly begin = button('Start', () => { this.showSetup(false); if (!this.s.playing()) this.s.play(); }, 'primary wide');
+  private readonly begin = button('Start', () => { this.showSetup(false); if (!this.hasTaps && !this.s.playing()) this.s.play(); }, 'primary wide');
   private readonly findB = button('Find the ayah', () => void this.find(), '', 'spark');
   private readonly findFill = el('i');
   private readonly findBox = el('div.finding', el('span.label', 'Finding the ayah'), el('div.progress', this.findFill), button('Cancel', () => this.stopFinding()));
@@ -85,14 +81,11 @@ export class TapPanel {
     this.says = { auz: key("A'udhu", 'shield', 'say', () => this.open(AUZU)), bis: key('Bismillah', 'book', 'say', () => this.open(BISMILLAH)), more, quiet: key('Silence', 'mute', 'say', () => this.silence()) };
     this.phrases.append(...PHRASES.filter(p => p.prayer).map(p => key(p.label, null, 'say', () => { this.open(p.book); show(this.phrases, false); })));
     show(this.phrases, false);
-    this.next.append(this.nextWord);
-    this.next.addEventListener('pointerup', () => this.letGo());
-    this.next.addEventListener('pointercancel', () => { this.hold = null; });
-    this.prev.title = 'Go back to the last word';
+    this.list.addEventListener('scroll', () => this.scrolled(), { passive: true });
     this.list.addEventListener('pointerdown', () => { this.ownScroll = performance.now() + 2500; });
     this.list.addEventListener('wheel', () => { this.ownScroll = performance.now() + 2500; }, { passive: true });
     this.main.append(el('div.nav', this.where, this.amount, el('span.grow'), this.undoB, this.redoB, this.deleteB, this.doneB), this.opener, this.list,
-      el('div.tap-row', this.says.auz, this.says.bis, this.says.more, this.says.quiet), this.phrases, el('div.tap-row', this.next, this.prev));
+      el('div.tap-row', this.says.auz, this.says.bis, this.says.more, this.says.quiet), this.phrases);
     this.ayah.inputMode = 'numeric';
     this.ayah.ariaLabel = 'Ayah';
     this.ayah.onchange = () => this.choose(this.target().book, Number(this.ayah.value) || 1);
@@ -108,9 +101,6 @@ export class TapPanel {
   get hasTaps(): boolean { return this.timer.taps.length > 0; }
   /** Where to go on: just after the last tap. */
   get resumeAt(): number { const x = this.timer.taps.at(-1); return x ? Math.min(this.s.ceiling(), x.t + 0.1) : Math.max(this.s.floor(), this.timer.from - 2); }
-  private get ended(): boolean { return !this.s.playing() && this.s.now() >= this.s.ceiling() - 0.02; }
-  private get waiting(): boolean { return !this.s.playing() && !this.ended; }
-  private get held(): boolean { return !!this.hold && this.s.playing() && performance.now() / 1000 - this.hold.at >= HOLD; }
   private get late(): number { return this.delay * this.s.speed(); }
   private target(): TapItem { return target(this.timer.next(this.s.now())); }
   private ayahNow(): number { const t = this.target(); return isNone(t) ? 1 : quran.text.word(t).ayah; }
@@ -147,7 +137,7 @@ export class TapPanel {
     this.delayRow.refresh();
     const due = this.timer.due(this.s.now());
     setText(this.sample, due ? quran.text.book(due.first.book).slice(due.first.word, due.last.word + 1).map(w => w.text).join(' ') : '');
-    setText(this.begin.lastElementChild as HTMLElement, this.hasTaps ? 'Continue' : 'Start');
+    setText(this.begin.lastElementChild as HTMLElement, this.hasTaps ? 'Back to the words' : 'Start');
     this.begin.disabled = !known || !!this.finding;
   }
   // ---------------------------------------------------------------- finding the ayah
@@ -195,31 +185,24 @@ export class TapPanel {
 
   // ---------------------------------------------------------------- tapping
   /** The user moved the clock by hand. */
-  seeked(media: number): void { this.hold = null; this.timer.seeked(media); this.seen = ''; }
-  private record(item: TapItem, t: number): boolean {
-    if (isNone(item)) return false;
-    if (this.waiting) { this.timer.pick(item); this.update(); return false; }
-    if (!this.timer.tap(item, t, this.s.speed())) return false;
+  seeked(): void { this.timer.seeked(); this.seen = ''; }
+  private record(item: TapItem, t: number): void {
+    const playing = this.s.playing(), end = this.segments.at(-1)?.end ?? 0;
+    if (!this.timer.tap(item, t, playing ? this.s.speed() : 0, this.delay, this.s.floor(), this.s.ceiling())) {
+      if (!playing || t < end) toast('No room for a word here. Move the playhead to where the word ends.', true);
+      return;
+    }
     this.ownScroll = 0;
     this.s.select(null);
     this.update();
-    return true;
   }
-  /** The arrow (also the space bar while words are shown). */
-  nextPressed(e?: Event): void {
-    if (this.waiting) { this.s.play(); return; }
+  /** The timed segment under the playhead. Just after a tap it may still reach a moment further (early tappers). */
+  private under(t: number): Segment | null { const s = this.segments.find(x => x.start <= t && t < x.end); return s && (s !== this.segments.at(-1) || t < s.end - 0.12) ? s : null; }
+  /** The space bar while the recitation plays: the next word ends now. Over words that are timed already there is nothing to add: pause. */
+  nextPressed(): void {
     const t = this.s.now(), due = this.timer.due(t);
-    if (due && this.record(due.last, t) && e instanceof PointerEvent) this.hold = { at: performance.now() / 1000, time: t, pass: this.timer.pass };
+    if (this.under(t)) this.s.play(); else if (due) this.record(due.last, t);
   }
-  private letGo(): void {
-    const h = this.hold, silent = this.held && h!.pass === this.timer.pass;
-    this.hold = null;
-    this.seen = '';
-    if (!silent) return;
-    this.timer.silence(Math.max(0, h!.time - this.late), this.s.now() - this.late);
-    this.update();
-  }
-  private back(): void { if (this.timer.back(this.s.now())) { this.ownScroll = 0; this.update(); } }
   /** The reciter says an opener now; again = not an opener after all. */
   private open(book: number): void {
     const cur = this.timer.next(this.s.now());
@@ -234,7 +217,6 @@ export class TapPanel {
       const start = silenceBefore(this.timer.gaps, this.segments, t);
       if (start === null) { toast(playing ? 'Tap Silence when the silence ends.' : 'No room for a silence here.', true); return; }
       this.timer.quiet(start, t);
-      this.hold = null;
       this.update();
     }
     this.s.select(playing ? null : 'g' + at());
@@ -291,7 +273,7 @@ export class TapPanel {
   private shown: { key: string; c: Caption } | null = null;
   /** What the preview shows: the timed segment under the playhead, else the one being recited. */
   shownAt(t: number): Caption | null {
-    const s = this.segments.findLast(x => x.start <= t && t < x.end), due = s ? null : this.held ? null : this.timer.due(t);
+    const s = this.segments.findLast(x => x.start <= t && t < x.end), due = s ? null : this.timer.due(t);
     let first: TapItem, last: TapItem;
     if (s) { first = segmentFirst(s); last = s.item; }
     else if (due && this.timer.live(this.segments, t, due.n) !== null) { first = due.first; last = due.last; } else return null;
@@ -306,28 +288,57 @@ export class TapPanel {
     b.type = 'button';
     let at = 0;
     b.onpointerdown = () => { at = this.s.now(); }; // the moment the finger landed
-    b.onclick = () => { const cur = this.timer.next(at); this.record(isOpener(item) ? itemAt(cur, item.word) : item, at || this.s.now()); };
+    b.onclick = () => { const t = at || this.s.now(), cur = this.timer.next(t); at = 0; if (!isOpener(item)) this.record(item, t); else if (cur.book === item.book) this.record(itemAt(cur, item.word), t); };
     return b;
   }
-  /** A window of ayahs around the word: a long surah is never built whole. */
+  /** A window of ayahs around the word, more when scrolled to: a long surah is never built whole. */
   private build(it: TapItem): void {
-    const words = quran.text.book(it.book), b = this.built;
-    if (it.book !== b.book || it.word < b.from || it.word >= b.to || (b.to - b.from > 400 && b.to - it.word < 40 && b.to < words.length)) {
+    const b = this.built, far = b.to - b.from > 400 && (b.to - it.word < 40 || it.word - b.from < 5) && b.to < quran.text.book(it.book).length;
+    if (it.book !== b.book || it.word < b.from || it.word >= b.to || far) {
       this.list.replaceChildren();
       this.tiles.clear();
       this.lit = [];
-      let from = Math.max(0, it.word - 40);
-      while (from > 0 && words[from - 1]!.ayah === words[from]!.ayah) from--;
-      Object.assign(b, { book: it.book, from, to: from });
+      Object.assign(b, { book: it.book, from: it.word, to: it.word });
+      this.earlier(40);
       this.ownScroll = 0;
     }
-    const before = b.to;
-    while (b.to < words.length && b.to - it.word < 60) {
-      const ayah = words[b.to]!.ayah, line = el('div.tap-ayah', el('span.num', String(ayah)));
-      for (; b.to < words.length && words[b.to]!.ayah === ayah; b.to++) { const t = this.tile({ book: it.book, word: b.to, thenSurah: 0, thenWord: 0 }); this.tiles.set(b.to, t); line.append(t); }
-      this.list.append(line);
+    if (b.to - it.word < 60) this.later(it.word + 60);
+  }
+  private ayahTiles(from: number, to: number): HTMLElement[] {
+    const words = quran.text.book(this.built.book), out: HTMLElement[] = [];
+    for (let i = from; i < to; i++) {
+      const t = this.tile({ book: this.built.book, word: i, thenSurah: 0, thenWord: 0 });
+      this.tiles.set(i, t);
+      out.push(t);
+      if (words[i + 1]?.ayah !== words[i]!.ayah) out.push(el('span.num', String(words[i]!.ayah)));
     }
-    if (b.to !== before) this.markDone();
+    return out;
+  }
+  private later(upTo: number): void {
+    const words = quran.text.book(this.built.book), from = this.built.to;
+    let to = Math.min(words.length, Math.max(from, upTo));
+    while (to > from && to < words.length && words[to]!.ayah === words[to - 1]!.ayah) to++;
+    if (to === from) return;
+    this.built.to = to;
+    this.list.append(...this.ayahTiles(from, to));
+    this.markDone();
+  }
+  private earlier(n: number): void {
+    const words = quran.text.book(this.built.book), to = this.built.from;
+    let from = Math.max(0, to - n);
+    while (from > 0 && words[from - 1]!.ayah === words[from]!.ayah) from--;
+    if (from === to) return;
+    this.built.from = from;
+    const top = this.list.scrollTop, height = this.list.scrollHeight;
+    this.list.prepend(...this.ayahTiles(from, to));
+    this.list.scrollTop = top + this.list.scrollHeight - height; // the words in sight stay where they are
+    this.markDone();
+  }
+  private scrolled(): void {
+    const l = this.list;
+    if (!this.tiles.size || !l.clientHeight) return;
+    if (l.scrollTop < 60) this.earlier(40);
+    if (l.scrollHeight - l.scrollTop - l.clientHeight < 200) this.later(this.built.to + 60);
   }
   private showOpener(book: number): void {
     if (book === this.built.opener) return;
@@ -345,23 +356,23 @@ export class TapPanel {
   }
   /** Once per frame. Returns where the segment being recited started, for the growing block. */
   tick(t: number, playing: boolean): number | null {
-    const due = this.timer.due(t), silent = this.held;
-    if (!this.setupOpen) this.refreshKeys(due, silent);
-    return due && !silent && (playing || this.hasTaps) ? this.timer.live(this.segments, t, due.n) : null;
+    const due = this.timer.due(t);
+    if (!this.setupOpen) this.refreshKeys(due, this.under(t));
+    return due && (playing || this.hasTaps || !this.setupOpen) ? this.timer.live(this.segments, t, due.n) : null;
   }
-  private refreshKeys(due: ReturnType<TapTimer['due']>, silent: boolean): void {
-    const wait = this.waiting, k = [wait, this.ended, silent, this.hasTaps, due?.n, due?.first.book, due?.first.word, due?.first.thenSurah, due?.first.thenWord].join();
+  private refreshKeys(due: ReturnType<TapTimer['due']>, on: Segment | null): void {
+    const k = [on?.id, due?.n, due?.first.book, due?.first.word, due?.first.thenSurah, due?.first.thenWord].join();
     this.deleteB.disabled = !this.s.selected();
     if (k === this.seen) return;
     this.seen = k;
-    const goal = due ? target(due.first) : null;
-    this.showOpener(due && isOpener(due.first) ? due.first.book : 0);
+    const first = on ? segmentFirst(on) : due?.first, last = on ? on.item : due?.last, goal = first ? target(first) : null; // over timed words: the one under the playhead
+    this.showOpener(first && isOpener(first) ? first.book : 0);
     if (goal && !isNone(goal)) this.build(goal);
     this.lit.forEach(e => e.classList.remove('seg', 'now'));
     this.lit = [];
-    if (due) for (let i = due.first.word; i <= due.last.word; i++) {
-      const e = isOpener(due.first) ? this.openerTiles[i] : this.tiles.get(i);
-      if (e) { e.classList.add(i === due.last.word ? 'now' : 'seg'); this.lit.push(e); } // the tap comes at the end of the green word
+    if (first && last) for (let i = first.word; i <= last.word; i++) {
+      const e = isOpener(first) ? this.openerTiles[i] : this.tiles.get(i);
+      if (e) { e.classList.add(i === last.word ? 'now' : 'seg'); this.lit.push(e); } // the click comes at the end of the green word
     }
     const focus = goal && !isNone(goal) ? this.tiles.get(goal.word) ?? null : null;
     if (focus && (focus !== this.focus || !this.ownScroll) && performance.now() >= this.ownScroll) {
@@ -369,18 +380,13 @@ export class TapPanel {
       if (y < h * 0.05 || y + focus.offsetHeight > h * 0.72) this.list.scrollTo({ top: Math.max(0, focus.offsetTop - this.list.offsetTop - h * 0.25), behavior: focus === this.focus || !this.focus?.isConnected ? 'instant' : 'smooth' });
     }
     this.focus = focus;
-    setIcon(this.next, wait ? 'play' : 'arrowleft', wait ? 'Play' : 'This word ends now');
-    setText(this.next.querySelector('span')!, wait ? (this.hasTaps ? 'Continue' : 'Start') : silent ? 'Silence' : '');
-    setText(this.nextWord, due ? (due.n > 1 ? '… ' : '') + quran.text.word(due.last).text : '');
-    this.next.disabled = !due && !wait;
-    this.prev.disabled = due ? due.first.word === 0 : !this.hasTaps;
-    this.says.auz.classList.toggle('on', due?.first.book === AUZU);
-    this.says.bis.classList.toggle('on', due?.first.book === BISMILLAH);
-    this.says.more.classList.toggle('on', !!due && !!phraseByBook(due.first.book)?.prayer);
+    this.says.auz.classList.toggle('on', first?.book === AUZU);
+    this.says.bis.classList.toggle('on', first?.book === BISMILLAH);
+    this.says.more.classList.toggle('on', !!first && !!phraseByBook(first.book)?.prayer);
     setText(this.where.lastElementChild as HTMLElement, goal && !isNone(goal) ? `${quran.surah(goal.book)!.transliteration} ${quran.text.word(goal).ayah}` : 'Surah');
     setText(this.amount.lastElementChild as HTMLElement, this.timer.size === 0 ? 'Full ayah' : this.timer.size === 1 ? '1 word' : this.timer.size + ' words');
   }
-  closed(): void { this.hold = null; if (this.finding) this.stopFinding(); }
+  closed(): void { if (this.finding) this.stopFinding(); }
   get showsWords(): boolean { return !this.setupOpen; }
 }
 const BASE: TapItem = { book: 1, word: 0, thenSurah: 0, thenWord: 0 };

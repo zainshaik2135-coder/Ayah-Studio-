@@ -214,7 +214,7 @@ export class CaptionsScreen {
     if (!this.ed.player.playing && this.now >= this.map.to - 0.05) this.seek(this.map.from, false);
     this.ed.player.toggle();
   }
-  /** Space: the arrow while tapping, else play. */
+  /** Space: the next word while tapping, else play. */
   space(): void { if (tab === 'captions' && this.tapping && this.tap?.showsWords && this.ed.player.playing) this.tap.nextPressed(); else this.toggle(); }
   seek(media: number, keep: boolean, byHand = true): void {
     const on = this.ed.player.playing;
@@ -224,7 +224,7 @@ export class CaptionsScreen {
     this.ed.player.seekTo(this.map.toTimeline(this.map.clamp(media)));
     if (byHand) this.moved();
   }
-  private moved(): void { this.playing = null; if (this.tapping) this.tap?.seeked(this.now); }
+  private moved(): void { this.playing = null; if (this.tapping) this.tap?.seeked(); }
   private pickSpeed(): void {
     pickList('Playback speed', [0.5, 0.75, 1, 1.25, 1.5, 2].map(v => ({ value: v, title: v + 'x' + (v === 1 ? '  (normal)' : '') })), this.ed.player.speed, v => { this.ed.player.setSpeed(v); setText(this.speedB.lastElementChild as HTMLElement, v + 'x'); });
   }

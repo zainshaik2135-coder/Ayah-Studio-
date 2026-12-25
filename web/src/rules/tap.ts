@@ -1,14 +1,13 @@
-// Tap captioning rules, ported from the app's TapTimer.cs. A tap = this segment (one word, N words or the whole ayah)
-// ENDS now; the next one starts there, or where the voice starts again. Silences are the user's own. Pure.
+// Tap captioning rules, from the app's TapTimer.cs. A click on a word = this segment (one word, N words or the whole ayah)
+// ENDS at the playhead and starts where the segment before it ended. Web only (the app still redoes everything after the
+// playhead): clicks count while paused too, and segments after the playhead always stay. Silences are the user's own. Pure.
 import { NO_ITEM, type Gap, type TapItem, type TapMark, type TapTake } from '../model/document.ts';
 import { TapText, isNone, itemAt, same, type Segment } from './captions.ts';
 import type { Edge } from './timeline.ts';
 
-/** The arrow held this long (real seconds) = silence until it is let go. */
-export const HOLD = 0.35;
-const RETAP = 0.35, FILL_WORDS = 12, BOUNCE = 0.06, MIN_WORD = 0.1, NEAR = 0.35;
+const FILL_WORDS = 12, BOUNCE = 0.06, MIN_WORD = 0.1, NEAR = 0.35;
 
-interface Snap { taps: TapMark[]; gaps: Gap[]; cursor: TapItem }
+interface Snap { taps: TapMark[]; gaps: Gap[]; cursor: TapItem; from: number }
 interface Part { gap: boolean; i: number; start: number; end: number }
 export interface Grab { taps: TapMark[]; gaps: Gap[]; segments: Segment[]; gap: boolean; index: number }
 const endOf = (x: TapMark): number => (x.resized ? x.end : x.t);
@@ -18,11 +17,10 @@ export class TapTimer {
   taps: TapMark[] = [];
   gaps: Gap[] = [];
   cursor: TapItem = NO_ITEM;
-  /** Earliest time the voice of the next word may start when it does not follow the one before; below 0 = it follows. */
+  /** Where the voice of the next word was found to start; below 0 = it starts where the segment before ended. */
   from = 0;
   /** Words per segment, 0 = the full ayah. */
   size = 1;
-  pass = 0;
   private ids = 0;
   private past: Snap[] = [];
   private future: Snap[] = [];
@@ -33,21 +31,18 @@ export class TapTimer {
     this.taps = [...t.taps]; this.gaps = [...t.gaps]; this.cursor = t.cursor; this.from = t.from; this.size = t.size;
     this.past = []; this.future = [];
     this.ids = Math.max(0, ...t.taps.map(x => x.id));
-    this.pass = Math.max(0, ...t.taps.map(x => x.pass));
   }
   save(t: TapTake): void { t.taps = [...this.taps]; t.gaps = [...this.gaps]; t.cursor = this.cursor; t.from = this.from; t.size = this.size; }
 
   get canUndo(): boolean { return this.past.length > 0; }
   get canRedo(): boolean { return this.future.length > 0; }
-  private now(): Snap { return { taps: this.taps, gaps: this.gaps, cursor: this.cursor }; }
+  private now(): Snap { return { taps: this.taps, gaps: this.gaps, cursor: this.cursor, from: this.from }; }
   remember(): void { this.past.push(this.now()); this.future = []; }
   undo(): boolean {
     const s = this.past.pop();
     if (!s) return false;
-    const gone = this.taps[s.taps.length];
     this.future.push(this.now());
     Object.assign(this, s);
-    if (gone && this.from < 0) this.from = gone.from;
     return true;
   }
   redo(): boolean {
@@ -60,19 +55,12 @@ export class TapTimer {
   /** A cancelled gesture: back to before it, with nothing to redo. */
   cancel(): void { if (this.undo()) this.future.pop(); }
 
-  seeked(t: number): void { this.pass++; this.from = t; if (this.taps.length) this.cursor = NO_ITEM; }
+  /** The playhead was moved by hand: the next word follows from where it is now. */
+  seeked(): void { if (this.taps.length) this.cursor = NO_ITEM; }
   pick(i: TapItem): void { this.cursor = i; }
-  back(t: number): boolean {
-    const cur = this.next(t), kept = this.kept(t);
-    const it = !isNone(cur) ? (cur.word > 0 ? itemAt(cur, cur.word - 1) : NO_ITEM) : kept > 0 ? this.taps[kept - 1]!.item : NO_ITEM;
-    if (isNone(it)) return false;
-    this.remember();
-    this.cursor = it;
-    return true;
-  }
-  /** Taps that stay when a word is tapped at t: later ones are redone. */
-  kept(t: number): number {
-    const i = this.taps.findIndex(x => !(endOf(x) <= t && (x.pass === this.pass || endOf(x) <= t - RETAP)));
+  /** How many segments ended by t. */
+  private kept(t: number): number {
+    const i = this.taps.findIndex(x => endOf(x) > t + 0.02);
     return i < 0 ? this.taps.length : i;
   }
   /** First word of the segment being recited at t. */
@@ -91,32 +79,49 @@ export class TapTimer {
     return { first, last, n: last.word - first.word + 1 };
   }
 
-  /** Word `item` ended at t. Words between the expected one and this one share the time. */
-  tap(item: TapItem, t: number, rate = 1): boolean {
+  /** Word `item` ended at t. At the end of all segments, in a hole or inside a segment (which keeps what is after t).
+   *  `rate` = playing at this speed: the tap delay counts; 0 = paused: exactly here. False = no room for a word. */
+  tap(item: TapItem, t: number, rate = 1, delay = 0, floor = 0, length = Infinity): boolean {
     if (isNone(item)) return false;
-    const kept = this.taps.slice(0, this.kept(t)), last = kept[kept.length - 1], due = this.next(t), words = this.text.book(item.book), size = this.size;
-    if (last && t - endOf(last) < BOUNCE) return false;
-    this.remember();
+    const segments = this.segments(delay, length), at = Math.min(length, Math.max(0, t - delay * rate));
+    const found = segments.findIndex(s => s.end > at + 0.001), last = found < 0, i = last ? segments.length : found, over = segments[i];
+    const inside = !!over && at >= over.start + MIN_WORD, before = segments[i - 1]?.end ?? Math.min(floor, at);
+    const voice = last && this.from > before && this.from < at - MIN_WORD ? this.from : -1; // clicked before it: from the start
+    const start = inside ? over.start : Math.max(before, voice), end = over && !inside ? Math.min(at, over.start) : at;
+    if (end - start < (last && rate ? BOUNCE : MIN_WORD) || (inside && over.end - at < MIN_WORD)) return false;
+
+    const words = this.text.book(item.book), size = this.size;
+    const due = !isNone(this.cursor) ? this.cursor : i > 0 ? this.text.follow(this.taps[i - 1]!.item) : this.next(-1);
     let first = item.word;
-    const near = !isNone(due) && due.book === item.book && item.word >= due.word
+    // Words skipped on the way share the time; inside a segment only the clicked one is meant.
+    const near = !inside && !isNone(due) && due.book === item.book && item.word >= due.word
       && (item.word - due.word <= Math.max(FILL_WORDS, size - 1) || (size === 0 && words[due.word]!.ayah === words[item.word]!.ayah));
     if (near) first = due.word;
     else while (first > 0 && words[first - 1]!.ayah === words[item.word]!.ayah && (size === 0 || item.word - first + 1 < size)) first--;
-    const from = last && same(this.text.follow(last.item), itemAt(item, first)) ? -1 : this.from;
     const parts: [number, number][] = [];
-    for (let i = first; i <= item.word;) { const e = Math.min(item.word, this.text.endOf(itemAt(item, i), size).word); parts.push([i, e]); i = e + 1; }
-    const at = share(parts.map(p => this.text.weight(item.book, p[0], p[1])), Math.max(last ? endOf(last) : 0, Math.max(0, from)), t, this.gaps);
-    parts.forEach(([a, b], k) => kept.push({
-      id: ++this.ids, t: at[k + 1] ?? t, rate, pass: this.pass, shared: k < parts.length - 1, from: k ? -1 : from,
-      solo: size === 1, n: b - a + 1, item: itemAt(item, b), resized: false, start: 0, end: 0,
-    }));
-    this.taps = kept;
+    for (let k = first; k <= item.word;) { const e = Math.min(item.word, this.text.endOf(itemAt(item, k), size).word); parts.push([k, e]); k = e + 1; }
+
+    const exact = !last || !rate, stop = exact ? end : t, from = share(parts.map(p => this.text.weight(item.book, p[0], p[1])), start, stop, this.gaps);
+    const add: TapMark[] = [];
+    for (const [k, [a, b]] of parts.entries()) {
+      const x: TapMark = {
+        id: this.ids + k + 1, t: from[k + 1] ?? stop, rate: rate || 1, pass: 0, shared: k < parts.length - 1, from: k ? -1 : i ? voice : start,
+        solo: size === 1, n: b - a + 1, item: itemAt(item, b), resized: false, start: 0, end: 0,
+      };
+      if (!exact) { add.push(x); continue; }
+      const [s, e] = behind(this.gaps, from[k]!, x.t, x.n === 1);
+      if (e - s < 0.05) return false; // all of it is silence
+      add.push(fix(x, s, e));
+    }
+    this.remember();
+    this.ids += parts.length;
+    this.taps = [...this.taps.slice(0, i), ...add, ...(over ? [fix(this.taps[i]!, inside ? at : over.start, over.end)] : []), ...this.taps.slice(i + 1)];
     this.cursor = NO_ITEM;
-    this.from = -1;
+    if (last) this.from = -1;
     return true;
   }
 
-  /** The arrow was held from a to b; a silence already there is only made longer. No undo step of its own. */
+  /** Silence from a to b; one already there is only made longer. No undo step of its own. */
   silence(a: number, b: number): void {
     const on = this.gaps.filter(g => g.end > a && g.start < b);
     if (on.length) {
@@ -248,6 +253,15 @@ export function silenceBefore(gaps: readonly Gap[], segments: readonly Segment[]
   return t - start >= 0.09 ? start : null;
 }
 
+/** The voiced part of a..b that ends nearest to b. More words than one may run through a silence, not start in it. */
+function behind(gaps: readonly Gap[], a: number, b: number, one: boolean): [number, number] {
+  for (const g of gaps.filter(g => g.end > a && g.start < b).reverse()) {
+    if (g.end >= b - 0.05) b = Math.max(a, g.start);
+    else if (one || g.start <= a + 0.05) return [g.end, b];
+  }
+  return [a, b];
+}
+
 /** Start times of words with these weights inside a..b, spread over the voiced time only. */
 export function share(weights: readonly number[], a: number, b: number, gaps: readonly Gap[]): number[] {
   const voiced: [number, number][] = [];
@@ -275,7 +289,7 @@ export function reaction(taps: readonly TapMark[], gaps: readonly Gap[]): number
   for (const g of gaps) {
     let best: number | null = null;
     for (const x of taps) {
-      if (x.shared) continue;
+      if (x.shared || x.resized) continue;
       const d = (x.t - g.start) / x.rate;
       if (d > -0.4 && d < 0.9 && (best === null || Math.abs(d) < Math.abs(best))) best = d;
     }

@@ -161,11 +161,10 @@ textarea.field { min-height: 48px; height: 48px; resize: vertical; }
 .finding { display: flex; align-items: center; gap: 10px; min-height: 34px; flex: none; } .finding .label { white-space: nowrap; } .finding .progress { flex: 1; }
 .passage { flex-wrap: wrap; }
 .tap-sample { font-size: 24px; text-align: center; line-height: 1.7; max-height: 84px; overflow: hidden; flex: none; }
-.tap-words { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.tap-words { flex: 1 1 0; min-height: 0; direction: rtl; text-align: center; overflow-anchor: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .tap-opener { display: flex; flex-direction: row-reverse; flex-wrap: wrap; justify-content: center; border-radius: 10px; background: var(--raised); flex: none; }
-.tap-ayah { display: flex; flex-direction: row-reverse; flex-wrap: wrap; align-items: center; padding: 2px 0 6px; }
-.num { padding: 0 6px; font-size: 11px; color: var(--off); }
-.word { min-height: 38px; padding: 0 7px; margin: 1px; border: 0; border-radius: 10px; background: transparent; color: var(--soft); font-size: 24px; line-height: 1.5; }
+.num { padding: 0 6px; font-size: 11px; color: var(--muted); }
+.word { min-height: 42px; padding: 0 7px; margin: 1px; border: 0; border-radius: 10px; background: transparent; color: var(--soft); font-size: 26px; line-height: 1.5; }
 .word.done { color: var(--text); }
 .word.seg { background: var(--fill); color: var(--text); }
 .word.now { background: var(--accent); color: var(--text); }
@@ -175,12 +174,8 @@ textarea.field { min-height: 48px; height: 48px; resize: vertical; }
 .key { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 10px; background: var(--fill); font-weight: 600; font-size: 13px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .key.say { flex: 1 1 0; min-width: 0; min-height: 32px; white-space: nowrap; }
 .key.say .icon { width: 15px; height: 15px; }
-.key.on, .tap-next { background: var(--accent); }
-.key.down { background: var(--fill-press); } .tap-next.down, .key.on.down { background: var(--accent-press); }
-.tap-next { flex: 1; min-width: 0; height: 56px; font-size: 15px; overflow: hidden; }
-.tap-next .icon { width: 22px; height: 22px; }
-.tap-next .quran { font-size: 28px; line-height: 1.5; font-weight: 400; white-space: nowrap; }
-.tap-prev { width: 74px; height: 56px; padding: 0 6px; font-size: 12.5px; line-height: 1.25; }
+.key.on { background: var(--accent); }
+.key.down { background: var(--fill-press); } .key.on.down { background: var(--accent-press); }
 .btn.done:not(:disabled) { background: var(--accent); } .btn.done:not(:disabled) .icon { color: var(--text); }
 .key:disabled { background: var(--fill-off); color: var(--off); }
 .size { display: flex; align-items: center; gap: 6px; min-height: 32px; flex: none; } .size .label { flex: 0 1 auto; line-height: 1.15; } .size .slider { flex: 1; min-width: 40px; } .size b { min-width: 14px; text-align: center; }
