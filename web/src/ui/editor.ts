@@ -92,7 +92,7 @@ export class Editor {
   /** The effects panel outside the captions screen: whole project, the timeline's own undo. */
   private readonly effectHost: PanelHost = {
     doc: () => this.doc, current: () => null, mark: () => this.remember(this.snap()), edited: () => this.touched(), play: () => {}, playing: () => this.player.playing, layout: () => null, place: () => {},
-    elements: this.thingHost, effectChosen: t => this.effectChosen(t), picture: () => this.rawPicture(), pickColour: d => this.pickColour(d),
+    elements: this.thingHost, effectChosen: t => this.effectChosen(t), openPart: p => this.pickThing(p), picture: () => this.rawPicture(), pickColour: d => this.pickColour(d),
   };
   constructor(doc: ProjectDocument, lib: Library, leave: () => void) {
     this.doc = doc;

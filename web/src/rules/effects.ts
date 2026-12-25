@@ -399,7 +399,7 @@ export function applyTemplate(doc: ProjectDocument, t: Template, english: number
 /** The surah name a template brings, by its own first place. */
 const bringsSurah = (id: string): boolean => { const t = TEMPLATES.find(x => x.id === id); return !!t?.elements(t.places[0]!).some(e => e.kind === 'surah'); };
 /** Brought by the template that is on (older projects: known by what it is). */
-const brought = (doc: ProjectDocument, e: ProjectElement): boolean => !!e.made || !!e.part || e.mediaAssetId === FLOWER || (e.kind === 'surah' && bringsSurah(doc.templateId));
+export const brought = (doc: ProjectDocument, e: ProjectElement): boolean => !!e.made || !!e.part || e.mediaAssetId === FLOWER || (e.kind === 'surah' && bringsSurah(doc.templateId));
 /** Keeps how the template that is on looks now, with everything the user changed. */
 export function leaveTemplate(doc: ProjectDocument): void {
   const { templateId: id, captionLook, captionPlacement, overlays, elements } = doc;
