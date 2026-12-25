@@ -1,16 +1,16 @@
 import { Easing, interpolate } from "remotion";
 
 /** All timings are in seconds from the start of the film. */
-export const DURATION = 58.8;
+export const DURATION = 52.6;
 export const S = {
   login: 4.0, dashboard: 7.75, messages: 13.7, students: 18.85, attendance: 25.65,
   quran: 30.7, reports: 36.3, points: 40.85, profile: 47.35, outro: 51.35,
 };
 /** Voice lines, in real film seconds. */
 export const VO: [string, number][] = [
-  ["01-intro", 0.7], ["02-login", 4.55], ["03-dashboard", 9.05], ["04-messages", 14.5],
-  ["05-students", 19.4], ["06-attendance", 26.5], ["07-quran", 31.35], ["08-reports", 36.7],
-  ["09-points", 41.15], ["10-profile", 47.8], ["11-outro", 52.1],
+  ["01-intro", 0.7], ["02-login", 4.38], ["03-dashboard", 8.59], ["04-messages", 13.45],
+  ["05-students", 17.82], ["06-attendance", 23.93], ["07-quran", 28.41], ["08-reports", 33.3],
+  ["09-points", 37.1], ["10-profile", 42.71], ["11-outro", 46.27],
 ];
 export const inOut = Easing.bezier(0.7, 0, 0.18, 1);
 export const out = Easing.bezier(0.16, 1, 0.3, 1);
@@ -90,14 +90,15 @@ export const RANK_START = 43.05;
 export const RANK_STEP = 0.42;
 export const RANK_WIDE = RANK_START + RANK_STEP * 7;
 
-/** Picture time is stretched slightly per section so each picture lands on its voice line. */
-const FILM = [0, 7.75, 14.3, 19.2, 26.3, 31.15, 36.5, 40.95, 47.65, 51.7, 58.8];
-const PIC = [0, S.dashboard, S.messages, S.students, S.attendance, S.quran, S.reports, S.points, S.profile, S.outro, 58.6];
-export const toPicture = (film: number) => interpolate(film, FILM, PIC, clamp);
-export const toFilm = (pic: number) => interpolate(pic, PIC, FILM, clamp);
-export const AWARD_OPEN = 41.4;
-export const AWARD_PICK = 41.95;
 /** Title slides: logo first, then "Teachers Portal" on its own. */
 export const INTRO_TITLE = 2.45;
 export const INTRO_END = 3.8;
 export const OUTRO_TITLE = 53.65;
+
+/** Picture time is stretched slightly per section so each picture lands on its voice line. */
+const FILM = [0, 2.8, 3.95, 4.18, 7.29, 13.25, 17.62, 23.73, 28.21, 30.17, 33.1, 36.9, 39.22, 41.54, 42.56, 45.87, 47.97, 52.6];
+const PIC = [0, INTRO_TITLE, INTRO_END, S.login, S.dashboard, S.messages, S.students, S.attendance, S.quran, 33.05, S.reports, S.points, RANK_START, RANK_WIDE, S.profile, S.outro, OUTRO_TITLE, 58.6];
+export const toPicture = (film: number) => interpolate(film, FILM, PIC, clamp);
+export const toFilm = (pic: number) => interpolate(pic, PIC, FILM, clamp);
+export const AWARD_OPEN = 41.4;
+export const AWARD_PICK = 41.95;

@@ -1,6 +1,6 @@
 # Al Noor Teachers Portal film: sources
 
-- **Voice:** VoiceStudio 0.6.3 (github.com/debpalash/VoiceStudio), Sherpa-ONNX engine, Kokoro v1.0 voice `bm_george` (Apache-2.0). VoiceStudio's default OmniVoice weights are non-commercial and were not used.
+- **Voice:** Qwen3-TTS (Apache-2.0). The narrator was designed from a text description with `Qwen3-TTS-12Hz-1.7B-VoiceDesign` (no real person imitated), and all lines were read in that voice with `Qwen3-TTS-12Hz-1.7B-Base`.
 - **Mouse click:** BigSoundBank #1742, Joseph Sardin (CC0).
 - **Keyboard:** "Single key press sounds" by eklee, OpenGameArt (CC0).
 - **Cloth, pages, cards, chips, pencil stroke:** Kenney RPG Audio and Casino Audio (CC0).
