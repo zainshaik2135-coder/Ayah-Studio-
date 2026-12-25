@@ -183,7 +183,7 @@ const PARTS = {
     await js(`ayah.player.seekTo(2)`); await click('Back to all tools').catch(() => js(`ayah.select(null)`)); await click('Effects'); await wait(400); await see('effect-boxes');
     for (const [name, type] of [['Old film', 'fxFilmLook'], ['Faded colours', 'fxFaded']]) { const tap = () => js(`[...document.querySelectorAll('.tile')].find(b=>b.textContent.trim()==='${name}').click()`); await tap(); assert.deepEqual(await js(`return ayah.doc.overlays.filter(o=>o.enabled).map(o=>o.type)`), [type]); await still(); await wait(900); await see('effect-' + type); await tap(); }
     // a frame: from the Text section, closed with one slider, still there after the reload below
-    await click('Text'); await wait(200); await click('New frame'); await wait(300); assert.equal(await js(`return document.querySelector('.part-head h3').textContent`), 'Frame'); assert.deepEqual(await js(`return [ayah.doc.overlays.filter(o=>o.enabled).map(o=>o.type),ayah.thing]`), [['fxFilmFrame'], 'fx:fxFilmFrame']);
+    if (phone) { await click('Close'); await wait(200); } await click('Text'); await wait(200); await click('New frame'); await wait(300); assert.equal(await js(`return document.querySelector('.part-head h3').textContent`), 'Frame'); assert.deepEqual(await js(`return [ayah.doc.overlays.filter(o=>o.enabled).map(o=>o.type),ayah.thing]`), [['fxFilmFrame'], 'fx:fxFilmFrame']);
     await still(); await wait(500); await see('frame');
     await wait(900); const saved = await doc(); await cdp('Page.reload'); await until(`document.querySelector('.project-open')`, 'project list'); await js(`document.querySelector('.project-open').click()`); await until('window.ayah', 'opened again'); assert.equal(await doc(), saved, 'still there after a reload');
   },
