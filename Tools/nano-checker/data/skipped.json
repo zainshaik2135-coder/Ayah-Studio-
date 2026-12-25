@@ -1,0 +1,72 @@
+[
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 3467 clips",
+  "why": "another clip of a person already taken"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 871 clips",
+  "why": "person or country not given"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 482 clips",
+  "why": "shorter than 2.5 s or longer than 60 s"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 322 clips",
+  "why": "a prayer or a name that is not a surah: Adhan"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 182 clips",
+  "why": "a prayer or a name that is not a surah: At-Tahiyyat"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 144 clips",
+  "why": "the set itself says it is not Quran"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 117 clips",
+  "why": "the sound itself is shorter than 2 s, whatever its data says"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 91 clips",
+  "why": "a prayer or a name that is not a surah: Subhanaka"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 84 clips",
+  "why": "a prayer or a name that is not a surah: Salawat"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 70 clips",
+  "why": "a prayer or a name that is not a surah: Adhkar after prayer"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 66 clips",
+  "why": "a prayer or a name that is not a surah: Iqamah Prayer"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 31 clips",
+  "why": "a prayer or a name that is not a surah: Dua Qunoot"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 30 clips",
+  "why": "a prayer or a name that is not a surah: Dua for Protection"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 6 clips",
+  "why": "a prayer or a name that is not a surah: Dua from the Quran"
+ }
+]
