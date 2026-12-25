@@ -72,7 +72,7 @@ export class CaptionsScreen {
     this.groupSize = Grouping.sizeOf(quran.text, this.session.captions);
     this.host = {
       doc: () => ed.doc, current: () => this.current(), mark: () => { this.session.mark(); this.refreshHistory(); }, edited: () => this.edited(),
-      play: p => this.showPart(p), playing: () => ed.player.playing, layout: () => ed.layout, place: (p, all) => this.place(p, all), picture: () => ed.rawPicture(), pickColour: d => ed.pickColour(d), elements: ed.thingHost, effectChosen: t => ed.effectChosen(t), openPart: p => this.openPart(p),
+      play: p => this.showPart(p), clientLook: () => void ed.clientLook(), playing: () => ed.player.playing, layout: () => ed.layout, place: (p, all) => this.place(p, all), picture: () => ed.rawPicture(), pickColour: d => ed.pickColour(d), elements: ed.thingHost, effectChosen: t => ed.effectChosen(t), openPart: p => this.openPart(p),
     };
     this.timeline = new CaptionTimeline({
       time: () => this.now, from: () => this.map.from, to: () => this.map.to, begin: () => ed.beginScrub(), scrub: t => ed.scrubTo(this.map.toTimeline(this.map.clamp(t))), done: () => { ed.endScrub(); this.moved(); },
@@ -94,7 +94,7 @@ export class CaptionsScreen {
     this.panels = { style: new StylePanel(this.host), effects: new EffectsPanel(this.host), transition: new TransitionPanel(this.host), words: new WordPanel(this.host), templates: new TemplatePanel(this.host) };
     this.extra.append(this.undoB, this.redoB);
     this.modes.append(this.tabs, el('span.grow'), this.extra);
-    this.groups.append(el('div.nav', button('Words', () => this.showWords(true), '', 'back'), button('AI captions', () => this.ai(), '', 'spark'), this.checkB, el('span.grow'), this.undoC, this.redoC, this.deleteB), this.size, this.list);
+    this.groups.append(el('div.nav', button('Words', () => this.showWords(true), '', 'back'), typeof PUBLISHED !== 'undefined' && PUBLISHED ? '' : button('AI captions', () => this.ai(), '', 'spark'), this.checkB, el('span.grow'), this.undoC, this.redoC, this.deleteB), this.size, this.list);
     this.root.append(el('div.transport', this.play, iconButton('Back 3 seconds', 'rewind', () => this.seek(this.now - 3, true), 'round'), this.bar, this.time, this.speedB), this.modes, this.content);
     if (this.tapping) this.makeTap();
     this.ownTaps = !!this.take && Grouping.fingerprint(this.session.inClip) === this.take.added;

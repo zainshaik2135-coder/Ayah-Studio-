@@ -313,3 +313,14 @@ textarea.field { min-height: 48px; height: 48px; resize: vertical; }
 @media (max-width: 340px) { .btn.add span { display: none; } .btn.add { padding: 0 9px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 
+
+/* ---- signing in, clients ---- */
+.home .btn.clients { margin-left: 8px; }
+.account { display: grid; align-content: center; justify-items: center; } .account-card { width: min(380px, 100%); display: grid; gap: 10px; padding: 18px; border-radius: 14px; background: var(--surface); } .account-card .btn { min-height: 38px; }
+.account-form { display: grid; gap: 10px; } .account-row { display: grid; gap: 4px; font-size: 13px; }
+.desk-head { display: flex; align-items: center; gap: 6px; } .desk .desk-head h2 { margin: 0; }
+.desk .pills { margin: 12px 0; } .desk-list { display: grid; gap: 8px; }
+.desk-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: start; padding: 12px 14px; border-radius: 14px; background: var(--surface); } .desk-row p { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.desk-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; } .desk-acts .ico { margin-left: auto; }
+.desk-state { padding: 3px 9px; border-radius: 7px; background: var(--fill); color: var(--soft); font-size: 12px; font-weight: 600; } .desk-state.ready, .desk-state.change { background: var(--accent); color: var(--text); } .desk-state.failed { background: #8c3a42; color: var(--text); }
+.desk-change { color: #e6c47a; }

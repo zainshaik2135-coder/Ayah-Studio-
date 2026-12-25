@@ -1,5 +1,6 @@
 // Start: load the Quran data, show the projects, open the editor.
 import { ratioName, ratioOf } from './rules/timeline.ts';
+import { CONFIG, local } from './cloud/config.ts';
 import { quran, scriptOf } from './quran/quran.ts';
 import { store, type ProjectEntry } from './media/store.ts';
 import { Library } from './media/library.ts';
@@ -8,8 +9,13 @@ import { Modal, button, confirmBox, el, icon, iconButton, notice, toast } from '
 
 const app = document.getElementById('app')!;
 let editor: Editor | null = null;
+/** Signing in: on the published site always, on this computer with ?cloud in the address. Without it nothing of the cloud is loaded. */
+const gate = !!CONFIG.projectId && !local || new URLSearchParams(location.search).has('cloud');
+let account: { admin: boolean; leave: () => void; email: string } | null = null, stopDesk: (() => void) | null = null;
 
 async function home(): Promise<void> {
+  stopDesk?.();
+  stopDesk = null;
   editor = null;
   document.title = 'Ayah Studio';
   let list: ProjectEntry[] = [], problem = '';
@@ -24,7 +30,8 @@ async function home(): Promise<void> {
   };
   const logo = el<'img'>('img');
   Object.assign(logo, { src: 'brand/mark.svg', alt: '' });
-  app.replaceChildren(el('main.home', el('div.brand', logo, el('span', 'AYAH STUDIO')), button('New project', create, 'primary big', 'plus'),
+  app.replaceChildren(el('main.home', el('div.brand', logo, el('span', 'AYAH STUDIO'), el('span.grow'), account ? button('Sign out', account.leave, 'plain') : null),
+    button('New project', create, 'primary big', 'plus'), account?.admin ? button('Clients', () => void desk(), 'big clients') : null,
     el('h2', 'Your projects ', el('span.count', String(list.length))),
     problem ? el('p.muted', problem) : list.length ? el('ul.projects', ...list.map(card)) : el('div.none', el('span.none-icon', icon('media')), el('b', 'No projects yet'))));
 }
@@ -43,9 +50,39 @@ function create(): void {
   m.actions.append(button('Cancel', () => m.close()), button('Create project', () => void go(), 'primary'));
   f.focus();
 }
+async function desk(): Promise<void> {
+  try {
+    const d = (await import('./ui/desk.ts')).deskScreen(() => void home(), openProject);
+    stopDesk?.();
+    stopDesk = d.stop;
+    document.title = 'Clients - Ayah Studio';
+    app.replaceChildren(d.root);
+  } catch (e) { console.error(e); notice('Clients could not be opened', 'Check your internet connection and try again.'); }
+}
+/** Shows the sign-in until someone is signed in, then the projects. */
+async function enter(): Promise<void> {
+  const [fb, ui] = await Promise.all([import('./cloud/firebase.ts'), import('./ui/account.ts')]);
+  let joining = false, who = '';
+  const signIn = () => app.replaceChildren(ui.signInPage(joining, () => { joining = !joining; signIn(); }));
+  const inside = async (u: import('./cloud/firebase.ts').User) => {
+    let admin = false;
+    try { admin = await (await import('./cloud/desk.ts')).isAdmin(u.uid); } catch { /* offline: the editor works, clients need the internet */ }
+    if (who !== u.uid) return;
+    account = { admin, leave: () => void fb.leave(), email: u.email ?? '' };
+    await home();
+  };
+  fb.onUser(u => {
+    if (u && who === u.uid) return;
+    who = u?.uid ?? '';
+    account = null;
+    if (!u) { void editor?.save(); stopDesk?.(); stopDesk = null; editor = null; signIn(); } else if (!u.emailVerified) app.replaceChildren(ui.confirmPage(u, () => void inside(u))); else void inside(u);
+  });
+}
 async function openProject(id: string): Promise<void> {
   try {
     const doc = await store.open(id), lib = new Library(id);
+    stopDesk?.();
+    stopDesk = null;
     await Promise.all([lib.open(doc), quran.loadScript(scriptOf(doc.captionScript)), doc.captionLook.translationId ? quran.loadTranslation(doc.captionLook.translationId).catch(() => toast('The translation could not be loaded. Check your internet connection.', true)) : null]);
     editor = new Editor(doc, lib, () => void home());
     document.title = doc.metadata.name + ' - Ayah Studio';
@@ -55,7 +92,7 @@ async function openProject(id: string): Promise<void> {
 }
 Object.defineProperty(window, 'ayah', { get: () => editor }); // for the automated tests
 
-quran.load().then(home, (e: Error) => {
+quran.load().then(() => (gate ? enter() : home())).catch((e: Error) => {
   app.replaceChildren(el('main.home', el('h2', 'Ayah Studio could not start'), el('p.muted', e.message), button('Try again', () => location.reload(), 'primary')));
 });
 if ('serviceWorker' in navigator && location.protocol === 'https:') void navigator.serviceWorker.register('sw.js').catch(() => {});

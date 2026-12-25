@@ -91,7 +91,7 @@ export class TapPanel {
     this.ayah.onchange = () => this.choose(this.target().book, Number(this.ayah.value) || 1);
     this.ayahBox = el('div.nav', iconButton('Previous ayah', 'back', () => this.choose(this.target().book, this.ayahNow() - 1), 'sq'), el('span.label', 'Ayah'), this.ayah, iconButton('Next ayah', 'next', () => this.choose(this.target().book, this.ayahNow() + 1), 'sq'));
     this.passageRow = el('div.nav.passage', this.surahB, this.findB, el('span.grow'), this.ayahBox);
-    this.setup.append(button('AI captions', () => this.s.ai(), 'wide ai', 'spark'), this.findBox, this.passageRow, this.size, this.sample, this.delayRow, this.auto, this.begin);
+    this.setup.append(typeof PUBLISHED !== 'undefined' && PUBLISHED ? '' : button('AI captions', () => this.s.ai(), 'wide ai', 'spark'), this.findBox, this.passageRow, this.size, this.sample, this.delayRow, this.auto, this.begin);
     this.root.append(this.main, this.setup);
     this.update(false);
     this.showSetup(!take.taps.length);

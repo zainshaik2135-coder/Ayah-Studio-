@@ -23,6 +23,7 @@ export interface PanelHost {
   /** The surah name, reciter, own texts, logos. */ elements: ElementHost;
   /** The effect whose settings show (its box stands on the picture), '' = none. */ effectChosen(type: string): void;
   /** A part of the template, in its own section: 'arabic', 'translation', 'transition', a text or picture, or `fx:` + an effect. */ openPart(part: string): void;
+  /** Keeps the look of this project for the next videos of the client it is for. */ clientLook(): void;
   picture(): Pick<FrameInput, 'picture' | 'pictureSize' | 'serial' | 'back'> | null; pickColour(done: (hex: string) => void): void;
 }
 export type Scope = 'all' | 'one';
@@ -467,7 +468,7 @@ export class TemplatePanel {
     this.seen = this.key();
     keepScroll(this.body, () => this.body.replaceChildren(el('h3', 'Templates'),
       ...TEMPLATES.flatMap(t => { const on = t.id === doc.templateId, card = button(t.name, () => void this.template(t), 'card' + (on ? ' on' : '')); return on ? [card, this.made(t)] : [card]; }),
-      el('h3', 'My presets'), button('Save current look', () => this.save(), '', 'plus'),
+      el('h3', 'My presets'), button('Save current look', () => this.save(), '', 'plus'), doc.job ? button(`Save as ${doc.job.client}'s template`, () => this.h.clientLook(), '', 'check') : '',
       ...this.presets.map(p => el('div.preset', button(p.name, () => void this.apply(p), 'card'), iconButton('Delete preset', 'trash', () => confirmBox('Delete preset?', p.name, 'Delete', () => void store.removePreset(p.id).then(() => this.load()), true))))));
   }
   /** Under the chosen one: back to how it was made, and its parts. Each opens in its own section: settings live in one place only. */

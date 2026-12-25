@@ -262,7 +262,7 @@ export const STICKERS: readonly { id: string; name: string; look: Partial<Projec
   { id: EARPHONES, name: 'Earphones', look: { x: 0.5, y: 0.44, size: 0.7, glow: 1, fadeIn: 0.8, fadeOut: 0.8 } },
   { id: FLOWER, name: 'Flower', look: { x: 0.2, y: 0.75, size: 2, spin: 6.5, color: '#5A34D8' } },
 ];
-const builtIn = (id: string): boolean => id.startsWith('builtin:');
+export const builtIn = (id: string): boolean => id.startsWith('builtin:');
 export const TEMPLATES: readonly Template[] = [
   {
     // From the user's reference video (2026-12-24), measured: the flower turns 6.45 degrees a second, the heat wave moves things 2 px of 720.

@@ -93,7 +93,7 @@ export class Editor {
   /** The effects panel outside the captions screen: whole project, the timeline's own undo. */
   private readonly effectHost: PanelHost = {
     doc: () => this.doc, current: () => null, mark: () => this.remember(this.snap()), edited: () => this.touched(), play: () => {}, playing: () => this.player.playing, layout: () => null, place: () => {},
-    elements: this.thingHost, effectChosen: t => this.effectChosen(t), openPart: p => this.pickThing(p), picture: () => this.rawPicture(), pickColour: d => this.pickColour(d),
+    elements: this.thingHost, effectChosen: t => this.effectChosen(t), openPart: p => this.pickThing(p), clientLook: () => void this.clientLook(), picture: () => this.rawPicture(), pickColour: d => this.pickColour(d),
   };
   constructor(doc: ProjectDocument, lib: Library, leave: () => void) {
     this.doc = doc;
@@ -290,7 +290,7 @@ export class Editor {
     clearTimeout(this.saving);
     this.saving = window.setTimeout(() => void this.save(), 600);
   }
-  private async save(): Promise<void> {
+  async save(): Promise<void> {
     if (!this.dirty) return;
     this.dirty = false;
     clearTimeout(this.saving);
@@ -713,13 +713,34 @@ export class Editor {
       if (stop.signal.aborted) toast('Export cancelled'); else { console.error(e); notice('Export failed', `${(e as Error).message} No video was saved.`); }
     } finally { void awake?.release(); }
   }
+  async clientLook(): Promise<void> {
+    if (!this.doc.job) return;
+    try { await (await import('../cloud/desk.ts')).saveLook(this.doc, this.lib); toast(`${this.doc.job.client}'s next videos open with this look.`); } catch (e) { console.error(e); notice('Template not saved', (e as Error).message); }
+  }
+  /** Only in a project made from a client's job. */
+  private async sendBack(r: Exported): Promise<void> {
+    const job = this.doc.job!, m = new Modal('Sending to ' + job.client, true), bar = el('i'), words = el('p.muted', '0%'), stop = new AbortController();
+    m.body.append(el('div.progress', bar), words, el('p.muted', 'Keep this tab open.'));
+    m.actions.append(button('Cancel', () => stop.abort()));
+    try {
+      await (await import('../cloud/desk.ts')).sendBack(job, r.blob, r.name, p => { bar.style.width = p * 100 + '%'; setText(words, Math.floor(p * 100) + '%'); }, stop.signal);
+      m.close();
+      toast(`Sent. ${job.client} can watch it in the portal now.`);
+    } catch (e) {
+      m.close();
+      if (stop.signal.aborted) toast('Not sent'); else console.error(e);
+      this.exported(r); // the finished video is not lost: send it again or download it
+      if (!stop.signal.aborted) notice('The video was not sent', 'Check your internet connection and try again.');
+    }
+  }
   private exported(r: Exported): void {
     const m = new Modal('Your video is ready'), url = URL.createObjectURL(r.blob), v = el<'video'>('video.result'), file = new File([r.blob], r.name, { type: 'video/mp4' });
     Object.assign(v, { src: url, controls: true, playsInline: true });
     const save = () => { const a = el<'a'>('a'); a.href = url; a.download = r.name; a.click(); };
     m.body.append(v, el('p.muted', `${(r.blob.size / 1e6).toFixed(1)} MB`));
     if (navigator.canShare?.({ files: [file] })) m.actions.append(button('Share', () => void navigator.share({ files: [file] }).catch(() => {}), '', 'export'));
-    m.actions.append(button('Download', save, 'primary'));
+    m.actions.append(button('Download', save, this.doc.job ? '' : 'primary'));
+    if (this.doc.job) m.actions.append(button('Send to client', () => { m.close(); void this.sendBack(r); }, 'primary'));
     m.onclose = () => setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 }
