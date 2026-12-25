@@ -3,7 +3,7 @@ import { ratioName, ratioOf } from './rules/timeline.ts';
 import { quran, scriptOf } from './quran/quran.ts';
 import { store, type ProjectEntry } from './media/store.ts';
 import { Library } from './media/library.ts';
-import { Editor } from './ui/editor.ts';
+import { ACCEPT, Editor } from './ui/editor.ts';
 import { Modal, button, confirmBox, el, icon, iconButton, notice, toast } from './ui/kit.ts';
 
 const app = document.getElementById('app')!;
@@ -24,9 +24,22 @@ async function home(): Promise<void> {
   };
   const logo = el<'img'>('img');
   Object.assign(logo, { src: 'brand/mark.svg', alt: '' });
-  app.replaceChildren(el('main.home', el('div.brand', logo, el('span', 'AYAH STUDIO')), button('New project', create, 'primary big', 'plus'),
+  app.replaceChildren(el('main.home', el('div.brand', logo, el('span', 'AYAH STUDIO')), el('div.begin', button('Make a video', make, 'primary big guided', 'spark'), button('New project', create, 'primary big', 'plus')),
     el('h2', 'Your projects ', el('span.count', String(list.length))),
     problem ? el('p.muted', problem) : list.length ? el('ul.projects', ...list.map(card)) : el('div.none', el('span.none-icon', icon('media')), el('b', 'No projects yet'))));
+}
+/** The short way, on phones: files first, then ui/guide.ts. */
+function make(): void {
+  const i = el<'input'>('input');
+  Object.assign(i, { type: 'file', multiple: true, accept: ACCEPT });
+  i.onchange = async () => {
+    const files = [...(i.files ?? [])], plain = (files.find(f => f.type.startsWith('audio')) ?? files[0])?.name.replace(/\.\w+$/, '').trim() ?? '';
+    if (!files.length) return;
+    const name = !plain || /^(vid|img|pxl|mov|dsc|screen|[\d\W_]+)/i.test(plain) ? 'Video ' + new Date().toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : plain.slice(0, 60);
+    try { await openProject((await store.create(name)).metadata.id); } catch (e) { notice("Couldn't create the project", (e as Error).message); return; }
+    await editor?.startGuide(files);
+  };
+  i.click();
 }
 function create(): void {
   const m = new Modal('Create a project'), f = el<'input'>('input.field'), form = el<'form'>('form', el('label.row', el('span.label', 'Project name'), f));

@@ -51,16 +51,19 @@ export class CaptionsScreen {
   private readonly redoC = iconButton('Redo', 'redo', () => this.redo(), 'sq');
   private readonly deleteB = iconButton('Delete the selected caption', 'trash', () => this.delete(), 'sq red');
   private readonly groups = el('div.groups');
-  private readonly list = el('div.cap-list');
-  private readonly size = sizeBox('Words per caption', () => this.groupSize, (n, first) => this.regroup(n, first), () => Grouping.longest(quran.text, this.session.captions));
+  readonly list = el('div.cap-list');
+  readonly size = sizeBox('Words per caption', () => this.groupSize, (n, first) => this.regroup(n, first), () => Grouping.longest(quran.text, this.session.captions));
   private readonly content = el('div.cap-content');
   /** Undo and redo of the settings tabs: in the header on a computer. */
   readonly extra = el('span.mode-extra');
   readonly modes = el('div.modes');
-  private readonly checkB = button('Check', () => this.nextDoubt(), 'check');
+  readonly transport = el('div.transport');
+  readonly checkB = button('Check', () => this.nextDoubt(), 'check');
   private burst = { key: '', at: 0 };
 
-  constructor(ed: Editor, clip: TimelineClip) {
+  /** guided: the guide (guide.ts) shows parts of this screen and asks for the captions itself. */
+  constructor(ed: Editor, clip: TimelineClip, guided = false) {
+    if (guided) tab = 'captions';
     this.ed = ed;
     this.clip = clip;
     this.session = new CaptionSession(ed.doc, clip.id, () => look.touch());
@@ -95,13 +98,14 @@ export class CaptionsScreen {
     this.extra.append(this.undoB, this.redoB);
     this.modes.append(this.tabs, el('span.grow'), this.extra);
     this.groups.append(el('div.nav', button('Words', () => this.showWords(true), '', 'back'), button('AI captions', () => this.ai(), '', 'spark'), this.checkB, el('span.grow'), this.undoC, this.redoC, this.deleteB), this.size, this.list);
-    this.root.append(el('div.transport', this.play, iconButton('Back 3 seconds', 'rewind', () => this.seek(this.now - 3, true), 'round'), this.bar, this.time, this.speedB), this.modes, this.content);
+    this.transport.append(this.play, iconButton('Back 3 seconds', 'rewind', () => this.seek(this.now - 3, true), 'round'), this.bar, this.time, this.speedB);
+    this.root.append(this.transport, this.modes, this.content);
     if (this.tapping) this.makeTap();
     this.ownTaps = !!this.take && Grouping.fingerprint(this.session.inClip) === this.take.added;
     this.setTab(tab);
     const last = this.session.captions.at(-1);
     this.seek(this.tapping ? this.tap!.resumeAt : last ? last.end : map.from, false, false);
-    if (this.tapping) this.tap!.findOnce();
+    if (this.tapping && !guided) this.tap!.findOnce();
   }
 
   get map(): ClipMap { return new ClipMap(this.clip); }
@@ -131,6 +135,8 @@ export class CaptionsScreen {
   /** The settings of the effect that was picked. */
   openEffect(): void { if (this.ed.player.playing) this.ed.player.pause(); this.setTab('effects'); }
   newGesture(): void { this.burst.key = ''; }
+  /** One undo step. */
+  change(what: () => void): void { this.session.mark(); what(); this.edited(); }
   /** An edit of a text or logo: part of this screen's undo. */
   editThing(key: string, change: () => void): void {
     const now = performance.now();
@@ -141,16 +147,17 @@ export class CaptionsScreen {
   }
 
   // ---------------------------------------------------------------- AI captions
-  private ai(): void {
+  /** done(false): no captions were made. */
+  ai(done: (made: boolean) => void = () => {}): void {
     const sound = this.ed.lib.blob(this.clip.mediaAssetId), at = this.tap?.passage() ?? { surah: 0, ayah: 1 }, first = this.session.captions.find(c => c.kind === CapKind.Words);
-    if (!sound) return;
+    if (!sound) { done(false); return; }
     if (this.ed.player.playing) this.ed.player.pause();
     this.tap?.closed();
-    aiCaptions({ key: this.clip.mediaAssetId, sound, from: this.map.from, to: this.map.to, replaces: this.session.inClip.length, surah: at.surah || first?.surah || 0, ayah: at.surah ? at.ayah : first?.ayah ?? 1 }, r => this.recited(r));
+    aiCaptions({ key: this.clip.mediaAssetId, sound, from: this.map.from, to: this.map.to, replaces: this.session.inClip.length, surah: at.surah || first?.surah || 0, ayah: at.surah ? at.ayah : first?.ayah ?? 1 }, r => done(this.recited(r)), () => done(false));
   }
-  private recited(r: AiResult): void {
+  private recited(r: AiResult): boolean {
     const caps = captionsFrom(quran.text, r.words, this.map.from, this.map.to, 1); // word by word; the bar joins them
-    if (!caps.length) { toast('No words were recognised.', true); return; }
+    if (!caps.length) { toast('No words were recognised.', true); return false; }
     this.session.replaceAll(caps);
     this.groupSize = Grouping.sizeOf(quran.text, this.session.captions);
     if (this.take) this.take.group = 1;
@@ -159,6 +166,7 @@ export class CaptionsScreen {
     this.seek(caps[0]!.start, false);
     const doubts = caps.filter(c => c.doubts).length;
     toast(`${caps.length} ${caps.length === 1 ? 'caption' : 'captions'} added` + (doubts ? `, ${doubts} to check` : ''));
+    return true;
   }
   /** To the next caption the listening was not sure of; its mark goes with the first look. */
   private nextDoubt(): void {

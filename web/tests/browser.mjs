@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const part = process.argv[2] ?? 'editor', n = ['effects', 'editor', 'export', 'capture', 'gestures', 'export_old_safari', 'start', 'finder', 'together', 'ai', 'mask', 'drop', 'water', 'scroll', 'sharp', 'template', 'pace', 'same', 'parts', 'layers', 'movable', 'unreached', 'movable_finger', 'compact', 'compact_pc', 'clear', 'film', 'fades'].indexOf(part), web = fileURLToPath(new URL('..', import.meta.url));
+const part = process.argv[2] ?? 'editor', n = ['effects', 'editor', 'export', 'capture', 'gestures', 'export_old_safari', 'start', 'finder', 'together', 'ai', 'mask', 'drop', 'water', 'scroll', 'sharp', 'template', 'pace', 'same', 'parts', 'layers', 'movable', 'unreached', 'movable_finger', 'compact', 'compact_pc', 'clear', 'film', 'fades', 'guide'].indexOf(part), web = fileURLToPath(new URL('..', import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), 'ayah-web-')), out = process.env.AYAH_TEST_OUT ?? join(tmpdir(), 'ayah-web-shots'), port = 8800 + n, debug = 9330 + n;
 mkdirSync(out, { recursive: true });
 const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);
@@ -16,6 +16,7 @@ const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);
 ff('-f', 'lavfi', '-i', 'testsrc2=s=640x360:r=25:d=6', '-f', 'lavfi', '-i', 'sine=440:d=6', '-vf', 'hue=s=0', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', join(temp, 'a.mp4'));
 ff('-f', 'lavfi', '-i', 'color=c=0x2040c0:s=360x640:r=30:d=3', '-f', 'lavfi', '-i', 'sine=880:d=3', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', join(temp, 'b.mp4'));
 ff('-f', 'lavfi', '-i', "aevalsrc='0.5*sin(2*PI*300*t)*lt(mod(t,1.5),1)':d=5:s=44100", join(temp, 'c.mp3'));
+if (part === 'guide') ff('-f', 'lavfi', '-i', 'color=c=0x806040:s=360x640', '-frames:v', '1', join(temp, 'p.png'));
 
 // `unreached` has a gate before the server: blocking addresses in the page does not reach a worker's own file.
 const gate = part === 'unreached' ? { shut: false, refused: 0 } : null, inner = gate ? port + 300 : port;
@@ -535,6 +536,32 @@ const PARTS = {
     for (const [id, name] of all) { const was = await one(id), [a, b, h] = await C(was[2], 10), up = was[2] ? -1 : 1; await touch('touchStart', a, b); await wait(380); for (let i = 1; i <= 5; i++) { await touch('touchMove', a + 12 * i, b + up * h * i / 5); await wait(15); } await touch('touchEnd'); await wait(100); const e = await one(id); assert.ok(Math.abs(e[3] - 1) < 0.1 && e[4] === -1, name + ' by finger, later: ' + e); await js('ayah.captions.undo()'); await wait(60); assert.deepEqual(await one(id), was, name + ' undone'); }
     await js('[ayah.gpu.constructor.prototype.render]=window.drawn; ayah.redraw()'); await js(`ayah.pickThing(ayah.doc.elements.find(e=>e.kind==='logo').id)`); await wait(400); await shot('movable-phone');
   },
+  // The short way on a phone: files, captions, a look, export. (No recitation to hear here: what the listening would say is put in.)
+  async guide({ js, cdp, wait, until, click, size, shot, choose }) {
+    const tap = async text => { const [x, y] = await js(`const b=[...document.querySelectorAll('button')].filter(b=>b.offsetParent).find(b=>b.textContent.trim()===${JSON.stringify(text)}); if(!b) throw new Error('no button: '+${JSON.stringify(text)}); b.scrollIntoView({block:'nearest'}); const r=b.getBoundingClientRect(); return [r.x+r.width/2,r.y+r.height/2]`); for (const type of ['mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); await wait(150); };
+    const hidden = () => js(`return !document.querySelector('.guided').offsetParent`), fits = async name => { const bad = await js(`return [...document.querySelectorAll('.guide button, .bar button')].filter(b=>b.offsetParent&&!b.closest('.cap-list,.looks')).filter(b=>{const r=b.getBoundingClientRect(); return r.left<-1||r.right>innerWidth+1||r.bottom>innerHeight+1}).map(b=>b.title||b.textContent)`); assert.deepEqual(bad, [], name + ': cut off'); };
+    const heard = `ayah.captions.recited({ words: [1,2].flatMap(ayah_ => [0,1,2,3].map(i => ({ book: 1, ayah: ayah_, word: i, start: 0.3 + (ayah_-1)*2.6 + i*0.6, end: 0.8 + (ayah_-1)*2.6 + i*0.6, doubt: ayah_===2&&i===1, letters: [2,0] }))) })`;
+    await size(1366, 768, false); assert.ok(await hidden(), 'the computer keeps its home screen'); await size(390, 844, true); await wait(100); assert.ok(!await hidden()); await shot('guide-home');
+    // a tone is not a recitation: asked for the surah, cancelled, told what can be done
+    await choose(() => tap('Make a video'), ['a.mp4']); await until(`/Which surah/.test(document.body.innerText)`, 'asks for the surah', 60000); await shot('guide-surah'); await tap('Cancel'); await until(`/No captions yet/.test(document.querySelector('.guide').innerText)`, 'what to do now'); await fits('failed'); await shot('guide-failed');
+    await tap('Tap the words myself'); await until(`ayah.captions&&!document.querySelector('.guide')`, 'the usual captions screen'); assert.equal(await js(`return ayah.root.dataset.section`), 'captions'); await js('ayah.closeCaptions()'); await click('Back to projects'); await until(`document.querySelector('.home')`, 'home');
+    // a recitation: put in for the listening
+    await choose(() => tap('Make a video'), ['a.mp4']); await until(`/Which surah/.test(document.body.innerText)`, 'heard', 60000); await js(`const s=ayah.captions, G=ayah.guide; ${heard}; G.check(); document.querySelector('dialog[open]').remove()`); await wait(400);
+    assert.equal(await js('return ayah.doc.manualCaptions.length'), 8); await fits('check'); await shot('guide-check');
+    assert.ok(await js(`return document.querySelector('.guide .cap-list').clientHeight>120`), 'room for the captions'); await js(`const b=document.querySelector('.guide .size .slider'); b.value=1; b.dispatchEvent(new Event('input',{bubbles:true})); b.dispatchEvent(new Event('change',{bubbles:true}))`); await wait(150); assert.equal(await js('return ayah.doc.manualCaptions.length'), 2, 'whole ayahs');
+    await tap('Next: choose a look'); await wait(4500); await fits('looks'); await shot('guide-looks');
+    const inks = () => js(`return [...document.querySelectorAll('.looks canvas')].map(c=>{const p=c.getContext('2d').getImageData(0,0,c.width,c.height).data; let s=0; for(let i=0;i<p.length;i+=4) s=(s*31+p[i]*3+p[i+1]*5+p[i+2])%1e9; return s})`), pictures = await inks(); assert.equal(pictures.length, 4); assert.equal(new Set(pictures).size, 4, 'every look has its own picture');
+    const before = await js(`return JSON.stringify([ayah.doc.captionLook,ayah.doc.overlays,ayah.doc.elements,ayah.doc.captionPlacement])`); assert.equal(await js('return ayah.doc.templateId'), '', 'the pictures change nothing');
+    await tap('Old film'); await until(`ayah.doc.templateId==='film'`, 'the look is on'); assert.equal(await js(`return document.querySelector('.looks .on').textContent`), 'Old film'); await wait(800); await shot('guide-film');
+    await tap('Light on black'); await until(`ayah.doc.templateId==='light'`, 'another'); await tap('Plain'); await until(`ayah.doc.templateId===''`, 'plain again'); assert.deepEqual(await js(`const [a,b,c,d]=JSON.parse(${JSON.stringify(before)}); return [a,b,c.length,d]`), await js(`return [ayah.doc.captionLook,ayah.doc.overlays,ayah.doc.elements.length,ayah.doc.captionPlacement]`), 'as it was');
+    await tap('Old film'); await until(`ayah.doc.templateId==='film'`, 'film'); await tap('Export'); assert.ok(await js(`return /Resolution/.test(document.querySelector('dialog[open]').innerText)`), 'the export window'); await tap('Cancel');
+    await click('Back'); await wait(150); assert.ok(await js(`return !!document.querySelector('.guide .cap-list')`), 'back to the captions'); for (const [w, h] of [[360, 640], [820, 1180], [844, 390]]) { await size(w, h, true); await wait(300); await fits('check ' + w); await shot('guide-check-' + w); await tap('Next: choose a look'); await wait(300); await fits('looks ' + w); await shot('guide-looks-' + w); await click('Back'); await wait(150); } await size(390, 844, true);
+    await tap('All tools'); await wait(300); assert.equal(await js('return ayah.root.dataset.section'), 'main'); await shot('guide-tools'); await click('Back to projects'); await until(`document.querySelectorAll('.project').length===2`, 'both kept');
+    // sound alone: its background can be chosen; a picture alone: a recitation is asked for
+    await choose(() => tap('Make a video'), ['c.mp3']); await until(`/Which surah/.test(document.body.innerText)`, 'heard', 60000); await js(`${heard}; ayah.guide.check(); document.querySelector('dialog[open]').remove()`); await tap('Next: choose a look'); await tap('Change background'); assert.ok(await js(`return /Background/.test(document.querySelector('dialog[open]').innerText)`)); await tap('Done'); await wait(2500); await shot('guide-sound'); await click('Back'); await click('Back'); await until(`document.querySelector('.home')`, 'home');
+    await choose(() => tap('Make a video'), ['p.png']); await until(`/Add a recitation/.test(document.querySelector('.guide')?.innerText)`, 'asks for sound'); await shot('guide-picture'); await choose(() => tap('Choose a file'), ['c.mp3']); await until(`/Which surah/.test(document.body.innerText)`, 'goes on', 60000); assert.deepEqual(await js('return [ayah.doc.videoClips.length,ayah.doc.audioClips.length,ayah.doc.audioClips[0].timelineStart]'), [1, 1, 0]); await tap('Cancel'); await wait(200);
+    await choose(() => tap('Use another recording'), ['c.mp3']); await until(`/Which surah/.test(document.body.innerText)`, 'again', 60000); assert.equal(await js('return ayah.doc.audioClips.length'), 1, 'in place of the first'); await tap('Cancel');
+  },
   // The listening file does not arrive at first: it is asked for again; never there: the message says what is wrong.
   async unreached({ js, begin, cdp, wait, until, click }) {
     await begin(); await js(`const f=new File([await (await fetch('/c.mp3')).blob()],'c.mp3',{type:'audio/mpeg'}); await ayah.addFiles([f]);`); gate.shut = true;
@@ -631,9 +658,11 @@ try {
   await new Promise(ok => { ws.onopen = ok; });
   let id = 0;
   const calls = new Map(), errors = [];
+  let asked = null;
   ws.onmessage = m => {
     const d = JSON.parse(m.data);
     if (d.id) { const c = calls.get(d.id); calls.delete(d.id); if (d.error) c.no(new Error(d.error.message)); else c.ok(d.result); }
+    if (d.method === 'Page.fileChooserOpened') asked = d.params;
     if (d.method === 'Runtime.exceptionThrown') { // ours come from app.js; the injected scripts sit in the page itself
       const e = d.params.exceptionDetails, text = e.exception?.description ?? e.text;
       if (/app\.js|finder\.js|part-/.test(text + (e.url ?? ''))) errors.push(text); else console.log('(not ours)', text.split('\n')[0]);
@@ -647,6 +676,8 @@ try {
   const until = async (code, what, ms = 20000) => { for (const end = Date.now() + ms; Date.now() < end; await wait(60)) if (await js('return !!(' + code + ')')) return; throw new Error('never happened: ' + what); };
   const click = text => js(`const all=[...document.querySelectorAll('dialog button, button')].filter(b=>b.offsetParent!==null||b.closest('dialog'));const b=all.find(b=>b.textContent.trim()===${JSON.stringify(text)}||b.title===${JSON.stringify(text)}); if(!b) throw new Error('no button: '+${JSON.stringify(text)}); b.click();`);
   const add = names => js(`const f=await Promise.all(${JSON.stringify(names)}.map(async n=>new File([await (await fetch('/'+n)).blob()],n,{type:n.endsWith('mp3')?'audio/mpeg':'video/mp4'}))); await ayah.addFiles(f);`);
+  // Presses something that asks for files, and gives it these.
+  const choose = async (press, names) => { asked = null; await cdp('Page.setInterceptFileChooserDialog', { enabled: true }); await press(); for (let i = 0; i < 50 && !asked; i++) await wait(60); if (!asked) throw new Error('no files were asked for'); await cdp('DOM.setFileInputFiles', { files: names.map(n => join(temp, n)), backendNodeId: asked.backendNodeId }); };
   await cdp('Runtime.enable'); await cdp('Page.enable'); await cdp('Network.enable');
   await cdp('Network.setBlockedURLs', { urls: ['*adblock360*'] }); // a program on the development PC that writes into every page
   await size(390, 844, true);
@@ -656,7 +687,7 @@ try {
   // Four captions of al-Fatihah on the first clip, words timed.
   const caption = `const d=ayah.doc, c=d.videoClips[0], cap=(i,ayah,to,a,b)=>({id:'cap'+i,kind:0,mediaId:c.id,surah:1,ayah,startWord:0,endWord:to,phraseKey:'',phraseWords:0,start:a,end:b,hasPlacement:false,placement:null,arabicStyle:{values:[]},translationStyle:{values:[]},overlayStyle:{values:[]},translationText:'',wordCuts:[],wordEnds:[]});
     d.manualCaptions.push(cap(1,1,3,0.2,2),cap(2,2,3,2,4),cap(3,3,1,4,5.8)); d.activeCaptionMediaId=c.id;`;
-  await PARTS[part]({ js, shot, size, until, click, add, begin, caption, cdp, wait });
+  await PARTS[part]({ js, shot, size, until, click, add, begin, caption, cdp, wait, choose });
   assert.deepEqual(errors, [], 'errors in the page');
   console.log(part + ': passed');
 } catch (e) { failed = true; console.error(part + ': FAILED\n' + (e.stack ?? e)); }

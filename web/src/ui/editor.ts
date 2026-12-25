@@ -10,6 +10,7 @@ import { elementFonts, drawElement, layoutCaption, type Layout, type Rect } from
 import { Compositor, type FrameInput } from '../render/compositor.ts';
 import { fontReady, fonts, quran, scriptOf } from '../quran/quran.ts';
 import { ImportError, type Library } from '../media/library.ts';
+import { Guide } from './guide.ts';
 import { cutOut } from '../media/cutout.ts';
 import { Player } from '../media/player.ts';
 import { store } from '../media/store.ts';
@@ -22,7 +23,7 @@ import { framePose, type Pose } from '../rules/motion.ts';
 
 /** Sizes that are not a size: shut, and all the room there is. */
 const SHUT = -9999, FULL = 9999;
-const ACCEPT = 'video/*,audio/*,image/*,.mkv,.m4a,.opus,.flac';
+export const ACCEPT = 'video/*,audio/*,image/*,.mkv,.m4a,.opus,.flac';
 
 export class Editor {
   readonly root = el('div.editor');
@@ -138,7 +139,7 @@ export class Editor {
   private readonly fontArrived = () => { this.stale = true; this.captions?.fontsChanged(); };
 
   // ---------------------------------------------------------------- screens
-  private section(what: 'main' | 'text' | 'effects' | 'captions'): void {
+  private section(what: 'main' | 'text' | 'effects' | 'captions' | 'guide'): void {
     this.effects?.close();
     this.effects = null;
     if (what === 'main' && this.thing) this.thing = null;
@@ -146,7 +147,10 @@ export class Editor {
     const icons = button('Export', () => this.exportSheet(), 'export', 'export');
     this.root.dataset['section'] = what === 'effects' ? 'text' : what; // the same layout
     setText(this.title, '');
-    if (what === 'captions') {
+    if (what === 'guide') {
+      this.head.replaceChildren(iconButton('Back', 'back', () => this.guideBack()), this.title, button('All tools', () => this.leaveGuide(), 'plain'));
+      this.lower.replaceChildren(this.guide!.root);
+    } else if (what === 'captions') {
       this.title.append(el('b', 'Captions'));
       const more = this.captionedKind() === MediaKind.Audio ? iconButton('Background behind the captions', 'background', () => this.background()) : null;
       this.head.replaceChildren(iconButton('Back to timeline', 'back', () => this.closeCaptions()), this.title, iconButton('Caption another media', 'swap', () => { this.closeCaptions(); this.setPicking(true); }), ...(more ? [more] : []), help, icons);
@@ -192,7 +196,7 @@ export class Editor {
     this.markShut();
   }
   private markShut(): void {
-    const w = this.wide.matches, main = this.root.dataset['section'] === 'main', put = (name: string, on: boolean) => this.root.classList.toggle(name, on);
+    const w = this.wide.matches, main = this.root.dataset['section'] === 'main', guided = this.root.dataset['section'] === 'guide', put = (name: string, on: boolean) => this.root.classList.toggle(name, on && !guided);
     put('time-shut', (w || !main) && this.sizes[this.timeKey()] === SHUT);
     put('side-shut', w && !main && this.sizes['--side'] === SHUT);
     put('stage-shut', w ? this.sizes[this.timeKey()] === FULL : this.sizes[this.stageKey()] === SHUT);
@@ -309,10 +313,10 @@ export class Editor {
   redraw(): void { this.stale = true; }
 
   // ---------------------------------------------------------------- import
-  private import(): void {
+  private import(then: (files: File[]) => void = f => void this.addFiles(f)): void {
     const i = el<'input'>('input');
     Object.assign(i, { type: 'file', multiple: true, accept: ACCEPT });
-    i.onchange = () => void this.addFiles([...(i.files ?? [])]);
+    i.onchange = () => { if (i.files?.length) then([...i.files]); };
     i.click();
   }
   private async addFiles(files: File[]): Promise<void> {
@@ -425,7 +429,7 @@ export class Editor {
     const here = T.captionClipAt(this.doc, this.player.time), now = sounds.find(c => c === here && this.doc.manualCaptions.some(k => k.mediaId === c.id)) ?? sounds.find(c => c.id === this.doc.activeCaptionMediaId) ?? (sounds.length === 1 ? sounds[0] : undefined);
     if (now) this.pickClip(now); else this.setPicking(true);
   }
-  private pickClip(c: TimelineClip): void {
+  private pickClip(c: TimelineClip, guided = false): void {
     const m = findMedia(this.doc, c.mediaAssetId);
     if (!m || !this.lib.has(m.id)) { notice('Media missing', "That clip's source file is missing, so it can't be captioned."); return; }
     if (m.kind === MediaKind.Image) { notice('Pick a recitation', 'Captions are timed against video or audio, not a still image.'); return; }
@@ -435,11 +439,27 @@ export class Editor {
     this.doc.activeCaptionMediaId = c.id;
     this.player.solo = c.id;
     this.player.edited();
-    this.captions = new CaptionsScreen(this, c);
+    this.captions = new CaptionsScreen(this, c, guided);
     this.touched();
-    this.section('captions');
+    if (!guided) this.section('captions');
   }
   private opened = '';
+  // The short way (guide.ts): the same captions screen, only shown in steps.
+  private guide: Guide | null = null;
+  async startGuide(files: File[]): Promise<void> {
+    await this.addFiles(files);
+    const has = (c: TimelineClip, kind: number) => this.lib.has(c.mediaAssetId) && findMedia(this.doc, c.mediaAssetId)?.kind === kind;
+    const audio = this.doc.audioClips.find(c => has(c, MediaKind.Audio)), clip = audio ?? this.doc.videoClips.find(c => has(c, MediaKind.Video));
+    if (clip) this.pickClip(clip, true);
+    this.guide = new Guide({
+      doc: () => this.doc, stills: this.lib.still, picture: () => this.rawPicture()!, step: t => setText(this.title, t), background: () => this.background(), exportVideo: () => this.exportSheet(),
+      add: () => this.import(files => { if (this.captions) this.closeCaptions(); if (audio) this.run("Can't replace", () => T.remove(this.doc, audio.id)); this.player.seekTo(0); void this.startGuide(files); }), words: () => { this.leaveGuide(); if (clip) this.pickClip(clip); },
+    }, this.captions, !!audio && !this.doc.videoClips.length);
+    this.section('guide');
+    this.guide.start();
+  }
+  private leaveGuide(): void { this.guide?.close(); this.guide = null; if (this.captions) this.closeCaptions(); else this.section('main'); }
+  private guideBack(): void { if (this.guide?.back()) return; this.leaveGuide(); void this.exit(); }
   private closeCaptions(): void {
     const s = this.captions;
     if (!s) return;
