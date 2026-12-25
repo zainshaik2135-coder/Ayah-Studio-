@@ -20,13 +20,19 @@ def key(p):  # results belong to one file as it is now
     s = p.stat(); return re.sub(r"[^\w.-]", "_", p.name) + "-" + hashlib.sha1(f"{p.name}|{s.st_size}".encode()).hexdigest()[:8]
 
 
+def like_phone(p):
+    """Android's decoder starts HE-AAC 962 samples (its SBR delay, 22 ms) before ffmpeg's; Nano writes other words for such a shift."""
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=profile", "-of", "csv=p=0", str(p)], capture_output=True, text=True)
+    return ["-af", "atrim=start_sample=962,asetpts=N/SR/TB"] if r.stdout.strip().startswith("HE-AAC") else []
+
+
 def align(p, rng):
     """rng: [] or [surah, from, to]. Returns the result; also used by check.py."""
     RES.mkdir(parents=True, exist_ok=True)
     k = key(p); pcm, tmp, out = RES / (k + ".f32"), RES / (k + ".tmp"), RES / (k + ".json")
     try:
         job.update(stage="Reading audio", part=0)
-        subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", str(p), "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", str(pcm)], check=True, capture_output=True)
+        subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", str(p), "-vn", *like_phone(p), "-ac", "1", "-ar", "16000", "-f", "f32le", str(pcm)], check=True, capture_output=True)
         cp = os.pathsep.join([str(D / "pc-nano.jar")] + [str(x) for x in (D / "lib").glob("*.jar")])
         pr = subprocess.Popen([JAVA, "-Xmx900m", "-Dfile.encoding=UTF-8", "-cp", cp, "com.ayahstudio.aligner.pc.PcNanoKt", str(pcm), str(tmp), str(NANO), str(MFA), str(ASSETS),
                                str(RES / (k + ".heard"))] + [str(v) for v in rng], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
