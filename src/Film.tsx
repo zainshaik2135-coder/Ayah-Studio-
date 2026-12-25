@@ -41,7 +41,7 @@ const Portal: React.FC<{ t: number }> = ({ t }) => {
 };
 
 /** Eight-point stars opening outwards from the middle of the frame, one after another. */
-const StarBurst: React.FC<{ t: number; x: number; y: number; u: number; fade: number }> = ({ t, x, y, u, fade }) => (
+export const StarBurst: React.FC<{ t: number; x: number; y: number; u: number; fade: number }> = ({ t, x, y, u, fade }) => (
   <div style={{ position: "absolute", left: x, top: y, opacity: fade }}>
     {[0, 1, 2, 3, 4, 5].map((i) => {
       const k = p(t, 7.2 + i * 0.1, 8.5 + i * 0.1, Easing.bezier(0.2, 0.6, 0.3, 1)), r = (90 + k * (420 + i * 210)) * u;

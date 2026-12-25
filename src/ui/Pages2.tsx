@@ -7,7 +7,7 @@ import { Hero } from "./Pages1";
 
 const press = (t: number, at: number) => p(t, at - 0.05, at) - p(t, at + 0.02, at + 0.22);
 /** Al-Fatihah exactly as the portal's page view shows it, line by line. */
-const LINES = [
+export const LINES = [
   "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ ﴿١",
   "ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ ﴿٢",
   "ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ ﴿٣ مَـٰلِكِ يَوْمِ ٱلدِّينِ ﴿٤",
