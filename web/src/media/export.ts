@@ -46,7 +46,6 @@ class ClipFrames {
   readonly clip: TimelineClip;
   private input: Input | null = null;
   private track: InputVideoTrack | null = null;
-  private first = 0;
   private it: AsyncGenerator<VideoSample, void, unknown> | null = null;
   private turned: AsyncGenerator<{ canvas: HTMLCanvasElement | OffscreenCanvas; timestamp: number }, void, unknown> | null = null;
   private cur: { source: TexImageSource; t: number; close: () => void } | null = null;
@@ -59,8 +58,7 @@ class ClipFrames {
     this.track = await this.input.getPrimaryVideoTrack();
     if (!this.track || !(await this.track.canDecode())) throw new Error(`This browser can play "${name}" but not read its frames for export. Try Chrome or Edge.`);
     this.size = [await this.track.getDisplayWidth(), await this.track.getDisplayHeight()];
-    this.first = Math.min(0, await this.track.getFirstTimestamp());
-    const from = this.clip.sourceIn + this.first, to = this.clip.sourceOut + this.first + 0.1;
+    const from = this.clip.sourceIn, to = this.clip.sourceOut + 0.1; // pictures before 0 were cut away (a trimmed video): no player shows them
     // A turned (phone) video is drawn upright first; the others go to the GPU as they are.
     if ((await this.track.getRotation()) !== 0) this.turned = new CanvasSink(this.track, { poolSize: 3 }).canvases(from, to) as NonNullable<typeof this.turned>;
     else this.it = new VideoSampleSink(this.track).samples(from, to);
@@ -75,7 +73,7 @@ class ClipFrames {
   }
   /** The frame showing at a source time; fresh = another one than last time. */
   async at(t: number): Promise<{ source: TexImageSource | null; fresh: boolean }> {
-    t += this.first + 1e-4;
+    t += 1e-4;
     let fresh = false;
     for (;;) {
       if (!this.next && !this.ended) { this.next = await this.pull(); this.ended = !this.next; }
@@ -106,7 +104,6 @@ class ClipSound {
   private input: Input | null = null;
   private it: AsyncGenerator<{ buffer: AudioBuffer; timestamp: number }, void, unknown> | null = null;
   private buf: { l: Float32Array; r: Float32Array; from: number; rate: number }[] = [];
-  private first = 0;
   private done = false;
   constructor(clip: TimelineClip) { this.clip = clip; }
   async open(blob: Blob, name: string): Promise<boolean> {
@@ -121,14 +118,14 @@ class ClipSound {
       this.done = true;
       return true;
     }
-    this.first = Math.min(0, await track.getFirstTimestamp());
-    this.it = new AudioBufferSink(track).buffers(Math.max(this.first, this.clip.sourceIn + this.first - 0.05), this.clip.sourceOut + this.first + 0.05);
+    // Sound before 0 is the encoder's lead-in (115 ms in HE-AAC): no player plays it, 0 is where the media starts.
+    this.it = new AudioBufferSink(track).buffers(this.clip.sourceIn - 0.05, this.clip.sourceOut + 0.05);
     return true;
   }
   async mix(out: Float32Array, at: number): Promise<void> { // out = left samples, then right; at = timeline seconds
     const c = this.clip, n = out.length / 2, a = Math.max(0, Math.round((c.timelineStart - at) * RATE)), b = Math.min(n, Math.round((clipEnd(c) - at) * RATE)), g = gain(c);
     if (a >= b) return;
-    const src = (i: number) => c.sourceIn + this.first + (at + i / RATE - c.timelineStart), until = src(b);
+    const src = (i: number) => c.sourceIn + (at + i / RATE - c.timelineStart), until = src(b);
     while (!this.done && (this.buf.length === 0 || this.buf.at(-1)!.from + this.buf.at(-1)!.l.length / this.buf.at(-1)!.rate < until + 0.01)) {
       const r = await this.it!.next();
       if (r.done) { this.done = true; break; }

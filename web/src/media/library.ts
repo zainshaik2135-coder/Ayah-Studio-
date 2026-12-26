@@ -124,7 +124,7 @@ export class Library {
       try {
         const track = await input.getPrimaryVideoTrack();
         if (!track || !(await track.canDecode())) return;
-        const c = await new CanvasSink(track, { height: 112 }).getCanvas(Math.max(0, at) + (await track.getFirstTimestamp()));
+        const c = await new CanvasSink(track, { height: 112 }).getCanvas(Math.max(0, at, await track.getFirstTimestamp()));
         if (c) { this.frames.set(key, await createImageBitmap(c.canvas as HTMLCanvasElement)); this.onchange(); }
       } finally { input.dispose(); }
     });
@@ -136,7 +136,7 @@ export class Library {
     if (got !== undefined || !blob || m.kind === MediaKind.Image) return got ?? null;
     this.waves.set(m.id, null);
     void this.later(async () => {
-      const key = mediaKey(this.project, m.id);
+      const key = mediaKey(this.project, m.id) + '~2'; // ~2: without the encoder's lead-in; older ones are made anew
       let v = await store.peaks(key).catch(() => undefined);
       if (!v) { v = (await readPeaks(blob, m.durationSeconds, () => this.closed)) ?? undefined; if (v) void store.putPeaks(key, v).catch(() => {}); }
       if (v) { this.waves.set(m.id, v); this.onchange(); }
@@ -160,11 +160,10 @@ async function readPeaks(blob: Blob, seconds: number, stop: () => boolean): Prom
   try {
     const track = await input.getPrimaryAudioTrack();
     if (track && (await track.canDecode())) {
-      const first = Math.min(0, await track.getFirstTimestamp());
       let rest = performance.now();
       for await (const b of new AudioBufferSink(track).buffers()) {
         if (stop()) return null;
-        put(b.buffer.getChannelData(0), b.buffer.sampleRate, b.timestamp - first);
+        put(b.buffer.getChannelData(0), b.buffer.sampleRate, b.timestamp); // before 0 = the encoder's lead-in, never played
         if (performance.now() - rest > 12) { await new Promise(r => setTimeout(r)); rest = performance.now(); }
       }
       return out;

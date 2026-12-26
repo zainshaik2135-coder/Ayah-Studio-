@@ -25,17 +25,16 @@ export function to16k(x: Float32Array, rate: number): Float32Array {
   }
   return out;
 }
-async function read(blob: Blob, from: number, to: number): Promise<Float32Array> {
+export async function read(blob: Blob, from: number, to: number): Promise<Float32Array> {
   const mono = (b: AudioBuffer) => { const l = b.getChannelData(0); if (b.numberOfChannels < 2) return l; const r = b.getChannelData(1), m = new Float32Array(l.length); for (let i = 0; i < l.length; i++) m[i] = (l[i]! + r[i]!) / 2; return m; };
   const input = openInput(blob);
   try {
     const track = await input.getPrimaryAudioTrack();
     if (track && (await track.canDecode())) {
-      const first = Math.min(0, await track.getFirstTimestamp());
       let rate = 0, all = new Float32Array(0);
-      for await (const { buffer, timestamp } of new AudioBufferSink(track).buffers(from + first, to + first)) {
+      for await (const { buffer, timestamp } of new AudioBufferSink(track).buffers(from, to)) { // 0 = where players start: the encoder's lead-in before it (115 ms in HE-AAC) does not count
         if (!rate) { rate = buffer.sampleRate; all = new Float32Array(Math.ceil((to - from) * rate)); }
-        const at = Math.round((timestamp - first - from) * rate), m = mono(buffer), skip = Math.max(0, -at);
+        const at = Math.round((timestamp - from) * rate), m = mono(buffer), skip = Math.max(0, -at);
         if (at < all.length && skip < m.length) all.set(m.subarray(skip, skip + Math.max(0, all.length - Math.max(0, at))), Math.max(0, at));
       }
       return rate ? to16k(all, rate) : all;
@@ -45,6 +44,18 @@ async function read(blob: Blob, from: number, to: number): Promise<Float32Array>
   if (blob.size > 200e6) throw new Error('This file is too large for this browser to listen to.');
   const b = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await blob.arrayBuffer());
   return mono(b).slice(Math.floor(from * b.sampleRate), Math.floor(to * b.sampleRate));
+}
+
+/** The sound as the Nano checker reads it: the browser's own decoder and 16 kHz conversion, channels averaged. Nano is touchy about hard sound: another conversion can bring other words. null = too long to hold in memory, or not readable that way. */
+export async function readForNano(blob: Blob, from: number, to: number): Promise<Float32Array | null> {
+  if (blob.size > 200e6) return null;
+  const input = openInput(blob);
+  try { if ((await input.computeDuration()) > 1200) return null; } catch { return null; } finally { input.dispose(); }
+  const b = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await blob.arrayBuffer()).catch(() => null);
+  if (!b) return null;
+  const all = new Float32Array(b.length);
+  for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c); for (let i = 0; i < all.length; i++) all[i] = all[i]! + x[i]! / b.numberOfChannels; }
+  return all.slice(Math.round(from * RATE), Math.round(to * RATE));
 }
 
 let worker: Worker | null = null;
@@ -87,12 +98,20 @@ export async function findStart(blob: Blob, from: number, to: number, progress: 
 }
 /** What Nano wrote last, so choosing other ayahs does not listen again. */
 let kept: { key: string; heard: string } | null = null;
-/** Every recited word of [from, to) in media seconds, heard by Nano. range null = the ayahs are found by themselves. Its worker ends with the answer: it holds more than 1 GB. */
-export async function listenWords(key: string, blob: Blob, from: number, to: number, range: Range | null, progress: (part: number, words: string) => void, signal: AbortSignal): Promise<Recitation> {
-  const PIECE = 300, parts: Float32Array[] = []; // long sound in pieces: never all of it in memory at its own rate
+/** Long sound in pieces: never all of it in memory at its own rate. */
+async function inPieces(blob: Blob, from: number, to: number, progress: (part: number, words: string) => void, signal: AbortSignal): Promise<Float32Array> {
+  const PIECE = 300, parts: Float32Array[] = [];
   for (let t = from; t < to - 0.01; t += PIECE) { progress(0, 'Reading the sound'); parts.push(await read(blob, t, Math.min(to, t + PIECE))); signal.throwIfAborted(); }
   const wave = new Float32Array(Math.floor((to - from) * RATE));
   parts.forEach((p, i) => { const at = i * PIECE * RATE; wave.set(p.subarray(0, wave.length - at), at); });
+  return wave;
+}
+/** Every recited word of [from, to) in media seconds, heard by Nano. range null = the ayahs are found by themselves. Its worker ends with the answer: it holds more than 1 GB. */
+export async function listenWords(key: string, blob: Blob, from: number, to: number, range: Range | null, progress: (part: number, words: string) => void, signal: AbortSignal): Promise<Recitation> {
+  progress(0, 'Reading the sound');
+  let wave = await readForNano(blob, from, to);
+  signal.throwIfAborted();
+  if (!wave) wave = await inPieces(blob, from, to, progress, signal);
   if (silent(wave)) throw new Error(NO_SOUND);
   key = [key, from, to].join();
   const question: NanoAsk = { wave, range, heard: kept?.key === key ? kept.heard : null, fast: ((navigator as { deviceMemory?: number }).deviceMemory ?? 0) >= 16 }, w = new Worker(new URL('nano.js', document.baseURI), { type: 'module' });
