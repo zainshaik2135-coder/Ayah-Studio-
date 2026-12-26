@@ -4,6 +4,7 @@
     python cloud.py checks <docs.json>   the user's checks, saved from the page's database -> checks/<id>.json, as serve.py writes them
 Only added to, never reordered: a pack (sound) or a shard (results) that is published stays as it is. cloud.js = what differs from page.html + serve.py."""
 import base64, hashlib, json, os, subprocess, sys, urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -17,6 +18,13 @@ def small(src, r):  # called by run.py before the big file goes
     WM.mkdir(parents=True, exist_ok=True); out = WM / (r["id"] + ".opus"); part = out.with_suffix(".part.opus")
     if not out.exists():
         subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", str(src), "-vn", "-map_metadata", "-1", "-ac", "1", "-c:a", "libopus", "-b:a", "24k", str(part)], check=True); os.replace(part, out)
+
+
+def light(src, i):  # the page may hold 256 MB: its copy is smaller than ours (Wikimedia = long surahs, clean voice)
+    out = collect.DATA / "site-sound" / (i + ".opus"); part = out.with_suffix(".part.opus"); out.parent.mkdir(parents=True, exist_ok=True)
+    if not out.exists():
+        subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", str(src), "-vn", "-map_metadata", "-1", "-ac", "1", "-c:a", "libopus", "-b:a", "12k" if i.startswith("wm-") else "16k", str(part)], check=True); os.replace(part, out)
+    return out if out.stat().st_size < src.stat().st_size else src
 
 
 def regain():
@@ -35,8 +43,9 @@ def regain():
 
 def build():
     SITE.mkdir(parents=True, exist_ok=True); ix = serve.load(INDEX) or {"sound": {}, "results": {}, "packs": 0, "shards": 0}; recs = serve.recordings()
-    new = [(r["id"], p.read_bytes()) for r in sorted(recs, key=lambda r: (r["source"] == "wikimedia", -r.get("doubt", 0)))
+    new = [(r["id"], p) for r in sorted(recs, key=lambda r: (r["source"] == "wikimedia", -r.get("doubt", 0)))
            if r["id"] not in ix["sound"] and (p := APP / r["file"] if r.get("file") else WM / (r["id"] + ".opus")).exists()]
+    with ThreadPoolExecutor(2) as pool: new = [(i, p.read_bytes()) for i, p in zip([i for i, _ in new], pool.map(lambda x: light(x[1], x[0]), new))]
     at = 0; buf = []
     def pack():
         nonlocal at, buf
