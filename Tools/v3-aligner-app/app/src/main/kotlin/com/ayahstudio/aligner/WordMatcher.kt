@@ -39,6 +39,31 @@ class WordMatcher {
          *  Haqqah: هدوء for خذوه, دراعا for ذراعا, فظلوه for فغلوه. Furqan/Luqman/Baqarah replays: no new wrong match. */
         private val CONFUSABLE = setOf('د' to 'ذ', 'ذ' to 'د', 'ه' to 'ء', 'ء' to 'ه', 'خ' to 'ه', 'ه' to 'خ', 'ف' to 'ظ', 'ظ' to 'ف', 'ت' to 'ه', 'ه' to 'ت')
         const val CONF_COST = 0.5
+
+        // The letters that open 29 surahs, spelled by their names as skeletons: كهيعص is heard "كاف ها يا عين صاد", one word per letter
+        private val NAMES = mapOf('ا' to "لف", 'ل' to "لم", 'م' to "ميم", 'ص' to "صد", 'ر' to "ر", 'ك' to "كف", 'ه' to "ه", 'ي' to "ي",
+            'ع' to "عين", 'ط' to "ط", 'س' to "سين", 'ح' to "ح", 'ق' to "قف", 'ن' to "نون")
+        private val OPENING = listOf("الم", "المص", "الر", "المر", "كهيعص", "طه", "طسم", "طس", "يس", "ص", "حم", "عسق", "ق", "ن")
+            .map { o -> o to o.map { NAMES[it] }.joinToString("") }
+        private val BEFORE = setOf("لرحيم", "لرجيم")  // the end of Bismillah and A'udhu
+
+        /** Letter names at the beginning of a surah -> the one word that stands in the Quran, over the same time. */
+        fun joinLetters(words: List<NanoWord>): List<NanoWord> {
+            val out = ArrayList<NanoWord>(words.size); var i = 0; var opening = true
+            val s = words.map { w -> skeleton(w.text).filter { it.isLetter() && it != 'ء' } }
+            while (i < words.size) {
+                var hit: Pair<String, Int>? = null; var said = ""
+                for (n in 1..5) {
+                    if (i + n > words.size) break
+                    said += s[i + n - 1]
+                    val o = OPENING.firstOrNull { it.second == said } ?: continue
+                    if (opening || n >= 3) hit = o.first to n
+                }
+                if (hit != null) { out.add(NanoWord(hit.first, words[i].startMs, words[i + hit.second - 1].endMs)); i += hit.second; opening = true }
+                else { out.add(words[i]); opening = s[i] in BEFORE; i++ }
+            }
+            return out
+        }
         fun distance(a: String, b: String): Double {
             if (a == b) return 0.0
             if (a.isEmpty() || b.isEmpty()) return 1.0
@@ -144,10 +169,14 @@ class WordMatcher {
                 val next = row.subList(k + 1, row.size).first { it.startMs >= 0 }.startMs
                 row[k].startMs = prevEnd; row[k].endMs = maxOf(prevEnd, next)
             }
+            // ۞ and ۩ stand as words of their own but nobody recites them: no time, else the next word lit up late
+            for (k in row.indices.reversed()) if (skeleton(ref.words[row[k].word].text).isEmpty() && k + 1 < row.size) {
+                row[k].startMs = row[k + 1].startMs; row[k].endMs = row[k].startMs
+            }
             for (k in row.indices) {  // a held madd keeps the word lit while the voice sounds
                 val limit = if (k + 1 < row.size) row[k + 1].startMs
                     else minOf(row[k].endMs + Matcher.HOLD_MAX_MS, passStarts.filter { it >= row[k].endMs }.minOrNull() ?: Long.MAX_VALUE)
-                if (level != null) row[k].endMs = maxOf(row[k].endMs, level.voicedUntil(row[k].endMs, limit))
+                if (level != null) row[k].endMs = level.trimmed(row[k].startMs, maxOf(row[k].endMs, level.voicedUntil(row[k].endMs, limit)))
             }
             for (o in row) {  // no letter times from Nano: spread evenly until MFA times them
                 val n = ref.wordGroups[o.word].size

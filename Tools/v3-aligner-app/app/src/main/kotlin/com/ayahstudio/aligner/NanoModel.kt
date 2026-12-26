@@ -396,7 +396,7 @@ class NanoModel(dir: File, threads: Int = 4) : AutoCloseable {
             for (w in piece(wave.copyOfRange(a, b)).second) words.add(NanoWord(w.text, w.startMs + off, w.endMs + off))
             onProgress(0.7f * (i + 1f) / chunks.size)
         }
-        val all = relisten(wave, level, words) { onProgress(0.7f + 0.3f * it) }
+        val all = WordMatcher.joinLetters(relisten(wave, level, words) { onProgress(0.7f + 0.3f * it) })
         return all.joinToString(" ") { it.text } to all
     }
 
@@ -406,10 +406,10 @@ class NanoModel(dir: File, threads: Int = 4) : AutoCloseable {
      * with the audio ENDING where the gap ends, and a word found in it is kept only if the same word is written nearby
      * (a real repeat; a held madd gives nothing). 15 recordings: 7 words recovered, none wrong. Python: nano_chain.relisten.
      */
-    private fun relisten(wave: FloatArray, level: Level, words: List<NanoWord>, onProgress: (Float) -> Unit): List<NanoWord> {
+    internal fun relisten(wave: FloatArray, level: Level, words: List<NanoWord>, gapMs: Long = GAP_VOICE_MS, onProgress: (Float) -> Unit): List<NanoWord> {
         val gaps = (0 until words.size - 1).filter { i ->
             val a = words[i].endMs; val b = words[i + 1].startMs
-            b - a - level.quietMs(a, b) >= GAP_VOICE_MS
+            b - a - level.quietMs(a, b) >= gapMs
         }
         val found = ArrayList<NanoWord>()
         gaps.forEachIndexed { n, i ->

@@ -28,7 +28,7 @@ fun main(a: Array<String>) {
     val words: List<NanoWord>
     if (cache.exists()) {
         val c = JSONArray(cache.readText())
-        words = List(c.length()) { c.getJSONArray(it).let { w -> NanoWord(w.getString(0), w.getLong(1), w.getLong(2)) } }
+        words = WordMatcher.joinLetters(List(c.length()) { c.getJSONArray(it).let { w -> NanoWord(w.getString(0), w.getLong(1), w.getLong(2)) } })
     } else {
         report("Listening (Nano)", 0f)
         val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
@@ -39,22 +39,19 @@ fun main(a: Array<String>) {
     report("Matching", 0f)
     val finder = PassageFinder(quran)
     val ranges = if (a.size > 8) listOf(AyahRange(a[6].toInt(), a[7].toInt(), a[8].toInt())) else finder.find(words)
-    var occ: List<Occurrence> = emptyList(); var added: List<Occurrence> = emptyList()
+    var occ: List<Occurrence> = emptyList()
     val ref = if (a.size > 8) quran.reference(a[6].toInt(), a[7].toInt(), a[6].toInt(), a[8].toInt()) else finder.reference(ranges)
     if (ranges.isNotEmpty()) {
         val pauses = LongArray(words.size) { if (it > 0) level.quietMs(words[it - 1].endMs, words[it].startMs) else 0L }
         val m = WordMatcher()
         occ = m.occurrences(m.run(words, ref, pauses), words, ref, level)
-        if (occ.isNotEmpty()) {
-            added = MfaRefine.run(MfaAligner(File(a[3])), wave, occ, ref) { report("MFA letters + madd", it) }.added
-            occ = (occ + added).sortedBy { it.startMs }
-        }
+        if (occ.isNotEmpty()) MfaRefine.run(MfaAligner(File(a[3])), wave, occ, ref, level) { report("MFA letters + madd", it) }
     }
     val out = JSONArray()
     for (o in occ) {
         val w = ref.words[o.word]
         out.put(JSONObject().put("surah", w.surah).put("ayah", w.ayah).put("word", w.word + 1).put("text", w.text)
-            .put("start", o.startMs / 1000.0).put("end", o.endMs / 1000.0).put("estimated", o.estimated).put("stopWord", o in added)
+            .put("start", o.startMs / 1000.0).put("end", o.endMs / 1000.0).put("estimated", o.estimated).put("stopWord", false)
             .put("madds", JSONArray().also { ma -> for (d in o.madds) ma.put(JSONObject().put("rule", d.shortName).put("golden", d.golden)
                 .put("harakat", Math.round(d.harakat * 100) / 100.0)) }))
     }

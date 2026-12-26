@@ -329,16 +329,14 @@ class MainActivity : Activity() {
                 }
                 val t2 = System.currentTimeMillis()
                 var mfaNote = ""
-                var stops: List<Occurrence> = emptyList()
                 if (withMfa && o.isNotEmpty()) {
                     val st = withContext(Dispatchers.Default) {
                         val m = mfaCache ?: MfaAligner(File(modelsDir, "mfa")).also { mfaCache = it }
-                        MfaRefine.run(m, wave, o, r) { report("MFA letters + madd", it) }
+                        MfaRefine.run(m, wave, o, r, level) { report("MFA letters + madd", it) }
                     }
-                    stops = st.added
-                    mfaNote = " · MFA %d/%d stretches, harakah %d ms, %.1f s, %d stop words".format(st.aligned, st.stretches, st.harakahMs, st.ms / 1000f, stops.size)
+                    mfaNote = " · MFA %d/%d stretches, harakah %d ms, %.1f s".format(st.aligned, st.stretches, st.harakahMs, st.ms / 1000f)
                 }
-                ref = r; occ = (o + stops).sortedBy { it.startMs }
+                ref = r; occ = o
                 showResults()
                 val est = o.count { it.estimated }
                 val modelSec = (t2 - t1) / 1000f

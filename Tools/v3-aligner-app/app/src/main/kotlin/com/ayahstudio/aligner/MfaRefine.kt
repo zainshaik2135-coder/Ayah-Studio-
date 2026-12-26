@@ -18,14 +18,11 @@ object MfaRefine {
         'ٱ' to "اء", 'ا' to "اء", 'آ' to "ءا", 'أ' to "ء", 'إ' to "ء", 'ؤ' to "ء", 'ئ' to "ء", 'ء' to "ء",
         'ى' to "اي", 'ة' to "ته", 'ٰ' to "اـ", 'ـ' to "ـا", 'ۥ' to "ۥو", 'ۦ' to "ۦي", 'ن' to "نں", 'م' to "م۾")
 
-    /** [added] = stop words recovered inside long held words (new occurrences; the caller merges them). */
-    class Stats(val stretches: Int, val aligned: Int, val harakahMs: Long, val ms: Long, val added: List<Occurrence> = emptyList())
-    private const val STOP_LONG_MS = 2500L  // a word this long may hide the word the reciter stopped on
-    // Nano heard the next word straight after this one: no unheard word can hide inside it. (Furqan 25:25 Malaika:
-    // MFA squeezed the held lam to 0.8 s, put Tanzila inside it, and a second Tanzila was added.)
-    private const val STOP_MIN_GAP_MS = 300L
+    // MFA never adds a word: laid over a long held word + the next one it always found "a stop word" (48 re-heard by Nano: 47
+    // were the held word alone). A word the reciter stopped on and said again comes from NanoModel.relisten.
+    class Stats(val stretches: Int, val aligned: Int, val harakahMs: Long, val ms: Long)
 
-    fun run(mfa: MfaAligner, wave: FloatArray, occ: List<Occurrence>, ref: Reference, onProgress: (Float) -> Unit): Stats {
+    fun run(mfa: MfaAligner, wave: FloatArray, occ: List<Occurrence>, ref: Reference, level: Level, onProgress: (Float) -> Unit): Stats {
         val t0 = System.currentTimeMillis()
         val (mf, nT) = mfa.mfcc(wave)
         val cmvn = mfa.cmvnMean(mf, nT)
@@ -42,7 +39,6 @@ object MfaRefine {
         }
         val shortFrames = ArrayList<Int>()
         val pending = ArrayList<Pair<Madd, Int>>()  // madd, frames
-        val added = ArrayList<Occurrence>()
         var aligned = 0
         runs.forEachIndexed { ri, r ->
             onProgress(ri.toFloat() / runs.size)
@@ -106,45 +102,19 @@ object MfaRefine {
                 }
                 o.madds = madds
             }
-            // stop-word recovery: a long held word may hide the word the reciter stopped on before a restart.
-            // MFA the pair (held word + next word) over the held span; accept the next word's start only when it
-            // sits clearly before its existing match, and cut the held word there.
-            for (k in r) {
-                if (k + 1 > r.last) break
-                val o = occ[k]; val nx = occ[k + 1]
-                val wa = ref.words[o.word]; val wb = ref.words[nx.word]
-                if (wb.surah != wa.surah || wb.ayah != wa.ayah || wb.word != wa.word + 1) continue
-                if (o.endMs - o.startMs < STOP_LONG_MS) continue
-                // the matcher's own times: MFA may already have moved nx's start earlier (Malaika: Tanzila 68.76 -> 66.77),
-                // which made the gap look like an overlap and let the recovery add a second Tanzila
-                val gap = before[k + 1 - r.first].first - before[k - r.first].second
-                if (gap in 0L until STOP_MIN_GAP_MS) continue
-                val ia = wm[wa.word]; val ib = wm[wb.word]
-                if (ib <= ia) continue
-                val pair = mWords.subList(ia, ib + 1)
-                val f0p = (o.startMs / 10).toInt(); val f1p = minOf(nT, (o.endMs / 10).toInt())
-                val pr = mfa.align(mf, f0p, f1p, cmvn, pair) ?: continue
-                if (pr.llPerFrame < MIN_LL) continue
-                val segB = pr.segs.filter { it.word == pair.size - 1 }
-                if (segB.isEmpty()) continue
-                val splitMs = (f0p + segB.first().start) * 10L
-                val bEnd = minOf((f0p + segB.last().end) * 10L, nx.startMs)
-                if (splitMs - o.startMs < 600L || bEnd - splitMs < 150L) continue
-                if (splitMs + 300L > nx.startMs) continue  // not clearly before the existing match
-                o.endMs = splitMs
-                val stop = Occurrence(nx.word, splitMs, bEnd, false)
-                val n = ref.wordGroups[nx.word].size
-                stop.letters = LongArray(n) { splitMs + (bEnd - splitMs) * it / maxOf(1, n) }
-                stop.mfa = true
-                added.add(stop)
-            }
+        }
+        for (o in occ) o.endMs = level.trimmed(o.startMs, o.endMs)  // MFA's last phone runs on into the silence
+        for (k in occ.indices.reversed()) if (mark(ref.words[occ[k].word]) && k + 1 < occ.size && occ[k + 1].word == occ[k].word + 1) {
+            occ[k].startMs = occ[k + 1].startMs; occ[k].endMs = occ[k].startMs
         }
         val unit =if (shortFrames.isEmpty()) 10.0 else shortFrames.sorted().let {
             if (it.size % 2 == 1) it[it.size / 2].toDouble() else (it[it.size / 2 - 1] + it[it.size / 2]) / 2.0 }
         for ((m, f) in pending) m.harakat = f / unit
         onProgress(1f)
-        return Stats(runs.size, aligned, (unit * 10).toLong(), System.currentTimeMillis() - t0, added)
+        return Stats(runs.size, aligned, (unit * 10).toLong(), System.currentTimeMillis() - t0)
     }
+
+    private fun mark(w: RefWord) = WordMatcher.skeleton(w.text).isEmpty()  // ۞ ۩: not recited
 
     /** Start of each letter group of the QPC word from the MFA phones (silent letters light with the next one). */
     private fun letters(text: String, groups: IntArray, ps: List<PhoneSeg>, start: Long, end: Long, ms: (Int) -> Long): LongArray {

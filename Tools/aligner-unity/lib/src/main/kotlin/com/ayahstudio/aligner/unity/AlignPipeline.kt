@@ -56,8 +56,7 @@ object AlignPipeline {
             val m = WordMatcher()
             occ = m.occurrences(m.run(words, ref, pauses), words, ref, level)
             if (occ.isNotEmpty()) {
-                val st = MfaRefine.run(MfaAligner(File(models, "mfa")), wave, occ, ref) { report("Timing letters", it) }
-                occ = (occ + st.added).sortedBy { it.startMs }
+                MfaRefine.run(MfaAligner(File(models, "mfa")), wave, occ, ref, level) { report("Timing letters", it) }
             }
         }
         // written even when nothing was found: what the model heard explains a failure
