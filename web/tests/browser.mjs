@@ -7,8 +7,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const part = process.argv[2] ?? 'editor', n = ['effects', 'editor', 'export', 'capture', 'gestures', 'export_old_safari', 'start', 'finder', 'together', 'ai', 'mask', 'drop', 'water', 'scroll', 'sharp', 'template', 'pace', 'same', 'parts', 'layers', 'movable', 'unreached', 'movable_finger', 'compact', 'compact_pc', 'clear', 'film', 'fades', 'fades_pc', 'fades_export', 'fades_file', 'light', 'copies', 'copies_export', 'steady'].indexOf(part), web = fileURLToPath(new URL('..', import.meta.url));
-const temp = mkdtempSync(join(tmpdir(), 'ayah-web-')), out = process.env.AYAH_TEST_OUT ?? join(tmpdir(), 'ayah-web-shots'), port = 8800 + n, debug = 9330 + n;
+const part = process.argv[2] ?? 'editor', n = ['effects', 'editor', 'export', 'capture', 'gestures', 'export_old_safari', 'start', 'finder', 'together', 'ai', 'mask', 'drop', 'water', 'scroll', 'sharp', 'template', 'pace', 'same', 'parts', 'layers', 'movable', 'unreached', 'movable_finger', 'compact', 'compact_pc', 'clear', 'film', 'fades', 'fades_pc', 'fades_export', 'fades_file', 'light', 'copies', 'copies_export', 'steady', 'monkey'].indexOf(part), web = fileURLToPath(new URL('..', import.meta.url));
+const seed = Number(process.env.SEED ?? 0); // monkey: another run of it, also beside the first
+const temp = mkdtempSync(join(tmpdir(), 'ayah-web-')), out = process.env.AYAH_TEST_OUT ?? join(tmpdir(), 'ayah-web-shots'), port = 8800 + n + seed, debug = 9330 + n + seed;
 mkdirSync(out, { recursive: true });
 const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);
 // a.mp4: a bar that moves with time and a 440 Hz tone; b.mp4: another shape, 880 Hz; c.mp3: 5 s of bursts with silences
@@ -728,6 +729,46 @@ const PARTS = {
       await click('Back to projects'); await until(`document.querySelector('.project-open')`, 'projects'); await js(`document.querySelector('.project [title^="Delete"]').click()`); await click('Delete project'); await wait(500); ok('a deleted project leaves nothing behind', (await js(`return new Promise(r=>{const q=indexedDB.open('ayah-studio'); q.onsuccess=()=>{const t=q.result.transaction(['projects','media','peaks']), n={}; for(const s of ['projects','media','peaks']){const c=t.objectStore(s).count(); c.onsuccess=()=>{n[s]=c.result}} t.oncomplete=()=>{q.result.close(); r(Object.values(n).join())}}})`)) === '0,0,0');
     });
     assert.deepEqual(bad, []);
+  },
+  // Presses, slides, drags and types at random (the same for the same SEED; PHONE=1 = a phone). The project stays sound, undo and redo give back exactly what was there.
+  async monkey({ js, begin, add, caption, wait, size, cdp }) {
+    const phone = !!process.env.PHONE, steps = Number(process.env.STEPS ?? 120);
+    await size(...(phone ? [390, 844, true] : [1366, 768, false])); await begin(); await add(['a.mp4', 'b.mp4', 'c.mp3']); await js(caption + 'ayah.touched();');
+    await js(`let a=${seed * 7919 + 1}; const rnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}, one=l=>l[Math.floor(rnd()*l.length)];
+      const seen=e=>{const r=e.getBoundingClientRect(); return e.offsetParent&&r.width>0&&!e.disabled}, never=/^(Back to projects|Export|Find the ayah|AI captions|Add media|Picture|Change image|Choose the picture|Remove background|Image|Video|Delete preset|Shortcuts|Change|Choose)$/;
+      window.log=[]; window.text=()=>{const d=ayah.doc; return JSON.stringify({...d,metadata:d.metadata.aspectRatio})};
+      window.sound=()=>{ const d=ayah.doc, bad=[], num=(o,p)=>{ if(typeof o==='number'&&!Number.isFinite(o)) bad.push('not a number: '+p); else if(o&&typeof o==='object') for(const k in o) num(o[k],p+'.'+k) }; num(d,'doc');
+        for(const c of [...d.videoClips,...d.audioClips]) if(c.sourceOut-c.sourceIn<0.05||c.timelineStart<0||c.sourceIn<-1e-6) bad.push('clip '+JSON.stringify(c));
+        for(const a of d.audioClips) for(const b of d.audioClips) if(a.id<b.id&&a.layerIndex===b.layerIndex&&a.timelineStart<b.timelineStart+b.sourceOut-b.sourceIn-1e-3&&b.timelineStart<a.timelineStart+a.sourceOut-a.sourceIn-1e-3) bad.push('sounds overlap');
+        let at=0; for(const c of d.videoClips){ if(Math.abs(c.timelineStart-at)>1e-3) bad.push('hole between videos'); at+=c.sourceOut-c.sourceIn }
+        const ids=[...d.videoClips,...d.audioClips,...d.manualCaptions,...d.elements].map(x=>x.id); if(new Set(ids).size!==ids.length) bad.push('the same id twice');
+        for(const c of d.manualCaptions) if(!(c.end>c.start)) bad.push('caption '+c.start+'-'+c.end);
+        const by={}; for(const c of d.manualCaptions) (by[c.mediaId]??=[]).push(c); for(const l of Object.values(by)){ l.sort((x,y)=>x.start-y.start); for(let i=1;i<l.length;i++) if(l[i].start<l[i-1].end-1e-3) bad.push('captions overlap '+l[i-1].end+' '+l[i].start) }
+        if(ayah.player.time<0||ayah.player.time>ayah.player.end+1e-6) bad.push('playhead '+ayah.player.time); return [...new Set(bad)] };
+      const bump=(t,x,y,kind)=>t.dispatchEvent(new PointerEvent(kind,{bubbles:true,cancelable:true,pointerId:1,pointerType:rnd()<.5?'mouse':'touch',button:0,buttons:kind==='pointerup'?0:1,clientX:x,clientY:y}));
+      Element.prototype.setPointerCapture=()=>{};
+      window.step=async()=>{ const box=document.querySelector('dialog:last-of-type')??document, r=rnd(), key=(k,o={})=>{log.push('key '+k+(o.shiftKey?' shift':'')); (document.activeElement??document.body).dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true,...o}))};
+        if(r<.5){ const b=one([...box.querySelectorAll('button')].filter(b=>seen(b)&&!never.test(b.textContent.trim()||b.title)&&!never.test(b.title))); if(b){ const s=b.textContent.trim().slice(0,30)||b.title; log.push('press '+s); b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true})); b.click(); } }
+        else if(r<.64){ const s=one([...box.querySelectorAll('input[type=range]')].filter(seen)); if(s){ log.push('slide '+s.ariaLabel); s.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); for(let i=0;i<3;i++){ s.value=+s.min+rnd()*(s.max-s.min); s.dispatchEvent(new Event('input',{bubbles:true})) } s.dispatchEvent(new PointerEvent('pointerup',{bubbles:true})); s.dispatchEvent(new Event('change',{bubbles:true})); } }
+        else if(r<.70){ const s=one([...box.querySelectorAll('input[type=checkbox],textarea,input.field')].filter(seen)); if(s){ log.push('type '+(s.ariaLabel??s.type)); if(s.type==='checkbox') s.click(); else { s.value=one(['','Test 123','بسم الله','<b>x</b>','#12ab3F','-5','9'.repeat(40)]); s.dispatchEvent(new Event('input',{bubbles:true})); s.dispatchEvent(new Event('change',{bubbles:true})); } } }
+        else if(box===document&&r<.90){ const t=one([...document.querySelectorAll('.timeline canvas,.frame.on i,.frames,.divider,.splitter')].filter(seen)); if(t){ const q=t.getBoundingClientRect(), x=q.x+rnd()*q.width, y=q.y+rnd()*q.height, dx=(rnd()-.5)*300, dy=(rnd()-.5)*160, far=rnd(); log.push('drag '+(t.dataset.how??t.parentElement.className)+(far<.3?' (tap)':'')); bump(t,x,y,'pointerdown'); if(far>=.3){ if(rnd()<.5) await new Promise(r=>setTimeout(r,340)); for(let i=1;i<=4;i++){ bump(t,x+dx*i/4,y+dy*i/4,'pointermove'); await new Promise(r=>setTimeout(r,16)) } bump(t,x+dx,y+dy,rnd()<.1?'pointercancel':'pointerup') } else bump(t,x,y,'pointerup') } }
+        else if(rnd()<.5) key(one([' ','Delete','ArrowLeft','ArrowRight','s','+','-','Escape'])); else key(one(['z','z','y']),{ctrlKey:true});
+      };`);
+    const errors = [], empty = [];
+    for (let i = 0; i < steps; i++) {
+      await js('await window.step()'); await wait(12);
+      const say = async what => { errors.push(what + '\n    after: ' + (await js('return window.log.slice(-9).join(" > ")'))); };
+      const bad = await js('return window.sound()'); if (bad.length) { await say(bad.join('; ').slice(0, 400)); break; }
+      if (i % 5 === 4) { // there and back
+        const r = await js(`if(document.querySelector('dialog')) return null; const c=ayah.captions, U=()=>c?c.undo():ayah.undo(), R=()=>c?c.redo():ayah.redo(); if(ayah.player.playing) ayah.player.pause(); (c?c.timeline:ayah.timeline).stop(); if(c?(c.tapping&&c.root.dataset.tab==='captions')||!c.session.canUndo:!ayah.past.length) return null; const a=window.text(); U(); const b=window.text(); R(); const z=window.text(); return a===z?(a===b?'an empty step':null):'redo gives another project: '+[...a].findIndex((x,i)=>x!==z[i])+' '+a.slice(Math.max(0,[...a].findIndex((x,i)=>x!==z[i])-60)).slice(0,160)+' <> '+z.slice(Math.max(0,[...a].findIndex((x,i)=>x!==z[i])-60)).slice(0,160)`);
+        if (r && r !== 'an empty step') { await say(r); break; } if (r) empty.push(await js('return window.log.slice(-6).join(" > ")'));
+      }
+    }
+    if (empty.length) console.log(empty.length + ' undo steps that change nothing, first after: ' + empty[0]);
+    await js(`document.querySelectorAll('dialog').forEach(d=>d.dispatchEvent(new Event('cancel',{cancelable:true}))); if(ayah.captions) ayah.closeCaptions(); await ayah.save()`); const was = await js('return window.text()');
+    await cdp('Page.reload'); await wait(500); for (let i = 0; i < 100 && !(await js(`return !!document.querySelector('.project-open')`).catch(() => false)); i++) await wait(100); await js(`document.querySelector('.project-open').click()`); for (let i = 0; i < 100 && !(await js('return !!window.ayah')); i++) await wait(100);
+    const back = await js(`const d=ayah.doc; return JSON.stringify({...d,metadata:d.metadata.aspectRatio})`); if (back !== was) errors.push('after a reload it is another project');
+    assert.deepEqual(errors, []);
   },
   // Moving things on the picture is never taken for dropping a file; real files still can be dropped.
   async drop({ js, begin, add, until, click, cdp, wait, size }) {

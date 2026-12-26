@@ -101,14 +101,14 @@ export class TapTimer {
     const parts: [number, number][] = [];
     for (let k = first; k <= item.word;) { const e = Math.min(item.word, this.text.endOf(itemAt(item, k), size).word); parts.push([k, e]); k = e + 1; }
 
-    const exact = !last || !rate, stop = exact ? end : t, from = share(parts.map(p => this.text.weight(item.book, p[0], p[1])), start, stop, this.gaps);
+    const exact = !last || !rate, stop = exact ? end : t, from = share(parts.map(p => this.text.weight(item.book, p[0], p[1])), start, end, this.gaps); // up to the voice's end, not to the late tap: the last word keeps its share
     const add: TapMark[] = [];
     for (const [k, [a, b]] of parts.entries()) {
       const x: TapMark = {
         id: this.ids + k + 1, t: from[k + 1] ?? stop, rate: rate || 1, pass: 0, shared: k < parts.length - 1, from: k ? -1 : i ? voice : start,
         solo: size === 1, n: b - a + 1, item: itemAt(item, b), resized: false, start: 0, end: 0,
       };
-      if (!exact) { add.push(x); continue; }
+      if (!exact) { if (parts.length > 1 && (from[k + 1] ?? end) - from[k]! < 0.05) return false; /* no time for all the words between */ add.push(x); continue; }
       const [s, e] = behind(this.gaps, from[k]!, x.t, x.n === 1);
       if (e - s < 0.05) return false; // all of it is silence
       add.push(fix(x, s, e));
@@ -116,6 +116,12 @@ export class TapTimer {
     this.remember();
     this.ids += parts.length;
     this.taps = [...this.taps.slice(0, i), ...add, ...(over ? [fix(this.taps[i]!, inside ? at : over.start, over.end)] : []), ...this.taps.slice(i + 1)];
+    // Later segments always stay: one that would start elsewhere now (a silence cut the one before it short) keeps its times.
+    for (let k = i + 1; over && k < segments.length; k++) {
+      const was = segments[k]!, n = this.taps.findIndex(x => x.id === was.id), now = this.segments(delay, length)[n]!;
+      if (Math.abs(now.start - was.start) + Math.abs(now.end - was.end) < 1e-6) break;
+      this.taps[n] = fix(this.taps[n]!, was.start, was.end);
+    }
     this.cursor = NO_ITEM;
     if (last) this.from = -1;
     return true;

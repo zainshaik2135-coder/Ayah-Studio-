@@ -189,7 +189,7 @@ export class TapPanel {
   private record(item: TapItem, t: number): void {
     const playing = this.s.playing(), end = this.segments.at(-1)?.end ?? 0;
     if (!this.timer.tap(item, t, playing ? this.s.speed() : 0, this.delay, this.s.floor(), this.s.ceiling())) {
-      if (!playing || t < end) toast('No room for a word here. Move the playhead to where the word ends.', true);
+      if (!playing || t < end || item.word !== this.timer.due(t)?.last.word) toast('No room for a word here. Move the playhead to where the word ends.', true);
       return;
     }
     this.ownScroll = 0;
