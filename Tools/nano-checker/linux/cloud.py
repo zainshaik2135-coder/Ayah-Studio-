@@ -98,8 +98,9 @@ def checks(p):
     ix = serve.load(INDEX)
     for line in Path(p).read_text(encoding="utf-8").splitlines():
         if not line.startswith("{") or "data" not in (d := json.loads(line)) or "marks" not in d["data"]: continue
-        c = d["data"]; i = d["id"].split("/")[-1]; s, k = ix["results"][i][c["version"]]
-        judged = json.loads((SITE / f"results-{s:03}.json").read_text(encoding="utf-8"))[k]
+        c = d["data"]; i = d["id"].split("/")[-1]
+        if i.startswith("own-"): judged = {**json.loads((SITE.parent / "videos" / f"{i}-{c['version']}.json").read_text(encoding="utf-8")), "version": c["version"]}  # videos.py; gone with the container: db_list videoresults
+        else: s, k = ix["results"][i][c["version"]]; judged = json.loads((SITE / f"results-{s:03}.json").read_text(encoding="utf-8"))[k]
         serve.write_check(i, {"id": i, **{x: c[x] for x in ("title", "holdout", "rev", "started", "saved", "right", "listened")}, "marks": [serve.clean(m) for m in c["marks"]], "judged": judged}); print(i, len(c["marks"]))
 
 

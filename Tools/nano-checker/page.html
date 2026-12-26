@@ -18,7 +18,7 @@ kbd{font:600 12px Inter;opacity:.7;margin-inline-start:8px}.dim{color:var(--dim)
 #main{height:100vh;overflow:auto;position:relative}#in{max-width:1120px;margin:0 auto;padding:18px 24px 60px;display:grid;gap:14px}
 #ttl{font-size:21px}#info{font-size:13.5px}#info a{color:var(--dim)}.tag{background:var(--fill);border-radius:8px;padding:3px 9px;font-size:12.5px;font-weight:600}.note{background:var(--panel);border-radius:10px;padding:11px 14px}
 #player{position:sticky;top:0;z-index:3;background:var(--bg);padding:8px 0 10px;display:grid;gap:8px}#play{min-width:128px}#bar{width:100%;min-height:28px;height:28px;accent-color:var(--head);background:none;padding:0;margin:0}
-#speed{display:flex;gap:4px}#speed button{padding:0 11px}#clock{font-variant-numeric:tabular-nums;min-width:104px}
+#speed{display:flex;gap:4px;flex-wrap:wrap}#a{width:100%;max-height:32vh;background:#000;border-radius:10px}#speed button{padding:0 11px}#clock{font-variant-numeric:tabular-nums;min-width:104px}
 #words{direction:rtl;font:32px/2.05 Hafs,serif;background:var(--panel);border-radius:10px;padding:14px 18px;min-height:110px;max-height:46vh;overflow:auto;scroll-behavior:smooth}
 .w{cursor:pointer;padding:2px 7px 4px;border-radius:9px;display:inline-block;line-height:1.55;outline:0}.w:hover,.w:focus-visible{background:var(--fill)}.w.rep{color:var(--gold)}.w.doubt{text-decoration:underline dotted 2px var(--dim);text-underline-offset:9px}
 .w.bad{text-decoration:underline solid 3px var(--red);text-underline-offset:9px}.w.sel{background:var(--fill-press)}.w.now{background:var(--accent)!important;color:#0D0D0F}.w.left{font:20px/1.6 Hafs,serif;color:var(--dim)}.w.left::before{content:"+ "}
@@ -36,11 +36,11 @@ kbd{font:600 12px Inter;opacity:.7;margin-inline-start:8px}.dim{color:var(--dim)
 <nav id="side" aria-label="Recordings"><div id="top"><h1><img src="/logo.svg" alt="">Nano checker</h1>
 <div class="seg" id="states" role="group" aria-label="Show"></div>
 <select id="src" aria-label="Kind of recording"></select><input id="find" type="search" placeholder="Search surah, reciter, country" aria-label="Search">
-<div id="count" class="dim" style="font-size:13px"></div></div><div id="list"></div></nav>
+<div id="count" class="dim" style="font-size:13px"></div><button id="add" hidden>Add my videos</button><input id="file" type="file" accept="video/mp4,video/webm" multiple hidden><div id="addhint" class="dim" style="font-size:12.5px" hidden>MP4 or WebM, up to 32 MB each. Audio, iPhone .mov or bigger videos: attach them to Claude in the chat; they appear here too.</div><div id="addmsg" class="dim" style="font-size:13px" role="status" hidden></div></div><div id="list"></div></nav>
 <main id="main"><div id="in">
 <div class="row"><button id="menu">Recordings</button><h2 id="ttl">Loading…</h2></div><div id="info" class="dim"></div><div id="warn" class="note" hidden></div>
 <div id="work" hidden style="display:grid;gap:14px">
-<div id="player"><div class="row"><button id="play" class="main">Play<kbd>Space</kbd></button><button id="back">Last 3 s again<kbd>R</kbd></button><div id="speed" role="group" aria-label="Speed"></div><span id="clock" class="dim"></span></div>
+<div id="player"><video id="a" preload="metadata" playsinline hidden></video><div class="row"><button id="play" class="main">Play<kbd>Space</kbd></button><button id="back">Last 3 s again<kbd>R</kbd></button><div id="speed" role="group" aria-label="Speed"></div><span id="clock" class="dim"></span></div>
 <input id="bar" type="range" min="0" max="1" step="0.01" value="0" aria-label="Place in the recording"></div>
 <div id="words" aria-label="Captions"></div>
 <div id="key" class="dim"><span style="color:var(--gold)">Gold: said again</span><span style="text-decoration:underline dotted 2px;text-underline-offset:4px">Dotted: doubtful, listen well</span><span style="text-decoration:underline solid 2px var(--red);text-underline-offset:4px">Red line: you marked it</span><span id="keyleft">Small with +: Nano heard it but it is not in the captions</span></div>
@@ -56,11 +56,10 @@ kbd{font:600 12px Inter;opacity:.7;margin-inline-start:8px}.dim{color:var(--dim)
 </div></main>
 <dialog id="keys"><h2>Keys</h2><table><tr><td>Space<td>Play or pause<tr><td>R<td>Hear the last 3 seconds again<tr><td>← →<td>Next or previous word<tr><td>− +<td>Slower or faster<tr><td>1 to 7<td>Mark a mistake<tr><td>T<td>Mark this moment, not a word<tr><td>E<td>Write the explanation<tr><td>M or F2<td>Speak: press once to start and once to stop, or hold it while you speak<tr><td>Ctrl Enter<td>Leave the explanation and go on listening<tr><td>Esc<td>Leave the explanation<tr><td>A<td>All of it is right<tr><td>L<td>I listened to all of it<tr><td>N<td>Next recording<tr><td>Delete<td>Remove the chosen mistake</table><form method="dialog"><button class="main" style="margin-top:12px">Close</button></form></dialog>
 <dialog id="ask"><h2>Before you speak</h2><p>Your browser turns your voice into text. To do that it may send what you say to its maker: Chrome to Google, Edge to Microsoft. The recitation is paused while you speak.</p><p>If you do not want this, type instead.</p><form method="dialog" class="row"><button class="main" value="yes">Understood, speak</button><button value="no">I will type</button></form></dialog>
-<audio id="a" preload="metadata"></audio>
 <script>
 const $=i=>document.getElementById(i),a=$('a'),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 const KINDS={extra:'Extra word',wrong:'Wrong word',missing:'Word missing',repeat:'Repeat missing',time:'Timing wrong',stretch:'Stretch (madd) wrong',other:'Something else'}
-const SRC={wikimedia:'Wikimedia recordings',archive:'Live prayers and mosques',events:'Memorisation practice',crowd:'Short clips, many people'}
+const SRC={wikimedia:'Wikimedia recordings',archive:'Live prayers and mosques',events:'Memorisation practice',crowd:'Short clips, many people',own:'My recordings'}
 const STATES={todo:'To do',done:'Done',empty:'No captions',waiting:'Not heard yet'}
 let recs=[],surahs=[],rec=null,res=null,chk=null,items=[],els=[],sel=-1,cur=null,view='todo',opening=0
 const store={get:k=>{try{return localStorage.getItem('nano-checker.'+k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem('nano-checker.'+k,v)}catch{}}}
@@ -77,7 +76,9 @@ function list(){const box=$('list'),s=$('src').value,now=shown();box.replaceChil
  if(!now.length)box.append(el('p','dim',view==='todo'?'Nothing left here.':'Nothing here.'))
  for(const b of $('states').children){const n=recs.filter(r=>inView(r,b.dataset.v)&&(!s||r.source===s)).length;b.textContent=STATES[b.dataset.v]+' '+n;b.classList.toggle('on',b.dataset.v===view);b.setAttribute('aria-pressed',b.dataset.v===view)}
  const d=recs.filter(isDone).length,h=recs.filter(r=>r.state!=='waiting').length;$('count').textContent=`You checked ${d} · Nano heard ${h} of ${recs.length}${view==='todo'?' · most doubtful first':''}`}
-function sort(){recs.sort((x,y)=>(y.doubt||0)-(x.doubt||0)||x.title.localeCompare(y.title,'en',{numeric:true}))}
+function sort(){recs.sort((x,y)=>(y.own?1:0)-(x.own?1:0)||(y.doubt||0)-(x.doubt||0)||x.title.localeCompare(y.title,'en',{numeric:true}))}
+function sources(v){for(const r of recs)r.hay??=[r.title,r.reciter,r.country&&country(r.country),r.id].filter(Boolean).join(' ').toLowerCase()
+ $('src').replaceChildren(new Option('All kinds of recordings',''),...Object.entries(SRC).filter(([k])=>recs.some(r=>r.source===k)).map(([k,t])=>new Option(t,k)));$('src').value=v||'';if($('src').selectedIndex<0)$('src').value='';sort()}
 for(const v in STATES){const b=el('button');b.dataset.v=v;b.onclick=()=>{view=v;list()};$('states').append(b)}
 $('src').onchange=()=>{store.set('src',$('src').value);list()};$('find').oninput=list;$('menu').onclick=()=>document.body.classList.add('list')
 
@@ -87,8 +88,8 @@ const WHY={heard:x=>`Nano wrote “${x}” here.`,silent:()=>'Nano wrote no word
 async function open(r){const my=++opening;stopMic();await flush();if(my!==opening)return;if(dirty){list();return}a.pause();let d;try{d=await get('/open?id='+r.id)}catch(e){if(my===opening){rec=r;res=null;chk=null;cur=null;items=[];els=[];sel=lit=-1;$('ttl').textContent=r.title;$('info').textContent='';warn(e.message);$('work').hidden=true;list()}return}if(my!==opening)return
  rec=r;chk=d.check?{rev:d.check.rev,marks:d.check.marks,right:d.check.right,listened:d.check.listened}:{rev:0,marks:[],right:false,listened:false};res=d.check?d.check.judged:d.result;sel=-1;cur=null;dead=false
  $('ttl').textContent=r.title;const i=$('info');i.replaceChildren(el('span','tag',SRC[r.source]));if(r.holdout){const h=el('span','tag','Set aside');h.title='Used only to test later fixes, never to make them. Check it like the others.';i.append(' ',h)}
- i.append(` ${[r.reciter,r.country&&country(r.country),clock(r.seconds)].filter(Boolean).join(' · ')} · `);const p=el('a','','Source');p.href=r.page;const l=el('a','',r.licence);l.href=r.licenceUrl;p.target=l.target='_blank';p.rel=l.rel='noopener';i.append(p,' · ',l,` · Credit: ${r.credit}${r.changes?' ('+r.changes+')':''}`)
- const w=[];if(!res)w.push('Nano has not heard this recording yet.');else if(res.failed)w.push('Nano failed on this recording: '+res.failed);else{
+ if(r.own)ownInfo(i,r);else{i.append(` ${[r.reciter,r.country&&country(r.country),clock(r.seconds)].filter(Boolean).join(' · ')} · `);const p=el('a','','Source');p.href=r.page;const l=el('a','',r.licence);l.href=r.licenceUrl;p.target=l.target='_blank';p.rel=l.rel='noopener';i.append(p,' · ',l,` · Credit: ${r.credit}${r.changes?' ('+r.changes+')':''}`)}
+ const w=[];if(!res)w.push(r.own?'Your video is saved. To have it captioned, write to Claude in the chat: “hear my videos”. The captions then appear here by themselves.':'Nano has not heard this recording yet.');else if(res.failed)w.push('Nano failed on this recording: '+res.failed);else{
   if(!res.words.length)w.push('Nano did not find out which ayahs these are, so there are no captions. Below is what it wrote. You can still explain what is wrong.')
   if(r.known&&res.agrees&&res.agrees!=='same'&&res.found?.length)w.push(`The source says ${range(r.known)}. Nano found ${range(res.found)}.`);else if(!res.words.length&&r.known)w.push(`The source says ${range(r.known)}.`)}
  if(res?.again&&res.words.length)w.push('Nano could not write this clearly at first, so it tried again with only the words of the Quran. Check it well.');
@@ -140,7 +141,7 @@ let speed=+(store.get('speed')||1),lit=-1,scrolled=0
 const seek=t=>{a.currentTime=t;if(!a.duration)a.addEventListener('loadedmetadata',()=>a.currentTime=t,{once:true})}
 function play(){stopMic();a.play().catch(e=>{if(e.name!=='AbortError')warnAudio()})}
 function warnAudio(){if(rec)warn(rec.file?'The sound of this recording could not be played.':'The sound could not be fetched from Wikimedia. Is the internet connected?')}a.onerror=warnAudio
-for(const v of [.5,.6,.75,.9,1]){const b=el('button','',v+'×');b.dataset.v=v;b.onclick=()=>setSpeed(v);$('speed').append(b)}
+for(const v of [.5,.6,.75,.9,1,1.5,2]){const b=el('button','',v+'×');b.dataset.v=v;b.onclick=()=>setSpeed(v);$('speed').append(b)}
 function setSpeed(v){speed=v;a.defaultPlaybackRate=a.playbackRate=v;a.preservesPitch=true;store.set('speed',v);for(const b of $('speed').children){b.classList.toggle('on',+b.dataset.v===v);b.setAttribute('aria-pressed',+b.dataset.v===v)}}
 $('play').onclick=()=>a.paused?play():a.pause();$('back').onclick=()=>{seek(Math.max(0,a.currentTime-3));play()}
 a.onplay=a.onpause=()=>{$('play').firstChild.data=a.paused?'Play':'Pause'};$('bar').oninput=()=>seek(+$('bar').value);for(const t of ['wheel','touchmove'])$('words').addEventListener(t,()=>scrolled=Date.now(),{passive:true})
@@ -185,7 +186,5 @@ function move(d){if(!items.length)return;let k=sel>=0?sel+d:lit>=0?lit:items.fin
 function step(d){const v=[...$('speed').children].map(b=>+b.dataset.v),k=v.indexOf(speed);setSpeed(v[Math.max(0,Math.min(v.length-1,k+d))])}
 
 ;(async()=>{try{const d=await get('/list');recs=d.recordings;surahs=d.surahs}catch(e){$('ttl').textContent='Nano checker';warn(e.message);return}
- for(const r of recs)r.hay=[r.title,r.reciter,r.country&&country(r.country),r.id].filter(Boolean).join(' ').toLowerCase()
- $('src').append(new Option('All kinds of recordings',''),...Object.entries(SRC).filter(([k])=>recs.some(r=>r.source===k)).map(([k,t])=>new Option(t,k)));$('src').value=store.get('src')||'';if($('src').selectedIndex<0)$('src').value=''
- sort();list();tick();const l=recs.find(r=>r.id===store.get('last'))||shown()[0]||recs[0];if(l)open(l);else $('ttl').textContent='There are no recordings yet.'})()
+ sources(store.get('src'));list();tick();const l=recs.find(r=>r.id===store.get('last'))||shown()[0]||recs[0];if(l)open(l);else $('ttl').textContent='There are no recordings yet.'})()
 </script></html>
