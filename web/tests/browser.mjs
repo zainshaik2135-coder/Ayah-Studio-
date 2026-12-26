@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const part = process.argv[2] ?? 'editor', n = ['effects', 'editor', 'export', 'capture', 'gestures', 'export_old_safari', 'start', 'finder', 'together', 'ai', 'mask', 'drop', 'water', 'scroll', 'sharp', 'template', 'pace', 'same', 'parts', 'layers', 'movable', 'unreached', 'movable_finger', 'compact', 'compact_pc', 'clear', 'film', 'fades', 'fades_pc', 'fades_export', 'fades_file', 'light', 'copies', 'copies_export', 'steady', 'monkey'].indexOf(part), web = fileURLToPath(new URL('..', import.meta.url));
+const part = process.argv[2] ?? 'editor', n = ['effects', 'editor', 'export', 'capture', 'gestures', 'export_old_safari', 'start', 'finder', 'together', 'ai', 'mask', 'drop', 'water', 'scroll', 'sharp', 'template', 'pace', 'same', 'parts', 'layers', 'movable', 'unreached', 'movable_finger', 'compact', 'compact_pc', 'clear', 'film', 'fades', 'fades_pc', 'fades_export', 'fades_file', 'light', 'copies', 'copies_export', 'steady', 'monkey', 'trimmed'].indexOf(part), web = fileURLToPath(new URL('..', import.meta.url));
 const seed = Number(process.env.SEED ?? 0); // monkey: another run of it, also beside the first
 const temp = mkdtempSync(join(tmpdir(), 'ayah-web-')), out = process.env.AYAH_TEST_OUT ?? join(tmpdir(), 'ayah-web-shots'), port = 8800 + n + seed, debug = 9330 + n + seed;
 mkdirSync(out, { recursive: true });
@@ -858,6 +858,33 @@ const PARTS = {
     console.log('sound 440 Hz then 880 Hz:', levels.join(' '));
     assert.ok(levels[0] > levels[1] + 15 && levels[3] > levels[2] + 15 && levels[4] > -45);
     for (const t of [1, 3, 8]) execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(t), '-i', file, '-frames:v', '1', join(out, `${part}-${t}.png`)]);
+  },
+  // A video trimmed without re-encoding holds pictures and sound from before 0. The exported file must show and play what the <video> element does for the original.
+  // Every picture tells its number in the whole video by two brightnesses (sixteens left, ones right), the sound its time by its pitch (400 Hz + 400 Hz a second).
+  async trimmed({ js, begin, add, until }) {
+    const whole = join(temp, 'whole.mp4'), cut = join(temp, 'cut.mp4'), file = join(out, 'trimmed.mp4');
+    ff('-f', 'lavfi', '-i', "color=c=black:s=320x180:r=25:d=8,format=yuv420p,geq=lum='16+14*if(lt(X,W/2),floor(N/16),mod(N,16))':cb=128:cr=128", '-f', 'lavfi', '-i', "aevalsrc='0.4*sin(2*PI*(400*t+200*t*t))':d=8:s=44100", '-c:v', 'libx264', '-g', '50', '-sc_threshold', '0', '-crf', '10', '-c:a', 'aac', '-b:a', '160k', whole);
+    ff('-ss', '2.6', '-i', whole, '-c', 'copy', cut);
+    const first = k => Number(execFileSync('ffprobe', ['-v', 'error', '-select_streams', k, '-show_entries', 'packet=pts_time', '-of', 'csv=p=0', cut]).toString().split(/[\s,]+/).filter(Boolean).reduce((a, b) => Math.min(a, b)));
+    const starts = [first('v'), first('a')]; console.log('the trimmed video begins at (picture, sound):', starts.join(' ')); assert.ok(starts[0] < -0.2 && starts[1] < -0.01, 'both tracks must begin before 0');
+    await begin(); await add(['cut.mp4']);
+    await js(`window.done=null; ayah.testExport(720,25).then(async r=>{const b=new Uint8Array(await r.blob.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));window.file=r.blob;window.done={data:btoa(s)}},e=>{window.done={error:e.stack||e.message}})`);
+    await until('window.done', 'export', 60000); const done = await js('return window.done'); assert.ok(!done.error, done.error); writeFileSync(file, Buffer.from(done.data, 'base64'));
+    const times = [0.02, 0.5, 1.3, 2.5, 3.7, 4.9], shown = which => js(`const v=document.createElement('video'); v.muted=true; v.src=URL.createObjectURL(${which}); await new Promise((y,n)=>{v.onloadeddata=y;v.onerror=()=>n(new Error('not playable'))});
+      const g=new OffscreenCanvas(320,180).getContext('2d',{willReadFrequently:true}), out=[], level=x=>{const p=g.getImageData(x,60,60,60).data; let s=0; for(let i=0;i<p.length;i+=4) s+=p[i+1]; return Math.round(s/(p.length/4)*219/255/14)};
+      for(const t of ${JSON.stringify(times.map(t => t + 0.001))}){ v.currentTime=t; await new Promise(y=>v.onseeked=y); g.drawImage(v,0,0,320,180); out.push(level(50)*16+level(210)); } return out;`);
+    const source = `await (await fetch('/cut.mp4')).blob()`, want = await shown(source), got = await shown('window.file'); console.log('picture shown, original / exported:', want.join(' '), '/', got.join(' '));
+    // The original's sound as the element really plays it, from its first sound on (= 0).
+    const played = await js(`const v=document.createElement('video'); v.src=URL.createObjectURL(${source}); await new Promise(y=>v.oncanplaythrough=y); const c=new AudioContext({sampleRate:48000}); await c.resume();
+      const n=c.createScriptProcessor(4096,1,1), all=[]; n.onaudioprocess=e=>all.push(new Float32Array(e.inputBuffer.getChannelData(0))); c.createMediaElementSource(v).connect(n); n.connect(c.destination);
+      await v.play(); await new Promise(y=>v.onended=y); await new Promise(y=>setTimeout(y,300)); const x=new Float32Array(await new Blob(all).arrayBuffer()), from=x.findIndex(v=>Math.abs(v)>0.02), b=new Uint8Array(x.buffer,from*4); let s=''; for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768)); return btoa(s);`);
+    const floats = b => new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + (b.length & ~3))), original = floats(Buffer.from(played, 'base64')), exported = floats(execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-af', 'aresample=48000:async=1:first_pts=0', '-ac', '1', '-f', 'f32le', '-'], { maxBuffer: 1e8 }));
+    const heard = (x, t) => { const z = []; for (let i = Math.round((t - 0.04) * 48000); i < (t + 0.04) * 48000; i++) if (x[i] < 0 && x[i + 1] >= 0) z.push(i + x[i] / (x[i] - x[i + 1])); return ((z.length - 1) * 48000 / (z.at(-1) - z[0]) - 400) / 400 - ((z[0] + z.at(-1)) / 96000 - t); }; // the place in the whole video, by the pitch
+    const at = times.filter(t => t > 0.1).map(t => [t, heard(original, t), heard(exported, t)]); console.log('sound: at / place in the whole video, original / exported:', at.map(a => a.map(x => x.toFixed(3)).join(' / ')).join(', '));
+    want.forEach((f, i) => assert.ok(Math.abs(f - (65 + Math.floor(times[i] * 25))) <= 1, 'the element shows the picture of its time: ' + f));
+    want.forEach((f, i) => assert.ok(Math.abs(f - got[i]) <= 1, `picture at ${times[i]} s: ${f} in the original, ${got[i]} in the exported file`));
+    for (const [t, a, b] of at) assert.ok(Math.abs(a - b) < 0.03, `sound at ${t} s: ${a.toFixed(3)} in the original, ${b.toFixed(3)} in the exported file`);
+    assert.ok(exported.findIndex(v => Math.abs(v) > 0.02) < 0.03 * 48000, 'silence at the start of the exported file');
   },
   // Light on black: earphones before the recitation, then person and text; every canvas shape; how dust, heat wave and glow behave; stickers; Remove background.
   async light({ js, begin, add, caption, until, wait, click, shot, size }) {
