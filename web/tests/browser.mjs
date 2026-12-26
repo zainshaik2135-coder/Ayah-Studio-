@@ -730,8 +730,8 @@ const PARTS = {
     });
     assert.deepEqual(bad, []);
   },
-  // Presses, slides, drags and types at random (the same for the same SEED; PHONE=1 = a phone). The project stays sound, undo and redo give back exactly what was there.
-  async monkey({ js, begin, add, caption, wait, size, cdp }) {
+  // Presses, slides, drags and types at random (the same for the same SEED; PHONE=1 = a phone, TAP=1 = begins with the words, EXPORT=1 = exports what came out). The project stays sound, undo and redo give back exactly what was there.
+  async monkey({ js, begin, add, caption, until, wait, size, cdp }) {
     const phone = !!process.env.PHONE, steps = Number(process.env.STEPS ?? 120);
     await size(...(phone ? [390, 844, true] : [1366, 768, false])); await begin(); await add(['a.mp4', 'b.mp4', 'c.mp3']); await js(caption + 'ayah.touched();');
     await js(`let a=${seed * 7919 + 1}; const rnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}, one=l=>l[Math.floor(rnd()*l.length)];
@@ -755,6 +755,7 @@ const PARTS = {
         else if(rnd()<.5) key(one([' ','Delete','ArrowLeft','ArrowRight','s','+','-','Escape'])); else key(one(['z','z','y']),{ctrlKey:true});
       };`);
     const errors = [], empty = [];
+    if (process.env.TAP) { await js(`ayah.pickClip(ayah.doc.audioClips[0])`); await until('ayah.captions', 'captions'); await js(`ayah.captions.showWords(true); const p=ayah.captions.tap; p.stopFinding(); p.choose(112,1); p.showSetup(false);`); }
     for (let i = 0; i < steps; i++) {
       await js('await window.step()'); await wait(12);
       const say = async what => { errors.push(what + '\n    after: ' + (await js('return window.log.slice(-9).join(" > ")'))); };
@@ -767,6 +768,9 @@ const PARTS = {
     if (empty.length) console.log(empty.length + ' undo steps that change nothing, first after: ' + empty[0]);
     await js(`document.querySelectorAll('dialog').forEach(d=>d.dispatchEvent(new Event('cancel',{cancelable:true}))); if(ayah.captions) ayah.closeCaptions(); await ayah.save()`); const was = await js('return window.text()');
     await cdp('Page.reload'); await wait(500); for (let i = 0; i < 100 && !(await js(`return !!document.querySelector('.project-open')`).catch(() => false)); i++) await wait(100); await js(`document.querySelector('.project-open').click()`); for (let i = 0; i < 100 && !(await js('return !!window.ayah')); i++) await wait(100);
+    if (process.env.EXPORT && (await js('return ayah.player.end>0'))) { // whatever came out of it can be exported, all of it
+      await js(`window.film=null; ayah.testExport(720,25).then(r=>{const v=document.createElement('video'); v.onloadedmetadata=()=>{window.film={long:v.duration,want:ayah.player.end}}; v.onerror=()=>{window.film={error:'not playable'}}; v.src=URL.createObjectURL(r.blob)},e=>{window.film={error:e.stack||String(e)}})`); await until('window.film', 'export', 120000); const f = await js('return window.film'); console.log('exported', JSON.stringify(f)); if (f.error || Math.abs(f.long - f.want) > 0.1) errors.push('export: ' + JSON.stringify(f));
+    }
     const back = await js(`const d=ayah.doc; return JSON.stringify({...d,metadata:d.metadata.aspectRatio})`); if (back !== was) errors.push('after a reload it is another project');
     assert.deepEqual(errors, []);
   },

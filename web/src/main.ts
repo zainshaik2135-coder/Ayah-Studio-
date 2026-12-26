@@ -93,6 +93,8 @@ async function openProject(id: string): Promise<void> {
     editor.relayout();
   } catch (e) { console.error(e); notice("Couldn't open the project", (e as Error).message); } finally { opening = false; }
 }
+// A file dropped beside the editor (the projects, a dialog): the browser would leave the app and open it.
+for (const k of ['dragover', 'drop'] as const) addEventListener(k, e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
 Object.defineProperty(window, 'ayah', { get: () => editor }); // for the automated tests
 
 quran.load().then(() => (gate ? enter() : home())).catch((e: Error) => {
