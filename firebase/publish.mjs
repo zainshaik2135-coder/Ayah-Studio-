@@ -24,7 +24,8 @@ for (const f of list) {
   const b = readFileSync(f); if (marks.some(m => (m === 'AYV4' ? b.subarray(0, 4).toString('latin1') === m : /\.(js|html|css|json|txt)$/.test(f) && b.includes(m)))) stop('something secret or not ours in ' + rel(f));
 }
 if (!list.some(f => rel(f) === 'studio/nano.js')) stop('AI captions have no worker in the build');
-if (list.filter(f => /\.js$/.test(f)).some(f => /words\.bin|tokens\.txt/.test(readFileSync(f, 'utf8')))) stop('something still asks for the word sounds of ASR-2.0');
+// nano.js names a tokens.txt too: one made-up line in memory (nanoWorker.ts), because the phone's Quran.kt asks for it.
+if (list.filter(f => /\.js$/.test(f)).some(f => (rel(f) === 'studio/nano.js' ? /words\.bin/ : /words\.bin|tokens\.txt/).test(readFileSync(f, 'utf8')))) stop('something still asks for the word sounds of ASR-2.0');
 console.log(`Checked ${list.length} files, ${Math.round(list.reduce((n, f) => n + statSync(f).size, 0) / 1e6)} MB. Nothing from ASR-2.0, no key.`);
 
 const id = readFileSync(join(web, 'src/cloud/config.ts'), 'utf8').match(/projectId: '([^']*)'/)[1];

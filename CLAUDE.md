@@ -16,6 +16,7 @@ sh Tools/android-native/build-so.sh    # libAyahSurface.so (GL render-thread plu
 sh Tools/android-decoder/build-aar.sh  # Java decoder + .so -> Plugins/Android/AyahDecoder.aar
 sh Tools/android-picker/build-aar.sh   # SAF picker -> Plugins/Android/AyahMediaPicker.aar
 sh Tools/aligner-unity/build-aar.sh [test]  # AI Captions: copies the aligner app's Kotlin -> Plugins/Android/AyahAligner.aar; rerun after ANY aligner change
+sh Tools/nano-checker/web/site.sh       # the website's Nano (Kotlin -> web/src/generated/nanoChain.js), in the cloud after linux/build.sh; rerun after ANY aligner change, then web/tests/nano.check.mjs
 node Tools/build-quran-dataset.js      # bundled Quran JSON (aborts unless 114 surahs / 6,236 ayahs)
 python Tools/build-quran-translations.py  # quran.com translations + word-by-word + Noto fonts (cached raw in AssetSources/translations/raw)
 python Tools/aligner/evaluate.py       # AI aligner spike (README there); make_testset.py first; tests: python -m unittest discover -s Tools/aligner/tests
