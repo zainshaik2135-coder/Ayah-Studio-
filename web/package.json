@@ -7,6 +7,7 @@
     "gen": "node tools/gen-from-unity.mjs",
     "dev": "node tools/dev.mjs",
     "build": "node tools/build.mjs",
+    "portal": "node tools/portal.mjs",
     "check": "tsc --noEmit",
     "test": "node --test \"tests/*.test.ts\""
   },
@@ -16,6 +17,7 @@
   },
   "dependencies": {
     "@mediabunny/aac-encoder": "^1.66.8",
+    "firebase": "^12.19.0",
     "mediabunny": "^1.66.8"
   }
 }

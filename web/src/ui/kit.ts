@@ -193,6 +193,8 @@ export function slider(min: number, max: number, step: number, value: number, ch
   paint();
   return s;
 }
+/** Something is being dragged on the picture: panels wait with building themselves anew. */
+export const hands = { dragging: false };
 export const setSlider = (s: HTMLInputElement, v: number): void => { if (document.activeElement === s && s.matches(':active')) return; s.value = String(v); s.dispatchEvent(new Event('set')); };
 export function row(label: string, ...content: Child[]): HTMLElement { return el('div.row', el('div.row-head', el('span.label', label)), ...content); }
 export function numberRow(label: string, min: number, max: number, step: number, get: () => number, set: (v: number) => void, text: (v: number) => string, cls = ''): HTMLElement & { refresh(): void } {

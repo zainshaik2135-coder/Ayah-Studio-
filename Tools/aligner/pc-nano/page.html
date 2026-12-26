@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nano test</title>
+<style>
+@font-face{font-family:Hafs;src:url(/hafs.ttf)}*{box-sizing:border-box}
+body{margin:0;background:#0D0D0F;color:#F4F4F5;font:14px system-ui;height:100vh;display:grid;grid-template-columns:minmax(300px,42%) 1fr}
+#left{padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto}#right{background:#19191D;padding:16px;overflow:auto}
+h1{font-size:18px;margin:0}video{width:100%;max-height:42vh;background:#000;border-radius:10px}
+select,button,input{background:#222228;color:inherit;border:0;border-radius:10px;padding:8px 10px;font:inherit;min-width:0}button{cursor:pointer}button.main{background:#689677;color:#0D0D0F;font-weight:600}button:disabled{color:#77777d;background:#19191D}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#file{flex:1}input[type=number]{width:70px}
+#now{font:34px/1.7 Hafs;text-align:center;direction:rtl;min-height:60px}#words{direction:rtl;font:26px/2 Hafs}
+.w{cursor:pointer;padding:2px 5px;border-radius:8px;display:inline-block}.w.on{background:#689677;color:#0D0D0F}.w.rep{color:#e5b567}.w.stop{color:#7fb4e6}.w.est{text-decoration:underline dotted #999}.w.on{color:#0D0D0F}
+.w.sel{outline:2px solid #8DBB9B}.w.bad{box-shadow:inset 0 -3px #e56b6b}#rev{display:grid;gap:8px;background:#19191D;padding:12px;border-radius:10px}#rev[hidden]{display:none}#marks div{display:flex;gap:8px;align-items:center;padding:2px 0}#marks span{flex:1;cursor:pointer}#marks button{padding:3px 8px}#note{flex:1}
+.no{color:#8DBB9B;font:12px system-ui;direction:ltr;display:inline-block;margin:0 6px}.muted{color:#a1a1aa}#raw{direction:rtl;font-size:17px;line-height:1.9}
+@media(max-width:700px){body{display:flex;flex-direction:column;height:auto;gap:10px;padding:12px}#left{display:contents}#left>*{order:2}#left>h1,#left>h1+.row,#v,#now{order:0}#right{order:1;max-height:38vh;border-radius:10px;padding:10px;flex-shrink:0}video{max-height:30vh}#now{min-height:0;line-height:1.4}}
+</style>
+<div id="left"><h1>Nano test <span class="muted" style="font-size:12px">phone app's code, on this PC</span></h1>
+<div class="row"><select id="file" aria-label="Recording"></select><button id="add">Add file</button><input id="pick" type="file" accept="audio/*,video/*" hidden></div>
+<video id="v" controls></video><div id="now"></div>
+<div id="rev" hidden><div id="sel" class="muted">Click a word, then what is wrong with it.</div>
+<div class="row" id="kinds"></div><div class="row"><input id="note" maxlength="300" placeholder="Note (optional), written before you press" aria-label="Note"></div><div id="marks"></div>
+<div class="row"><button id="checked"></button><span id="saved" class="muted" role="status"></span></div></div>
+<div class="row"><select id="surah" aria-label="Surah"><option value="">Find the ayahs by itself</option></select><span id="ay" hidden><input id="from" type="number" min="1" value="1" aria-label="From ayah"> to <input id="to" type="number" min="1" value="7" aria-label="To ayah"></span></div>
+<button id="go" class="main">Listen with Nano</button><div id="msg" class="muted" role="status"></div>
+<div class="muted"><span style="color:#e5b567">Gold</span> = repeated · <span style="color:#7fb4e6">Blue</span> = word before a stop, added by MFA · dotted = time guessed · red line = you marked it. Click a word to hear it.</div></div>
+<div id="right"><div id="words"></div><details id="det" hidden><summary class="muted">What Nano wrote before matching</summary><div id="raw"></div></details></div>
+<script>
+const $=i=>document.getElementById(i),q=encodeURIComponent;let words=[],els=[],surahs=[],busy=false
+const get=async(u,o)=>{const r=await fetch(u,o),j=await r.json();if(!r.ok)throw Error(j.error||'Did not work');return j}
+async function list(sel){const l=await get('/list'),f=$('file');sel??=f.value;f.replaceChildren(...l.map(x=>new Option((x.checked?'★ ':x.done?'✓ ':'')+x.name,x.name)));if(l.some(x=>x.name===sel))f.value=sel}
+async function open(){const n=$('file').value;if(!n)return;$('v').src='/media?name='+q(n);const [r,v]=await Promise.all([get('/result?name='+q(n)),get('/review?name='+q(n))]);if($('file').value!==n)return;name=n;marks=v?.marks||[];checked=!!v?.checked;picked=-1;show(r);$('rev').hidden=!r?.words.length;$('saved').textContent='';review()}
+function show(r){words=r?.words||[];els=[];const box=$('words');box.replaceChildren();$('now').textContent='';$('det').hidden=!r;$('raw').textContent=r?r.nanoWords.map(w=>w.w).join(' '):''
+ if(!r){$('msg').textContent='Not heard yet.';return}
+ const seen=new Set();let last='';for(const w of words){const a=w.surah+':'+w.ayah;if(a!==last){const n=document.createElement('span');n.className='no';n.textContent=w.ayah?a:'Bismillah';box.append(n);last=a}
+  const e=document.createElement('span'),k=a+':'+w.word;e.className='w'+(seen.has(k)?' rep':'')+(w.stopWord?' stop':'')+(w.estimated?' est':'');seen.add(k);e.textContent=w.text
+  e.title=w.start.toFixed(2)+' – '+w.end.toFixed(2)+' s'+w.madds.map(m=>`\n${m.rule}: ${m.harakat} (rule ${m.golden})`).join('');e.onclick=()=>{picked=els.indexOf(e);review();$('v').currentTime=w.start;$('v').play()};box.append(e,' ');els.push(e)}
+ const g=r.ranges.map(x=>`${surahs[x.surah-1]?.[1]} ${x.from}–${x.to}`).join(', ');$('msg').textContent=words.length?`${g} · ${words.length} words · ${(r.audioMs/1000).toFixed(0)} s of audio`:'The ayahs were not recognised: choose the surah and ayahs, then listen again.'}
+// The user's verdicts: a mark belongs to a word (or to a moment, for something Nano left out)
+const KINDS={extra:'Extra word',wrong:'Wrong word',missing:'Word missing here',repeat:'Repeat missing here',time:'Timing wrong',stretch:'Stretch (madd) wrong'}
+let name='',marks=[],checked=false,picked=-1
+const at=m=>{let b=-1;words.forEach((w,i)=>{if(w.surah===m.surah&&w.ayah===m.ayah&&w.word===m.word&&Math.abs(w.start-m.start)<1.5&&(b<0||Math.abs(w.start-m.start)<Math.abs(words[b].start-m.start)))b=i});return b}
+const clock=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0')
+function review(){const bad=new Set(marks.filter(m=>m.surah!=null).map(at));els.forEach((e,i)=>{e.classList.toggle('sel',i===picked);e.classList.toggle('bad',bad.has(i))})
+ const w=words[picked];$('sel').textContent=w?`Chosen: ${w.text} (${clock(w.start)})`:'Click a word, then what is wrong with it. "Missing" can also be pressed at the right moment while playing.'
+ for(const b of $('kinds').children)b.disabled=!w&&!['missing','repeat'].includes(b.dataset.k)
+ $('marks').replaceChildren(...[...marks].sort((a,b)=>a.at-b.at).map(m=>{const d=document.createElement('div'),s=document.createElement('span'),x=document.createElement('button');s.textContent=`${clock(m.at)} ${KINDS[m.kind]}${m.text?' · '+m.text:''}${m.note?' · '+m.note:''}`;s.onclick=()=>{$('v').currentTime=Math.max(0,m.at-1);$('v').play()};x.textContent='Remove';x.onclick=()=>{marks=marks.filter(y=>y!==m);checked=false;save()};d.append(s,x);return d}))
+ $('checked').textContent=checked?'★ Checked to the end':'I listened to all of it';$('checked').className=checked?'main':''}
+let saving=Promise.resolve();function save(){review();const n=name,body=JSON.stringify({marks,checked});$('saved').textContent='Saving…';saving=saving.then(async()=>{try{await get('/review?name='+q(n),{method:'POST',body});if(name===n)$('saved').textContent='Saved';list()}catch(e){$('saved').textContent='Not saved: '+e.message}})}
+$('kinds').append(...Object.entries(KINDS).map(([k,t])=>{const b=document.createElement('button');b.dataset.k=k;b.textContent=t;b.onclick=()=>{const w=words[picked],playing=!$('v').paused,gap=k==='missing'||k==='repeat';const use=w&&!(gap&&playing)
+ marks.push({kind:k,at:+(use?w.start:$('v').currentTime).toFixed(2),...(use?{surah:w.surah,ayah:w.ayah,word:w.word,text:w.text,start:w.start,end:w.end}:{}),note:$('note').value.trim()});$('note').value='';save()};return b}))
+$('checked').onclick=()=>{checked=!checked;save()}
+let on=-1;(function tick(){const t=$('v').currentTime;let i=-1;for(let k=0;k<words.length;k++)if(words[k].start<=t&&t<words[k].end)i=k
+ if(i!==on){els[on]?.classList.remove('on');on=i;if(i>=0){els[i]?.classList.add('on');if(!$('v').paused)els[i]?.scrollIntoView({block:'nearest'})}$('now').textContent=i>=0?words[i].text:''}requestAnimationFrame(tick)})()
+async function watch(){busy=true;$('go').disabled=true;for(;;){const s=await get('/status');if(!s.running){busy=false;$('go').disabled=false;await list();if($('file').value===s.name)await open();if(s.error)$('msg').textContent=s.error;return}
+ $('msg').textContent=`${s.name}: ${s.stage}… ${Math.round(s.part*100)}%`;await new Promise(r=>setTimeout(r,700))}}
+$('go').onclick=async()=>{const s=$('surah').value;try{await get('/run?name='+q($('file').value)+(s?`&range=${s},${$('from').value},${$('to').value}`:''),{method:'POST'});watch()}catch(e){$('msg').textContent=e.message}}
+$('surah').onchange=()=>{const s=surahs[$('surah').value-1];$('ay').hidden=!s;if(s){$('from').max=$('to').max=s[2];$('from').value=1;$('to').value=s[2]}}
+for(const i of ['from','to'])$(i).onchange=()=>{const s=surahs[$('surah').value-1];const c=x=>Math.max(1,Math.min(s[2],Math.round(+x)||1));$('from').value=c($('from').value);$('to').value=Math.max(c($('to').value),+$('from').value)}
+$('file').onchange=open;$('add').onclick=()=>$('pick').click()
+$('pick').onchange=async()=>{const f=$('pick').files[0];if(!f)return;$('msg').textContent='Adding…';try{const r=await get('/upload?name='+q(f.name),{method:'POST',body:f});await list(r.name);await open()}catch(e){$('msg').textContent=e.message}$('pick').value=''}
+;(async()=>{surahs=await get('/surahs');$('surah').append(...surahs.map(s=>new Option(s[0]+'. '+s[1],s[0])));await list();await open();if((await get('/status')).running)watch()})()
+</script></html>

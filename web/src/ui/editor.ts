@@ -1,4 +1,4 @@
-// The editor of one project: preview, timeline, clip tools, import, the Text tool, the captions screen and export.
+// The editor of one project: preview, timeline, clip tools, import, the Others tool, the captions screen and export.
 import { LEVELS, Pace, type Level } from './pace.ts';
 import { Backdrop, CapKind, MediaKind, clipEnd, findMedia, newClip, type Caption, type EffectMask, type OverlayEffect, type Placement, type ProjectDocument, type ProjectElement, type TimelineClip } from '../model/document.ts';
 import * as T from '../rules/timeline.ts';
@@ -15,7 +15,7 @@ import { Player } from '../media/player.ts';
 import { store } from '../media/store.ts';
 import { defaultEdge, defaultRate, exportSupported, exportVideo, framesAt, type Exported } from '../media/export.ts';
 import { CaptionsScreen } from './captionsScreen.ts';
-import { Modal, button, choices, colourPicker, colourRow, el, iconButton, modalOpen, notice, numberRow, row, setIcon, setText, show, toast, toggle } from './kit.ts';
+import { Modal, button, choices, colourPicker, colourRow, el, hands, iconButton, modalOpen, notice, numberRow, row, setIcon, setText, show, toast, toggle } from './kit.ts';
 import { EffectsPanel, ElementsPanel, chooseEffect, elementName, independent, type ElementHost, type PanelHost } from './panels.ts';
 import { MainTimeline, THING, rowCount, zoomButtons, type Drag, type Things } from './timelines.ts';
 import { framePose, type Pose } from '../rules/motion.ts';
@@ -86,13 +86,14 @@ export class Editor {
     holdThing: id => { this.player.pause(); this.selected = null; if (id.startsWith(FX)) chooseEffect(id.slice(FX.length)); this.thingHost.select(id); }, moveThing: (id, start, end, row, fresh) => this.moveThing(id, start, end, row, fresh),
   };
   readonly thingHost: ElementHost = {
+    still: id => this.lib.still(id), picture: () => this.rawPicture(),
     doc: () => this.doc, edit: (k, f) => this.editThing(k, f), time: () => this.player.time, pickLogo: d => this.pickLogo(d), cutOut: (id, quiet, d) => void this.cutOut(id, quiet, d), selected: () => this.thing,
     select: id => { this.thing = id; this.redraw(); this.timeline.dirty = true; if (this.captions) this.captions.timeline.dirty = true; },
   };
   /** The effects panel outside the captions screen: whole project, the timeline's own undo. */
   private readonly effectHost: PanelHost = {
     doc: () => this.doc, current: () => null, mark: () => this.remember(this.snap()), edited: () => this.touched(), play: () => {}, playing: () => this.player.playing, layout: () => null, place: () => {},
-    elements: this.thingHost, effectChosen: t => this.effectChosen(t), picture: () => this.rawPicture(), pickColour: d => this.pickColour(d),
+    elements: this.thingHost, effectChosen: t => this.effectChosen(t), openPart: p => this.pickThing(p), clientLook: () => void this.clientLook(), picture: () => this.rawPicture(), pickColour: d => this.pickColour(d),
   };
   constructor(doc: ProjectDocument, lib: Library, leave: () => void) {
     this.doc = doc;
@@ -117,6 +118,9 @@ export class Editor {
     this.mainPane.append(el('div.controls', this.play, this.undoB, this.redoB, this.time, el('span.grow'), zoomButtons(() => this.timeline), add), this.timeline.root, this.banner);
     this.root.append(this.head, this.stage, this.lower);
     this.stage.addEventListener('pointerdown', e => this.stageDown(e));
+    // While a slider of a panel moves, nothing lies over the picture; let go = the box is back.
+    this.root.addEventListener('input', e => { if ((e.target as HTMLElement).matches('.panel-body .slider')) this.frame.root.classList.add('away'); });
+    for (const k of ['change', 'pointerup', 'pointercancel']) this.root.addEventListener(k, () => this.frame.root.classList.remove('away'));
     this.dragSizes();
     show(this.banner, false);
     this.section('main');
@@ -158,7 +162,7 @@ export class Editor {
       this.elements = what === 'text' ? new ElementsPanel(this.thingHost) : null;
       if (what === 'effects') { this.effects = new EffectsPanel(this.effectHost); this.effects.rebuild(); }
       const panel = this.elements ?? this.effects;
-      this.lower.replaceChildren(this.divider, this.mainPane, ...(panel ? [this.splitter, el('div.section', el('div.section-head', el('b', this.effects ? 'Effects' : 'Text'), iconButton('Close', 'close', () => this.section('main'))), panel.root)] : []), this.tools);
+      this.lower.replaceChildren(this.divider, this.mainPane, ...(panel ? [this.splitter, el('div.section', el('div.section-head', el('b', this.effects ? 'Effects' : 'Others'), iconButton('Close', 'close', () => this.section('main'))), panel.root)] : []), this.tools);
       this.fillTools();
     }
     this.relayout();
@@ -166,7 +170,7 @@ export class Editor {
   private fillTools(): void {
     const f = T.findClip(this.doc, this.selected), tool = (label: string, ic: Parameters<typeof iconButton>[1], act: () => void, on = false) => { const b = button(label, act, 'tool' + (on ? ' on' : ''), ic); return b; };
     show(this.tools, !this.picking);
-    if (!f) { this.tools.replaceChildren(tool('Quran captions', 'captions', () => this.openCaptions()), tool('Text', 'style', () => this.section(this.elements ? 'main' : 'text'), !!this.elements), tool('Effects', 'effects', () => this.section(this.effects ? 'main' : 'effects'), !!this.effects)); return; }
+    if (!f) { this.tools.replaceChildren(tool('Quran captions', 'captions', () => this.openCaptions()), tool('Others', 'more', () => this.section(this.elements ? 'main' : 'text'), !!this.elements), tool('Effects', 'effects', () => this.section(this.effects ? 'main' : 'effects'), !!this.effects)); return; }
     const m = findMedia(this.doc, f.clip.mediaAssetId), id = f.clip.id, has = (x: string) => this.lib.has(x);
     this.tools.replaceChildren(
       ...(m && m.kind !== MediaKind.Image ? [tool('Captions', 'captions', () => this.pickClip(f.clip))] : []),
@@ -286,7 +290,7 @@ export class Editor {
     clearTimeout(this.saving);
     this.saving = window.setTimeout(() => void this.save(), 600);
   }
-  private async save(): Promise<void> {
+  async save(): Promise<void> {
     if (!this.dirty) return;
     this.dirty = false;
     clearTimeout(this.saving);
@@ -709,13 +713,34 @@ export class Editor {
       if (stop.signal.aborted) toast('Export cancelled'); else { console.error(e); notice('Export failed', `${(e as Error).message} No video was saved.`); }
     } finally { void awake?.release(); }
   }
+  async clientLook(): Promise<void> {
+    if (!this.doc.job) return;
+    try { await (await import('../cloud/desk.ts')).saveLook(this.doc, this.lib); toast(`${this.doc.job.client}'s next videos open with this look.`); } catch (e) { console.error(e); notice('Template not saved', (e as Error).message); }
+  }
+  /** Only in a project made from a client's job. */
+  private async sendBack(r: Exported): Promise<void> {
+    const job = this.doc.job!, m = new Modal('Sending to ' + job.client, true), bar = el('i'), words = el('p.muted', '0%'), stop = new AbortController();
+    m.body.append(el('div.progress', bar), words, el('p.muted', 'Keep this tab open.'));
+    m.actions.append(button('Cancel', () => stop.abort()));
+    try {
+      await (await import('../cloud/desk.ts')).sendBack(job, r.blob, r.name, (phase, p) => { bar.style.width = p * 100 + '%'; setText(words, phase === 'waiting' ? 'Waiting for the Nano helper on your PC. Is it running?' : phase === 'checking' ? 'Checking that all of it arrived' : Math.floor(p * 100) + '%'); }, stop.signal);
+      m.close();
+      toast(`Sent. ${job.client} can watch it in the portal now.`);
+    } catch (e) {
+      m.close();
+      if (stop.signal.aborted) toast('Not sent'); else console.error(e);
+      this.exported(r); // the finished video is not lost: send it again or download it
+      if (!stop.signal.aborted) notice('The video was not sent', (e as { why?: string }).why === 'full' ? 'The storage is full. Delete old jobs in Clients first.' : (e as Error).message);
+    }
+  }
   private exported(r: Exported): void {
     const m = new Modal('Your video is ready'), url = URL.createObjectURL(r.blob), v = el<'video'>('video.result'), file = new File([r.blob], r.name, { type: 'video/mp4' });
     Object.assign(v, { src: url, controls: true, playsInline: true });
     const save = () => { const a = el<'a'>('a'); a.href = url; a.download = r.name; a.click(); };
     m.body.append(v, el('p.muted', `${(r.blob.size / 1e6).toFixed(1)} MB`));
     if (navigator.canShare?.({ files: [file] })) m.actions.append(button('Share', () => void navigator.share({ files: [file] }).catch(() => {}), '', 'export'));
-    m.actions.append(button('Download', save, 'primary'));
+    m.actions.append(button('Download', save, this.doc.job ? '' : 'primary'));
+    if (this.doc.job) m.actions.append(button('Send to client', () => { m.close(); void this.sendBack(r); }, 'primary'));
     m.onclose = () => setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 }
@@ -797,13 +822,15 @@ class Frame {
     if (!d.moved && !d.still && this.on !== d.id) this.choose(d.id);
     if (!d.moved) this.ed.newGesture();
     d.moved = true;
+    hands.dragging = !d.still;
+    this.root.classList.toggle('dragging', !d.still); // only the outline, no grips over what is being sized
     if (d.still) return;
     if (d.mask) { // sizes are measured along the shape's own sides; the side or corner across stays where it is
       const m = d.mask, s = Math.min(w, h), size = (v: number) => T.clamp(v, 0.03, 4), a = (m.angle * Math.PI) / 180, X = e.clientX - d.x, Y = e.clientY - d.y, u = (X * Math.cos(a) + Y * Math.sin(a)) / s, v = (Y * Math.cos(a) - X * Math.sin(a)) / s;
       const c = this.ed.canvas_.getBoundingClientRect(), sx = /e$/.test(d.how) ? 1 : /w$/.test(d.how) ? -1 : 0, sy = /^s[ew]?$/.test(d.how) ? 1 : /^n/.test(d.how) ? -1 : 0;
       this.ed.changeMask(d.id, q => {
         if (d.how === 'move') { q.x = T.clamp(m.x + dx, -0.2, 1.2); q.y = T.clamp(m.y + dy, -0.2, 1.2); return; }
-        if (d.how === 'spin') { let g = (Math.atan2(e.clientY - c.y - m.y * h, e.clientX - c.x - m.x * w) * 180) / Math.PI - 90; g = ((((g + 180) % 360) + 360) % 360) - 180; const near = Math.round(g / 45) * 45; q.angle = Math.abs(g - near) < 4 ? near : Math.round(g); return; }
+        if (d.how === 'spin') { let g = (Math.atan2(e.clientY - c.y - m.y * h, e.clientX - c.x - m.x * w) * 180) / Math.PI - 90; g = ((((g + 180) % 360) + 360) % 360) - 180; const near = Math.round(g / 45) * 45; q.angle = Math.abs(g - near) < 4 ? near : Math.round(g * 10) / 10; return; }
         let W = m.w, H = m.h;
         if (sx && sy) { const k = T.clamp(1 + (u * sx * m.w + v * sy * m.h) / (m.w * m.w + m.h * m.h), 0.03 / Math.min(m.w, m.h), 4 / Math.max(m.w, m.h)); W = m.w * k; H = m.h * k; } else if (sx) W = size(m.w + u * sx); else H = size(m.h + v * sy);
         const px = (sx * (W - m.w)) / 2, py = (sy * (H - m.h)) / 2;
@@ -833,6 +860,8 @@ class Frame {
   private end(commit: boolean, e: PointerEvent): void {
     const d = this.drag;
     this.drag = null;
+    hands.dragging = false;
+    this.root.classList.remove('dragging');
     if (!d) return;
     this.ed.place(null);
     if (d.moved) { if (commit && d.live) this.ed.captions?.placed(d.live); if (d.mask && !d.still) this.ed.settleMask(d.id); return; }

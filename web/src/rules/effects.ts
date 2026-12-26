@@ -189,7 +189,7 @@ export function frameShape(doc: ProjectDocument, key: string): EffectMask {
   return { ...newMask('rect'), x: 0.5 + e.num('x') / 100, y: 0.5 + e.num('y') / 100, w: (e.num('wide') / 100) * w, h: (e.num('high') / 100) * h, angle: e.num('tilt'), feather: 0 };
 }
 export function shapeFrame(doc: ProjectDocument, key: string, m: EffectMask): void {
-  const [w, h] = sides(doc), put = (k: string, v: number) => writeEffect(doc, key, k, String(Math.round(v * 10) / 10));
+  const [w, h] = sides(doc), put = (k: string, v: number) => writeEffect(doc, key, k, String(Math.round(v * 100) / 100));
   put('wide', (m.w / w) * 100); put('high', (m.h / h) * 100); put('x', (m.x - 0.5) * 100); put('y', (m.y - 0.5) * 100); put('tilt', m.angle);
 }
 /** Takes one away; a copy leaves nothing behind. */
@@ -262,7 +262,7 @@ export const STICKERS: readonly { id: string; name: string; look: Partial<Projec
   { id: EARPHONES, name: 'Earphones', look: { x: 0.5, y: 0.44, size: 0.7, glow: 1, fadeIn: 0.8, fadeOut: 0.8 } },
   { id: FLOWER, name: 'Flower', look: { x: 0.2, y: 0.75, size: 2, spin: 6.5, color: '#5A34D8' } },
 ];
-const builtIn = (id: string): boolean => id.startsWith('builtin:');
+export const builtIn = (id: string): boolean => id.startsWith('builtin:');
 export const TEMPLATES: readonly Template[] = [
   {
     // From the user's reference video (2026-12-24), measured: the flower turns 6.45 degrees a second, the heat wave moves things 2 px of 720.
@@ -399,7 +399,7 @@ export function applyTemplate(doc: ProjectDocument, t: Template, english: number
 /** The surah name a template brings, by its own first place. */
 const bringsSurah = (id: string): boolean => { const t = TEMPLATES.find(x => x.id === id); return !!t?.elements(t.places[0]!).some(e => e.kind === 'surah'); };
 /** Brought by the template that is on (older projects: known by what it is). */
-const brought = (doc: ProjectDocument, e: ProjectElement): boolean => !!e.made || !!e.part || e.mediaAssetId === FLOWER || (e.kind === 'surah' && bringsSurah(doc.templateId));
+export const brought = (doc: ProjectDocument, e: ProjectElement): boolean => !!e.made || !!e.part || e.mediaAssetId === FLOWER || (e.kind === 'surah' && bringsSurah(doc.templateId));
 /** Keeps how the template that is on looks now, with everything the user changed. */
 export function leaveTemplate(doc: ProjectDocument): void {
   const { templateId: id, captionLook, captionPlacement, overlays, elements } = doc;

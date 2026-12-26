@@ -10,4 +10,4 @@ Streaming CTC phoneme recogniser for Quran recitation (int8 ONNX, 40 ms frames, 
 | `config.json` | model config |
 | `export_quran_streaming_onnx.py`, `decode_with_confidence.py`, `quran_per_eval.py`, `quran_wer_retrieval.py` | export / evaluation scripts |
 
-Used by `Tools/aligner/v3` (Python reference) and `Tools/v3-aligner-app` (Android). Licence: `LICENSE` (MIT, its notice must stay with copies).
+Used by `Tools/aligner/v3` (Python reference) and `Tools/v3-aligner-app` (Android). Licence: NO permission to use (user, 2026-12-25). Do not ship, sell or train from it; `LICENSE` here is not a grant.

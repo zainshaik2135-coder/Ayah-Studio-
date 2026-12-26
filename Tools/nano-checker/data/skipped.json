@@ -1,0 +1,141 @@
+[
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 3467 clips",
+  "why": "another clip of a person already taken"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 871 clips",
+  "why": "person or country not given"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 482 clips",
+  "why": "shorter than 2.5 s or longer than 60 s"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 322 clips",
+  "why": "a prayer or a name that is not a surah: Adhan"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 182 clips",
+  "why": "a prayer or a name that is not a surah: At-Tahiyyat"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 144 clips",
+  "why": "the set itself says it is not Quran"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 117 clips",
+  "why": "the sound itself is shorter than 2 s, whatever its data says"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 91 clips",
+  "why": "a prayer or a name that is not a surah: Subhanaka"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 84 clips",
+  "why": "a prayer or a name that is not a surah: Salawat"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 70 clips",
+  "why": "a prayer or a name that is not a surah: Adhkar after prayer"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 66 clips",
+  "why": "a prayer or a name that is not a surah: Iqamah Prayer"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 31 clips",
+  "why": "a prayer or a name that is not a surah: Dua Qunoot"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 30 clips",
+  "why": "a prayer or a name that is not a surah: Dua for Protection"
+ },
+ {
+  "source": "crowd",
+  "what": "RetaSy/quranic_audio_dataset: 6 clips",
+  "why": "a prayer or a name that is not a surah: Dua from the Quran"
+ },
+ {
+  "source": "archive",
+  "what": "Imam Sayid, about 170 further recordings (archive.org)",
+  "why": "their licence forbids commercial use (CC BY-NC-SA)"
+ },
+ {
+  "source": "archive",
+  "what": "Makkah and Madinah Taraweeh, Mishary Alafasy CDs, Saad al-Ghamdi, Muammar ZA, Ali Basfar, Nasser al-Qatami, Mustafa Ismail and similar (archive.org)",
+  "why": "uploaded by somebody else than the reciter or the broadcaster: the licence given there is worth nothing"
+ },
+ {
+  "source": "archive",
+  "what": "Dhikr Al-Huda app recordings (archive.org)",
+  "why": "an app's collection of famous reciters, no sign that it owns them"
+ },
+ {
+  "source": "archive",
+  "what": "ICR Ramadan 1446 Taraweeh, uploader Asim Javed (archive.org)",
+  "why": "a visitor's recordings; whether the reciters agreed is not shown, and the page details could not be read"
+ },
+ {
+  "source": "archive",
+  "what": "quran-murattal-atcovi, quran-murattal-aaqib-azeez-by-sa (archive.org)",
+  "why": "copies of the Wikimedia recordings"
+ },
+ {
+  "source": "archive",
+  "what": "Marrakesh souk and Cairo domino player (radio aporee)",
+  "why": "a radio or a record playing in the background: not the recordist's to license"
+ },
+ {
+  "source": "archive",
+  "what": "Fes Koran school, Mali 'Turbo Quran' and others (radio aporee)",
+  "why": "only a 'public domain mark', which is not a licence"
+ },
+ {
+  "source": "archive",
+  "what": "Dr. Mohammad Adam, surahs with Urdu (archive.org)",
+  "why": "readings from somebody else's book with translation; reciter not stated"
+ },
+ {
+  "source": "archive",
+  "what": "freesound.org",
+  "why": "the site refuses automatic access"
+ },
+ {
+  "source": "archive",
+  "what": "aporee_8034_9802",
+  "page": "https://archive.org/details/aporee_8034_9802",
+  "why": "could not be downloaded here (its file server is not reachable from the cloud computer)"
+ },
+ {
+  "source": "archive",
+  "what": "surah-hashar-mudassir-laqa-ul-hafeez-17-11-2024",
+  "page": "https://archive.org/details/surah-hashar-mudassir-laqa-ul-hafeez-17-11-2024",
+  "why": "could not be downloaded here (its file server is not reachable from the cloud computer)"
+ },
+ {
+  "source": "archive",
+  "what": "surah-hashar-qari-ibrahim-meer-muhammadi-17-11-2024",
+  "page": "https://archive.org/details/surah-hashar-qari-ibrahim-meer-muhammadi-17-11-2024",
+  "why": "could not be downloaded here (its file server is not reachable from the cloud computer)"
+ },
+ {
+  "source": "archive",
+  "what": "surah-naba-qari-akhtar-ziya",
+  "page": "https://archive.org/details/surah-naba-qari-akhtar-ziya",
+  "why": "could not be downloaded here (its file server is not reachable from the cloud computer)"
+ }
+]

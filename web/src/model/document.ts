@@ -122,6 +122,8 @@ export interface ProjectDocument {
   templateId: string;
   templateLooks: TemplateLook[];
   captionScript: number;
+  /** Web only: made from a client's job; the finished video can go back to them. */
+  job?: { id: string; owner: string; client: string };
 }
 
 export const newId = (): string => crypto.randomUUID().replaceAll('-', '');

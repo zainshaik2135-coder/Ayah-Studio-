@@ -58,6 +58,10 @@ export const store = {
     if (!s) throw new Error('This project is no longer on this device.');
     try { return openDocument(s.doc); } catch (e) { if (s.previous) return openDocument(s.previous); throw e; }
   },
+  /** The project made from this client's job, if there is one on this device. */
+  async ofJob(job: string): Promise<string | null> {
+    return (await run<Saved[]>(['projects'], 'readonly', t => t.objectStore('projects').getAll())).find(s => s.doc?.job?.id === job)?.id ?? null;
+  },
   async save(doc: ProjectDocument): Promise<void> {
     doc.metadata.updatedAtUnixMs = Date.now();
     const copy = structuredClone(doc);
