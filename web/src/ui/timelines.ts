@@ -636,12 +636,12 @@ export class CaptionTimeline extends TimeCanvas {
     g.fillStyle = C.head;
     g.fillRect(now - 1, 0, 2, this.h);
   }
-  /** Words right to left, made smaller until they fit; too small to read = none. */
+  /** Words right to left, made smaller until they fit; too small to read = without the ayah's number, else none. */
   private text(g: CanvasRenderingContext2D, runs: readonly Run[], x: number, w: number, y: number, h: number, size: number): void {
     const widths = (px: number) => runs.map(r => { g.font = `${px}px "${r.font}"`; return g.measureText(r.text).width + px * 0.14; });
     if (size < 5) return;
     let ws = widths(size), total = ws.reduce((a, b) => a + b, 0);
-    if (total > w - 6) { size *= (w - 6) / total; if (size < 7) return; ws = widths(size); total = ws.reduce((a, b) => a + b, 0); }
+    if (total > w - 6) { const full = size; size *= (w - 6) / total; if (size < 7) { const bare = runs.filter(r => !r.marker); if (bare.length && bare.length < runs.length) this.text(g, bare, x, w, y, h, full); return; } ws = widths(size); total = ws.reduce((a, b) => a + b, 0); }
     let at = x + w / 2 + total / 2;
     g.fillStyle = C.text;
     g.textAlign = 'center';
