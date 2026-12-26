@@ -25,6 +25,7 @@ fun main(a: Array<String>) {
     val level = Level(wave)
     val quran = Quran { name -> File(a[4], name).inputStream() }
     val cache = File(a[5])
+    val mfa = lazy { MfaAligner(File(a[3])) }
     val t1 = System.currentTimeMillis()
     val model = lazy { NanoModel(File(a[2]), Runtime.getRuntime().availableProcessors().coerceIn(2, 4)) }
     try {
@@ -41,17 +42,18 @@ fun main(a: Array<String>) {
     report("Matching", 0f)
     val finder = PassageFinder(quran)
     var ranges = if (a.size > 8) listOf(AyahRange(a[6].toInt(), a[7].toInt(), a[8].toInt())) else finder.find(words)
-    var said = words  // what the matcher gets; Nano's first writing stays in the result
-    if (ranges.isEmpty()) QuranWriter(quran, File(a[4], "quran-plain.txt").readLines()).find(model.value, wave, words, finder)?.let { ranges = listOf(it.range); said = it.words }
+    var again = false; var said = words  // what the matcher gets; Nano's first writing stays in the result
+    if (ranges.isEmpty()) QuranWriter(quran, File(a[4], "quran-plain.txt").readLines()).find(model.value, wave, words, finder)?.let { ranges = listOf(it.range); said = it.words; again = true }
     var occ: List<Occurrence> = emptyList()
     val ref = if (a.size > 8) quran.reference(a[6].toInt(), a[7].toInt(), a[6].toInt(), a[8].toInt()) else finder.reference(ranges)
     if (ranges.isNotEmpty()) {
         fun pauses() = LongArray(said.size) { if (it > 0) level.quietMs(said[it - 1].endMs, said[it].startMs) else 0L }
         val m = WordMatcher()
         var passes = m.run(said, ref, pauses())
-        if (said === words) Skipped.fill(words, passes, ref) { x, y -> model.value.spot(wave, x, y) }.let { if (it !== words) { words = it; said = it; passes = m.run(said, ref, pauses()) } }
+        if (!again) Skipped.fill(words, passes, ref) { x, y -> model.value.spot(wave, x, y) }.let { if (it !== words) { words = it; said = it; passes = m.run(said, ref, pauses()) } }
+        if (!again) ByEar.fill(words, passes, ref, wave, level) { mfa.value }.let { if (it !== words) { said = it; passes = m.run(said, ref, pauses()) } }
         occ = m.occurrences(passes, said, ref, level)
-        if (occ.isNotEmpty()) MfaRefine.run(MfaAligner(File(a[3])), wave, occ, ref, level) { report("MFA letters + madd", it) }
+        if (occ.isNotEmpty()) MfaRefine.run(mfa.value, wave, occ, ref, level) { report("MFA letters + madd", it) }
     }
     val out = JSONArray()
     for (o in occ) {
@@ -63,6 +65,6 @@ fun main(a: Array<String>) {
     }
     File(a[1]).writeText(JSONObject().put("words", out).put("audioMs", raw.size / 16L).put("modelMs", modelMs)
         .put("ranges", JSONArray().also { r -> for (x in ranges) r.put(JSONObject().put("surah", x.surah).put("from", x.from).put("to", x.to)) })
-        .put("again", said !== words).put("nanoWords", JSONArray().also { n -> for (w in words) n.put(JSONObject().put("w", w.text).put("start", w.startMs / 1000.0).put("end", w.endMs / 1000.0)) }).toString())
+        .put("again", again).put("nanoWords", JSONArray().also { n -> for (w in words) n.put(JSONObject().put("w", w.text).put("start", w.startMs / 1000.0).put("end", w.endMs / 1000.0)) }).toString())
     } finally { if (model.isInitialized()) model.value.close() }
 }

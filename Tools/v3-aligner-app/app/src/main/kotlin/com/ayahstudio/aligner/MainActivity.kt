@@ -313,7 +313,9 @@ class MainActivity : Activity() {
                             fun match(w: List<NanoWord>) = m.run(w, r, LongArray(w.size) { if (it > 0) level.quietMs(w[it - 1].endMs, w[it].startMs) else 0L })
                             val first = match(words); val all = Skipped.fill(words, first, r) { a, b -> nano.spot(wave, a, b) }
                             nanoText = text; nanoWords = all
-                            m.occurrences(if (all === words) first else match(all), all, r, level)
+                            val second = if (all === words) first else match(all)
+                            val said = if (withMfa) ByEar.fill(all, second, r, wave, level) { mfaCache ?: MfaAligner(File(modelsDir, "mfa")).also { mfaCache = it } } else all
+                            m.occurrences(if (said === all) second else match(said), said, r, level)
                         }
                     }
                 } else {

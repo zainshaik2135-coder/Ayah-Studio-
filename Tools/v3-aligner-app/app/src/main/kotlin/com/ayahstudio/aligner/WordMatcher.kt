@@ -16,6 +16,11 @@ class WordMatcher {
         // a restart onto the word the next heard word matches closely is cheap without a measured silence (the reciter's
         // voice runs on: Haqqah 69:30 فغلوه heard again at 20.5 s and 25.9 s, no match). Furqan/Luqman replays unchanged.
         const val RESTART_MATCH = 0.2; const val RESTART_MATCH_D = 0.35
+        const val STOP = 0.02         // a hair cheaper after a stop: of two places that fit alike the reciter went back where they paused (5:23 عليهما ادخلوا عليهم)
+        const val LAST_ALIF = 0.02    // the skeleton drops alifs: عليهم and عليهما would be alike
+        const val FIRST = 0.05        // heard a little wrong right before a word that fits: rather that word than nothing (بل أتاك = هل أتاك); also before a stop the mushaf marks (إلا .. إذا دكت = كـلاۖ إذا دكت)
+        const val JUMP_BEGIN = 2.0    // far back, but to the beginning of an ayah whose first two words fit (the passage said again)
+        private const val STOPS = "ۖۗۘۚۛ"
         // A jump costs more the further it goes; beyond NEAR words it must be paid for by several matching words. One flat
         // price let a single misheard word be fetched 39 ayahs away (Furqan 25:76 ومقاما written وقواما -> 25:37 وقوم).
         const val NEAR_BACK = 40; const val NEAR_FWD = 10; const val JUMP_FAR = 3.0
@@ -107,6 +112,14 @@ class WordMatcher {
         val h = hyp.mapIndexed { i, w -> if (skip[i]) NOTHING else skeleton(w.text) }
         val r = ref.words.map { skeleton(it.text) }
         val nH = h.size; val m = r.size
+        val ha = BooleanArray(h.size) { hyp[it].text.trimEnd { c -> !c.isLetter() }.endsWith('ا') }; val ra = BooleanArray(m) { ref.words[it].text.trimEnd { c -> isMark(c) || !c.isLetter() }.let { t -> t.endsWith('ا') || t.endsWith('ٱ') } }
+        fun sub(i: Int, j: Int): Double {
+            val d = distance(h[i], r[j]); var c = SUB * d
+            if (d == 0.0 && ha[i] != ra[j]) c += LAST_ALIF
+            if (d in 0.45..BAD && i + 1 < h.size && j + 1 < r.size && ref.words[j].ayah == ref.words[j + 1].ayah && ref.words[j].surah == ref.words[j + 1].surah && distance(h[i + 1], r[j + 1]) <= RESTART_MATCH_D &&
+                pauses[i + 1] < (if (ref.words[j].text.any { it in STOPS }) 5000L else 300L)) c -= FIRST
+            return c
+        }
         if (nH == 0 || m == 0) return emptyList()
         val w = m + 1
         val cost = Array(nH + 1) { DoubleArray(w) { Double.POSITIVE_INFINITY } }
@@ -118,7 +131,7 @@ class WordMatcher {
         for (i in 1..nH) {
             for (j in 0..m) {
                 relax(i, j, cost[i - 1][j] + if (skip[i - 1]) 0.0 else INS, 2)
-                if (j >= 1) relax(i, j, cost[i - 1][j - 1] + SUB * distance(h[i - 1], r[j - 1]), 1)
+                if (j >= 1) relax(i, j, cost[i - 1][j - 1] + sub(i - 1, j - 1), 1)
                 // a merge must fit better than either part alone (Haqqah 69:30: سلطانيا+خذوه at 0.45 swallowed a خذوه)
                 if (j >= 1 && i >= 2 && mergeOk(distance(h[i - 2] + h[i - 1], r[j - 1]), distance(h[i - 2], r[j - 1]), distance(h[i - 1], r[j - 1])))
                     relax(i, j, cost[i - 2][j - 1] + SUB * distance(h[i - 2] + h[i - 1], r[j - 1]) + 0.1, 5)
@@ -131,8 +144,9 @@ class WordMatcher {
             val q = if (i < nH) pauses[i] else 0L
             for (j in 0..m) {
                 var back = if (q >= Matcher.LONG_PAUSE_MS) JUMP_BACK_PAUSE else JUMP
-                if (i < nH && j < m && distance(h[i], r[j]) <= RESTART_MATCH_D) back = minOf(back, RESTART_MATCH)
-                var best = snap[src] + JUMP_FAR; var from = src
+                if (i < nH && j < m && distance(h[i], r[j]) <= RESTART_MATCH_D) back = minOf(back, if (q >= Matcher.LONG_PAUSE_MS) RESTART_MATCH - STOP else RESTART_MATCH)
+                val begins = i + 1 < nH && j + 1 < m && (j == 0 || ref.words[j].ayah != ref.words[j - 1].ayah) && ref.words[j].ayah == ref.words[j + 1].ayah && distance(h[i], r[j]) == 0.0 && distance(h[i + 1], r[j + 1]) <= RESTART_MATCH_D
+                var best = snap[src] + if (begins && j < src) JUMP_BEGIN else JUMP_FAR; var from = src
                 for (s in maxOf(0, j - NEAR_FWD)..minOf(m, j + NEAR_BACK)) {
                     val c = snap[s] + if (j <= s) back + BACK_STEP * (s - j) else JUMP + FWD_STEP * (j - s)
                     if (c < best) { best = c; from = s }

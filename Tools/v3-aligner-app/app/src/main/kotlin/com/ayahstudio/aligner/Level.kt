@@ -15,7 +15,7 @@ class Level(wave: FloatArray) {
         var DIP_DB = 5.0           // below the loud level of the surrounding +-1.5 s
         const val DIP_CONTEXT_FRAMES = 75
         var PAUSE_MIN_MS = 200L    // this much quiet between two heard sounds = a stop (restarting is normal)
-        private const val HELD_DB = 20.0           // a fading held vowel counts as voice down to here below the loud level
+        private const val HELD_DB = 24.0           // 20 cut the hum of a final ن or م (102:6 ٱلۡجَحِيمۡ): ends > 0.3 s early 12.5 -> 4.6%. A fading held vowel counts as voice down to here below the loud level
         private const val HELD_RANGE = 0.35        // or to this part of the way up from the background, whichever is higher
         private const val CLEAR_DB = 26.0          // loud level this far above the background = silence can be told from voice
         private const val HELD_GAP_FRAMES = 6      // a dip up to 120 ms (a stop letter) does not end the voice

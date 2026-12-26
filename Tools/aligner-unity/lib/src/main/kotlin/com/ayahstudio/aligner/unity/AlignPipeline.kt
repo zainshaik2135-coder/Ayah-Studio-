@@ -3,6 +3,7 @@ package com.ayahstudio.aligner.unity
 import android.content.Context
 import android.net.Uri
 import com.ayahstudio.aligner.AudioDecoder
+import com.ayahstudio.aligner.ByEar
 import com.ayahstudio.aligner.Cleaner
 import com.ayahstudio.aligner.Level
 import com.ayahstudio.aligner.MfaAligner
@@ -60,16 +61,19 @@ object AlignPipeline {
                     if (ranges.isNotEmpty() && again == null) finder.reference(ranges).let { r -> filled = Skipped.fill(heard.second, match(heard.second, r), r) { a, b -> nano.spot(wave, a, b) } }
                 }
             }
-        val said = again?.words ?: filled ?: words
+        var said = again?.words ?: filled ?: words
         again?.let { ranges = listOf(it.range) }
         val t2 = System.currentTimeMillis()
         report("Matching", 0f)
         val ref = finder.reference(ranges)
         var occ: List<Occurrence> = emptyList()
         if (ranges.isNotEmpty()) {
-            occ = m.occurrences(match(said, ref), said, ref, level)
+            val mfa = MfaAligner(File(models, "mfa"))
+            var passes = match(said, ref)
+            if (again == null) ByEar.fill(said, passes, ref, wave, level) { mfa }.let { if (it !== said) { said = it; passes = match(it, ref) } }
+            occ = m.occurrences(passes, said, ref, level)
             if (occ.isNotEmpty()) {
-                MfaRefine.run(MfaAligner(File(models, "mfa")), wave, occ, ref, level) { report("Timing letters", it) }
+                MfaRefine.run(mfa, wave, occ, ref, level) { report("Timing letters", it) }
             }
         }
         // written even when nothing was found: what the model heard explains a failure

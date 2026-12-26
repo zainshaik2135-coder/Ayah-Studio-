@@ -11,11 +11,11 @@ const short=c=>c?{marks:c.marks.length,right:c.right,listened:c.listened}:null
 const ownRec=r=>({...r,source:'own',own:true,holdout:false})
 
 async function CLOUD(path,o){const u=new URL(path,'http://x'),i=u.searchParams.get('id')
- if(u.pathname==='/list'){const [r,c]=await Promise.all([everything('recs'),everything('checks')]),by=new Map(c.map(c=>[c.id,c]));setTimeout(begin);return{recordings:r.map(r=>({...ownRec(r),check:short(by.get(r.id))})),surahs:SURAHS}}
+ if(u.pathname==='/list'){const [r,c]=await Promise.all([everything('recs'),everything('checks')]),by=new Map(c.filter(c=>!c.older).map(c=>[c.id,c]));setTimeout(begin);return{recordings:r.map(r=>({...ownRec(r),check:short(by.get(r.id))})),surahs:SURAHS}}
  if(u.pathname==='/open'){const [result,check]=await Promise.all([read('results',i),read('checks',i)]);return{result:result||null,check:check||null}}
  if(u.pathname==='/check'){const b=JSON.parse(o.body),r=await read('results',i),title=recs.find(r=>r.id===i)?.title;return tx('checks','readwrite',s=>{const q=s.get(i),out={};q.onsuccess=()=>{const old=q.result;if((old?.rev||0)!==b.rev){out.old=true;return}
    const now=stamp();s.put({id:i,title,rev:b.rev+1,started:old?old.started:now,saved:now,right:b.right,listened:b.listened,marks:b.marks,judged:old?old.judged:r},i)};return{result:out}}).then(x=>{if(x.old){const e=Error('This recording was changed in another window. Reload this page to go on.');e.status=409;throw e}return{rev:b.rev+1}})}
- if(u.pathname==='/renew'){await tx('checks','readwrite',s=>s.delete(i));return{}}
+ if(u.pathname==='/renew'){await tx('checks','readwrite',s=>{const q=s.get(i);q.onsuccess=()=>{if(q.result)s.put({...q.result,older:true},i+'~'+Date.now());s.delete(i)}});return{}}
  throw Error('unknown '+u.pathname)}
 
 // ---- sound and picture
@@ -50,11 +50,13 @@ async function hear(r){job={id:r.id,stage:'Reading the sound',part:0};const f=aw
 async function run(){if(busyNow||!model)return;busyNow=true;clearTimeout(rest);let r
  while(r=recs.filter(r=>r.state==='waiting').sort((a,b)=>a.added<b.added?-1:1)[0]){let x;try{x=await hear(r)}catch(e){x={failed:e.message,version:'f'+Date.now().toString(36)}}
   job=null;if(!x||!recs.includes(r))continue
-  Object.assign(r,{state:x.failed?'failed':x.words.length?'ok':'empty',version:x.version,words:x.words?.length,doubt:x.doubt,look:x.look},x.seconds?{seconds:+x.seconds.toFixed(1)}:{})
+  Object.assign(r,{chain:CHAIN,state:x.failed?'failed':x.words.length?'ok':'empty',version:x.version,words:x.words?.length,doubt:x.doubt,look:x.look},x.seconds?{seconds:+x.seconds.toFixed(1)}:{})
   try{await tx(['recs','results'],'readwrite',(a,b)=>{a.put(line(r),r.id);b.put(x,r.id)})}catch(e){addMsg(e.message,true)}
-  list();if(r===rec&&(!res||res.failed)){view=noCaps(r)?'empty':'todo';open(r)}}
+  againButton();list();if(r===rec&&!dirty&&!mic){view=noCaps(r)?'empty':'todo';open(r)}}
  busyNow=false;rest=setTimeout(stopNano,180000)}  // three quiet minutes: gives its memory back
-const line=({id,title,seconds,added,state,version,words,doubt,look})=>({id,title,seconds,added,state,version,words,doubt,look})
+const line=({id,title,seconds,added,state,version,words,doubt,look,chain})=>({id,title,seconds,added,state,version,words,doubt,look,chain})
+// recordings captioned by an older Nano: heard again only when the user wants it; the marks stay with the captions they were made on
+function againButton(){const old=recs.filter(r=>r.state!=='waiting'&&r.chain!==CHAIN),b=$('hearagain');b.hidden=!old.length||!model;b.textContent=`Caption my ${old.length} older recording${old.length>1?'s':''} again with the improved Nano`;b.onclick=async()=>{b.hidden=true;for(const r of old){r.state='waiting';await write('recs',r.id,line(r))}list();run()}}
 
 // ---- choosing the model, adding files
 const addMsg=(t,bad)=>{const m=$('addmsg');m.hidden=!t;m.textContent=t;m.className=bad?'err':'dim'}
@@ -78,7 +80,7 @@ async function addFiles(files){const bad=[];let last=null,n=0;$('add').disabled=
  $('add').disabled=false;addMsg(bad.join(' '),true);if(last){view='waiting';$('find').value='';sort();for(const r of recs)r.hay??=r.title.toLowerCase();list();document.body.classList.remove('list');begin();open(last);run()}}
 const lengthOf=f=>new Promise(r=>{const v=document.createElement('video'),u=URL.createObjectURL(f),end=x=>{clearTimeout(t);URL.revokeObjectURL(u);r(isFinite(x)?+x.toFixed(1):0)},t=setTimeout(()=>end(0),5000);v.preload='metadata';v.onloadedmetadata=()=>end(v.duration);v.onerror=()=>end(0);v.src=u})
 async function begin(){if(!model){const g=await Promise.all(Object.keys(NEED).map(n=>read('model',n).catch(()=>null)));if(g.every(Boolean))model=Object.fromEntries(Object.keys(NEED).map((n,k)=>[n,g[k]]))}
- $('setup').hidden=!!model;$('start').hidden=!model||recs.length>0;if(!recs.length){$('ttl').textContent='Nano checker';$('info').textContent='';warn('');$('work').hidden=true}if(model)run()}
+ againButton();$('setup').hidden=!!model;$('start').hidden=!model||recs.length>0;if(!recs.length){$('ttl').textContent='Nano checker';$('info').textContent='';warn('');$('work').hidden=true}if(model)run()}
 async function saveChecks(){const c=await everything('checks');if(!c.length)return addMsg('You have not marked anything yet.');const u=URL.createObjectURL(new Blob([JSON.stringify(c,null,1)],{type:'application/json'})),l=el('a');l.href=u;l.download='nano-checks-'+stamp().slice(0,10)+'.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
 addEventListener('DOMContentLoaded',()=>{setInterval(()=>{const p=$('stage');if(p&&rec)p.textContent=stageText(rec)},300);$('add').hidden=$('addhint').hidden=$('savechecks').hidden=false;$('src').hidden=true;const pick=(i,f)=>{$(i).onchange=()=>{const x=[...$(i).files];$(i).value='';if(x.length)f(x)}};$('add').onclick=$('add2').onclick=()=>$('file').click();$('pickmodel').onclick=()=>$('modelfile').click();$('savechecks').onclick=saveChecks;pick('file',addFiles);pick('modelfile',takeModel)
  addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();const f=[...e.dataTransfer.files];if(f.some(f=>NEED[f.name]))takeModel(f);if(f.some(f=>!NEED[f.name]))addFiles(f)})})
