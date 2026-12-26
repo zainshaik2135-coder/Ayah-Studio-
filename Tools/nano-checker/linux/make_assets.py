@@ -24,7 +24,7 @@ def main(out):
             b += struct.pack("<H", 0)
     (out / "v3_ref.bin").write_bytes(b)
     (out / "tokens.txt").write_text("- 0\n", encoding="utf-8")
-    shutil.copyfile(QURAN, out / "quran-uthmani.json")
+    shutil.copyfile(QURAN, out / "quran-uthmani.json"); shutil.copyfile(ROOT / "Tools/v3-aligner-app/app/src/main/assets/quran-plain.txt", out / "quran-plain.txt")
     print(f"{out}: {len(b)} bytes, no sound units")
 
 

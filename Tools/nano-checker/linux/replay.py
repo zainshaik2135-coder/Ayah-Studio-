@@ -8,7 +8,7 @@ from pathlib import Path
 os.environ.setdefault("NANO_HOME", str(Path.home() / ".cache/ayah-dev"))
 import run, cloud
 
-ap = argparse.ArgumentParser(); ap.add_argument("out"); ap.add_argument("sources", nargs="*"); ap.add_argument("--longest", type=float, default=1e9); ap.add_argument("--holdout", action="store_true"); ap.add_argument("--model", action="store_true"); ap.add_argument("--jobs", type=int, default=3); ap.add_argument("--ids", nargs="*"); a = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument("out"); ap.add_argument("sources", nargs="*"); ap.add_argument("--longest", type=float, default=1e9); ap.add_argument("--holdout", action="store_true"); ap.add_argument("--all", action="store_true", help="every recording: the results the checker gets"); ap.add_argument("--model", action="store_true"); ap.add_argument("--jobs", type=int, default=3); ap.add_argument("--ids", nargs="*"); a = ap.parse_args()
 OUT = Path(a.out); OUT.mkdir(parents=True, exist_ok=True); local = threading.local(); made = []; TMP = run.H / "tmp" / OUT.name; TMP.mkdir(parents=True, exist_ok=True)
 
 
@@ -27,7 +27,7 @@ def one(r):
     res["tookSeconds"] = round(time.time() - t, 1); run.write(OUT / base.name, res)
 
 
-todo = [r for r in json.loads((run.APP / "data/recordings.json").read_text(encoding="utf-8")) if r["holdout"] == a.holdout and r["source"] != "archive" and (not a.sources or r["source"] in a.sources) and r["seconds"] <= a.longest and (not a.ids or r["id"] in a.ids)]
+todo = [r for r in json.loads((run.APP / "data/recordings.json").read_text(encoding="utf-8")) if (a.all or r["holdout"] == a.holdout and r["source"] != "archive") and (not a.sources or r["source"] in a.sources) and r["seconds"] <= a.longest and (not a.ids or r["id"] in a.ids)]
 t = time.time()
 with ThreadPoolExecutor(a.jobs) as ex: list(ex.map(one, todo))
 for n in made: n.stop()

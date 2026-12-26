@@ -11,7 +11,7 @@ rm -rf "$SYNC"; mkdir -p "$SYNC/kotlin/com/ayahstudio/aligner" "$SYNC/assets"
 for f in AudioDecoder Cleaner Fft Hearing Level Matcher MfaAligner MfaRefine NanoModel Quran TajweedModel WhisperMel WordMatcher; do
     cp "$APP/kotlin/com/ayahstudio/aligner/$f.kt" "$SYNC/kotlin/com/ayahstudio/aligner/"
 done
-cp "$APP/assets/quran-uthmani.json" "$APP/assets/v3_ref.bin" "$APP/assets/tokens.txt" "$APP/assets/tajweed_v2.onnx" "$SYNC/assets/"
+cp "$APP/assets/quran-uthmani.json" "$APP/assets/v3_ref.bin" "$APP/assets/tokens.txt" "$APP/assets/quran-plain.txt" "$APP/assets/tajweed_v2.onnx" "$SYNC/assets/"
 cd "$HERE"
 HERE=$(pwd -W)
 TASKS=":lib:assembleRelease"; [ "$1" = test ] && TASKS=":lib:testDebugUnitTest $TASKS"

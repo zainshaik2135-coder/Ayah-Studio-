@@ -121,6 +121,9 @@ class PassageFinder(private val quran: Quran) {
         return AyahRange(surah, slots[p].ayah, slots[q].ayah)
     }
 
+    /** How many words at the beginning are A'udhu / Bismillah. */
+    fun openersAtStart(words: List<NanoWord>): Int = openers(words.map { WordMatcher.skeleton(it.text) }).takeWhile { it }.size
+
     /** The words without A'udhu and Bismillah. */
     fun spoken(words: List<String>): List<String> { val o = openers(words.map(WordMatcher::skeleton)); return words.filterIndexed { i, _ -> !o[i] } }
 

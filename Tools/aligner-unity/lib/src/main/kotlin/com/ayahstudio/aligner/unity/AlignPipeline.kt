@@ -41,20 +41,30 @@ object AlignPipeline {
         report("Listening", 0f)
         // the surah picked by hand after "not recognised": the words heard a moment ago are used again
         val memo = File(ctx.cacheDir, "ai-heard.json"); val key = "${media.path}|${media.length()}|$fromMs|$toMs"
-        val (text, words) = (if (only != null) remembered(memo, key) else null)
-            ?: NanoModel(File(models, "nano"), threads).use { it.transcribe(wave, level) { f -> report("Listening", f) } }
-                .also { remember(memo, key, it) }
-        val t2 = System.currentTimeMillis()
-        report("Matching", 0f)
         val quran = Quran(ctx)
         val finder = PassageFinder(quran)
-        val ranges = if (only != null) listOf(only) else finder.find(words)
+        var ranges = if (only != null) listOf(only) else emptyList()
+        var again: QuranWriter.Found? = null
+        val (text, words) = (if (only != null) remembered(memo, key) else null)
+            ?: NanoModel(File(models, "nano"), threads).use { nano ->
+                nano.transcribe(wave, level) { f -> report("Listening", f) }.also { heard ->
+                    remember(memo, key, heard)
+                    if (only == null) {
+                        ranges = finder.find(heard.second)
+                        if (ranges.isEmpty()) again = QuranWriter(quran, ctx.assets.open("quran-plain.txt").bufferedReader(Charsets.UTF_8).readLines()).find(nano, wave, heard.second, finder)
+                    }
+                }
+            }
+        val said = again?.words ?: words
+        again?.let { ranges = listOf(it.range) }
+        val t2 = System.currentTimeMillis()
+        report("Matching", 0f)
         val ref = finder.reference(ranges)
         var occ: List<Occurrence> = emptyList()
         if (ranges.isNotEmpty()) {
-            val pauses = LongArray(words.size) { if (it > 0) level.quietMs(words[it - 1].endMs, words[it].startMs) else 0L }
+            val pauses = LongArray(said.size) { if (it > 0) level.quietMs(said[it - 1].endMs, said[it].startMs) else 0L }
             val m = WordMatcher()
-            occ = m.occurrences(m.run(words, ref, pauses), words, ref, level)
+            occ = m.occurrences(m.run(said, ref, pauses), said, ref, level)
             if (occ.isNotEmpty()) {
                 MfaRefine.run(MfaAligner(File(models, "mfa")), wave, occ, ref, level) { report("Timing letters", it) }
             }
