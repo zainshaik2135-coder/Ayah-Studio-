@@ -16,9 +16,9 @@ How a file travels: page writes `uploads/{id}` = asked -> helper answers with a 
 Try it without the internet: `npm run emulators` here + a local S3 server (`moto_server -p 9000`, its address in `storage.json`) + the helper with `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 GCLOUD_PROJECT=demo-ayah NANO_HELPER_HOME=<test folder>`, then the portal and http://127.0.0.1:8790/?cloud. Stopping the emulator can leave its java process on port 8080.
 
 ## Setting it up once
-1. **Firebase** (console.firebase.google.com): new project, stay on the free Spark plan. Authentication: Email/Password and Google on. Firestore: create, production mode. Hosting: Get started, then add a second site `<project>-portal`.
-2. Project settings > Your apps > Web: the values go into `web/src/cloud/config.ts` (not secret).
+1. DONE 2026-12-26 (project `ayahstudio`, Firestore eur3, sites `ayahstudio` + `ayahstudio-portal`). **Firebase** (console.firebase.google.com): new project, stay on the free Spark plan. Authentication: Email/Password and Google on. Firestore: create, production mode. Hosting: Get started, then add a second site `<project>-portal`. Authentication > Settings > Authorised domains: add `<project>-portal.web.app` (else Google sign-in fails in the portal).
+2. DONE. Project settings > Your apps > Web: the values go into `web/src/cloud/config.ts` (not secret).
 3. Project settings > Service accounts > Generate new private key -> save as `%LOCALAPPDATA%\AyahStudio\nano-helper\key.json`. SECRET: never in this folder, never in a chat.
 4. **Backblaze** (backblaze.com, B2): new bucket, files Private, note its Endpoint. Application Keys > Add: access to ALL buckets (one bucket is not enough to let the websites in), Read and Write. The key shows once.
 5. `Tools\nano-helper\Start.bat --storage`: paste endpoint, bucket, keyID and key there. SECRET, as above.
-6. `node firebase/publish.mjs --live` (Claude, after a yes). Sign in to Ayah Studio once, then `Start.bat --setup <your email>`: makes you the admin, lets the sites use the bucket and tries an upload as a browser does.
+6. The tool on this PC is signed in to another Google account: `npx firebase login:add` (user, in `firebase/`), then `node firebase/publish.mjs --live --account <owner's email>` (Claude, after a yes). Sign in to Ayah Studio once, then `Start.bat --setup <your email>`: makes you the admin, lets the sites use the bucket and tries an upload as a browser does.

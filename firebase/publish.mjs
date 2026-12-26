@@ -1,5 +1,6 @@
 // node firebase/publish.mjs            builds both sites as they would be published and checks them; nothing is sent
 // node firebase/publish.mjs --live     the same, then publishes sites and rules to the Firebase project in web/src/cloud/config.ts
+//                                     --account <email> = the Google account that owns the project (firebase login:add first)
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -34,4 +35,5 @@ for (const f of ['firestore.rules', 'firestore.indexes.json']) copyFileSync(join
 if (!live) { console.log('Nothing was published. Ready in ' + out); process.exit(0); }
 if (!id) stop('web/src/cloud/config.ts has no project yet');
 writeFileSync(join(out, '.firebaserc'), JSON.stringify({ projects: { default: id }, targets: { [id]: { hosting: { studio: [id], portal: [id + '-portal'] } } } }));
-run('firebase', ['deploy', '--project', id], { cwd: out });
+const who = process.argv.indexOf('--account');
+run('firebase', ['deploy', '--project', id, ...(who > 0 ? ['--account', process.argv[who + 1]] : [])], { cwd: out });
