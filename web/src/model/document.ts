@@ -84,6 +84,10 @@ export interface OverlayEffect {
   /** Web only: the row on the timeline, 0 = the top one = in front (rules/layers.ts). */
   layer?: number;
 }
+/** Web only: a place the user gave a thing at a moment. t = seconds since the thing's start. */
+export interface MovePoint { t: number; x: number; y: number; size: number; angle: number }
+/** Web only (rules/moves.ts): how it comes, what it does while it is there, how it goes, and the points of its own way. */
+export interface Move { in?: string; inTime?: number; out?: string; outTime?: number; loop?: string; /** Seconds a round takes. */ every?: number; power?: number; path: MovePoint[]; feel?: string }
 export interface CaptionLook { arabic: Overrides; translation: Overrides; translationId: number }
 export interface ProjectElement {
   id: string; kind: 'surah' | 'reciter' | 'text' | 'logo'; text: string; arabic: string; surah: number;
@@ -93,6 +97,7 @@ export interface ProjectElement {
   /** Web only, pictures: degrees turned per second; drawn in `color`. */
   spin?: number; tint?: boolean;
   /** Web only: the template that brought it. */ made?: string;
+  /** Web only: degrees it is turned. */ angle?: number; move?: Move;
   /** Web only: seconds it takes to come and to go; light around it, 0..2. */
   fadeIn?: number; fadeOut?: number; glow?: number;
   /** Web only, pictures: the picture before its background was removed. */
