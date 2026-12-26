@@ -4,7 +4,6 @@ import { LONGEST, type Range, type Start } from '../finder/search.ts';
 import type { Recitation } from '../finder/recite.ts';
 import type { Ask } from '../finder/worker.ts';
 import type { NanoAsk } from '../finder/nanoWorker.ts';
-import type { NanoWord } from '../finder/nanoMatch.ts';
 import { RATE } from '../finder/hear.ts';
 import { openInput } from './library.ts';
 
@@ -87,7 +86,7 @@ export async function findStart(blob: Blob, from: number, to: number, progress: 
   return { ...start!, time: from + start!.time };
 }
 /** What Nano wrote last, so choosing other ayahs does not listen again. */
-let kept: { key: string; heard: NanoWord[] } | null = null;
+let kept: { key: string; heard: string } | null = null;
 /** Every recited word of [from, to) in media seconds, heard by Nano. range null = the ayahs are found by themselves. Its worker ends with the answer: it holds more than 1 GB. */
 export async function listenWords(key: string, blob: Blob, from: number, to: number, range: Range | null, progress: (part: number, words: string) => void, signal: AbortSignal): Promise<Recitation> {
   const PIECE = 300, parts: Float32Array[] = []; // long sound in pieces: never all of it in memory at its own rate
@@ -96,14 +95,14 @@ export async function listenWords(key: string, blob: Blob, from: number, to: num
   parts.forEach((p, i) => { const at = i * PIECE * RATE; wave.set(p.subarray(0, wave.length - at), at); });
   if (silent(wave)) throw new Error(NO_SOUND);
   key = [key, from, to].join();
-  const question: NanoAsk = { wave, range, heard: kept?.key === key ? kept.heard : null }, w = new Worker(new URL('nano.js', document.baseURI), { type: 'module' });
+  const question: NanoAsk = { wave, range, heard: kept?.key === key ? kept.heard : null, fast: ((navigator as { deviceMemory?: number }).deviceMemory ?? 0) >= 16 }, w = new Worker(new URL('nano.js', document.baseURI), { type: 'module' });
   worker?.terminate(); // the ayah finder's memory is needed now; it starts again when asked
   worker = null;
   try {
-    const { recitation: r, heard } = await new Promise<{ recitation: Recitation; heard: NanoWord[] }>((ok, no) => {
+    const { recitation: r, heard } = await new Promise<{ recitation: Recitation; heard: string }>((ok, no) => {
       signal.addEventListener('abort', () => no(signal.reason as Error), { once: true });
       w.onerror = e => no(new Error(e.message || 'Listening could not start. Check that you are online, reload the page and try again.'));
-      w.onmessage = (e: MessageEvent<{ progress?: number; words?: string; error?: string; recitation?: Recitation; heard?: NanoWord[] }>) => {
+      w.onmessage = (e: MessageEvent<{ progress?: number; words?: string; error?: string; recitation?: Recitation; heard?: string }>) => {
         const m = e.data;
         if (m.progress !== undefined) progress(m.progress, m.words ?? '');
         if (m.error) no(new Error(m.error));

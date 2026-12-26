@@ -1,10 +1,10 @@
 // AI captions: Nano listens to the clip on this computer and gives every recited word, repeats included, with its time.
 // Nothing to set: noise and echo are always cleaned for listening, the ayahs are found by themselves. Only when they are not
-// recognised does it ask which surah this is. Computers only (user 2026-12-26): Nano is 494 MB and needs more than 1 GB of memory.
+// recognised does it ask which surah this is. Computers only (user 2026-12-26): Nano is 531 MB and needs more than 1 GB of memory.
 import { listenWords } from '../media/listen.ts';
 import type { Recited } from '../finder/recite.ts';
 import type { Range } from '../finder/search.ts';
-import { NANO_SIZE, nanoHere } from '../finder/nanoFiles.ts';
+import { nanoMissing } from '../finder/nanoFiles.ts';
 import { quran } from '../quran/quran.ts';
 import { clamp } from '../rules/timeline.ts';
 import { Modal, button, confirmBox, el, notice, setText } from './kit.ts';
@@ -16,9 +16,9 @@ export interface AiResult { words: Recited[] }
 const phone = (): boolean => (navigator as { userAgentData?: { mobile: boolean } }).userAgentData?.mobile || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); // an iPad says it is a Mac
 export function aiCaptions(job: AiJob, done: (r: AiResult) => void): void {
   if (phone()) { notice('AI captions need a computer', 'Open Ayah Studio on a computer to use them. Here you can tap the words as they are recited.'); return; }
-  const go = () => void nanoHere().then(here => {
-    if (here) void listen(job, null, done);
-    else confirmBox('Download Nano?', `AI captions use Nano, which listens on this computer; your sound is not sent anywhere. It is downloaded once from Hugging Face: ${Math.round(NANO_SIZE / 1e6)} MB. Close other programs if this computer has little memory.`, 'Download', () => void listen(job, null, done));
+  const go = () => void nanoMissing().then(size => {
+    if (!size) void listen(job, null, done);
+    else confirmBox('Download Nano?', `AI captions use Nano, which listens on this computer; your sound is not sent anywhere. It is downloaded once from Hugging Face: ${Math.ceil(size / 1e6)} MB. Close other programs if this computer has little memory.`, 'Download', () => void listen(job, null, done));
   });
   if (job.replaces) confirmBox('Replace the captions?', job.replaces === 1 ? 'The caption on this media will be replaced.' : `The ${job.replaces} captions on this media will be replaced.`, 'Replace', go);
   else go();

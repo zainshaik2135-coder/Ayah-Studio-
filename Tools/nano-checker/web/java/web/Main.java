@@ -12,6 +12,9 @@ public class Main {
     @JSBody(params = "n", script = "return nanoFile(n);") private static native JSObject file(String n);
     @JSBody(params = "b", script = "return b.length;") private static native int size(JSObject b);
     @JSBody(params = {"b", "to"}, script = "to.set(new Int8Array(b.buffer,b.byteOffset,b.length));") private static native void copy(JSObject b, @JSByRef byte[] to);
+    /** The website only: what was heard before ("heard") or the ayahs the user chose ("range": surah, from, to with tabs). */
+    @JSBody(params = "k", script = "return globalThis.nanoAsk&&nanoAsk(k)||null;") private static native String ask(String k);
+    @JSBody(params = "s", script = "if(globalThis.nanoKeep)nanoKeep(s);") private static native void keep(String s);
     private static byte[] bytes(JSObject b) { byte[] a = new byte[size(b)]; copy(b, a); return a; }
     private static void write(String p, byte[] b) throws IOException { try (FileOutputStream o = new FileOutputStream(p)) { o.write(b); } }
     private static boolean ready;
@@ -27,7 +30,11 @@ public class Main {
             try {
                 if (!ready) { for (String d : new String[] {"nano", "mfa", "assets"}) new File("/" + d).mkdirs(); for (String f : FILES) write("/" + f, bytes(file(f))); ready = true; }
                 write("/a.f32", bytes(pcm)); new File("/heard").delete();
-                com.ayahstudio.aligner.pc.PcNanoKt.main(new String[] {"/a.f32", "/a.json", "/nano", "/mfa", "/assets", "/heard"});
+                String heard = ask("heard"), range = ask("range"); if (heard != null) write("/heard", heard.getBytes("UTF-8"));
+                String[] a = {"/a.f32", "/a.json", "/nano", "/mfa", "/assets", "/heard"};
+                if (range != null) { String[] r = range.split("\t"); a = new String[] {a[0], a[1], a[2], a[3], a[4], a[5], r[0], r[1], r[2]}; }
+                com.ayahstudio.aligner.pc.PcNanoKt.main(a);
+                try (FileInputStream i = new FileInputStream("/heard")) { keep(new String(i.readAllBytes(), "UTF-8")); }
                 byte[] r; try (FileInputStream i = new FileInputStream("/a.json")) { r = i.readAllBytes(); }
                 ok.go(new String(r, "UTF-8"));
             } catch (Throwable e) { e.printStackTrace(); bad.go(e.toString()); }

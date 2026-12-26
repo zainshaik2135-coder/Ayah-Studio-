@@ -43,6 +43,7 @@ UiTestArtifacts/
 
 # --- AI models: only the ones the apps use are backed up (Git LFS); the rest are downloads or our own exports ---
 /AssetSources/models/cohere-transcribe-2.0-nano/*
+!/AssetSources/models/cohere-transcribe-2.0-nano/web/
 !/AssetSources/models/cohere-transcribe-2.0-nano/phone/
 !/AssetSources/models/cohere-transcribe-2.0-nano/LICENSE*
 !/AssetSources/models/cohere-transcribe-2.0-nano/README*

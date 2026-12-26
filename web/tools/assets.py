@@ -46,6 +46,8 @@ def main():
     copy(ROOT / 'AssetSources/fonts/copper/OFL.txt', OUT / 'licenses/Copperplate-CC-OFL.txt')
     copy(ROOT / 'AssetSources/templates/purple-flower/flower.webp', OUT / 'templates/flower.webp')  # made from a CC0 photo (tools/flower.py)
     for f in ('earphones', 'person'): copy(ROOT / f'AssetSources/templates/light-on-black/{f}.webp', OUT / f'templates/{f}.webp')  # ours (tools/stickers.py)
+    for f in ('decoder-graph.bin', 'decoder-recipe.json'): copy(ROOT / 'AssetSources/models/cohere-transcribe-2.0-nano/web' / f, OUT / 'finder' / f)  # Nano's decoder without its weights
+    copy(ROOT / 'Tools/v3-aligner-app/app/src/main/assets/quran-plain.txt', OUT / 'finder/quran-plain.txt')
     copy(ROOT / 'AssetSources/models/modnet/model_quantized.onnx', OUT / 'finder/modnet.bin')  # cuts people out of pictures: MODNet (Apache-2.0)
     copy(ROOT / 'AssetSources/models/modnet/README.md', OUT / 'licenses/MODNet-Apache-2.0.txt')
     for v in ('qpc-v2', 'qpc-v1'):
