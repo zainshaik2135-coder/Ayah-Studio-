@@ -17,9 +17,9 @@ kbd{font:600 12px Inter;opacity:.7;margin-inline-start:8px}.dim{color:var(--dim)
 #list small:last-child{text-align:end}#list .st{font-size:12.5px;font-weight:600;color:var(--dim);text-align:end}#list .st.done{color:var(--head)}#list .st.red{color:var(--red)}#list p{padding:0 10px}
 #main{height:100vh;overflow:auto;position:relative}#in{max-width:1120px;margin:0 auto;padding:18px 24px 60px;display:grid;gap:14px}
 #ttl{font-size:21px}#info{font-size:13.5px}#info a{color:var(--dim)}.tag{background:var(--fill);border-radius:8px;padding:3px 9px;font-size:12.5px;font-weight:600}.note{background:var(--panel);border-radius:10px;padding:11px 14px}
-#player{position:sticky;top:0;z-index:3;background:var(--bg);padding:8px 0 10px;display:grid;gap:8px}#play{min-width:128px}#bar{width:100%;min-height:28px;height:28px;accent-color:var(--head);background:none;padding:0;margin:0}
+/* the button lies on the words: when it comes, nothing moves */:root{color-scheme:dark}#wbox{position:relative;min-width:0}#wbox:has(#follow:not([hidden])) #words{padding-bottom:64px}#follow{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);z-index:2;background:var(--fill-press)}#player{position:sticky;top:0;z-index:3;background:var(--bg);padding:8px 0 10px;display:grid;gap:8px}#play{min-width:128px}#bar{width:100%;min-height:28px;height:28px;accent-color:var(--head);background:none;padding:0;margin:0}
 #speed{display:flex;gap:4px;flex-wrap:wrap}#a{width:100%;max-height:32vh;background:#000;border-radius:10px}#speed button{padding:0 11px}#clock{font-variant-numeric:tabular-nums;min-width:104px}
-#words{direction:rtl;font:32px/2.05 Hafs,serif;background:var(--panel);border-radius:10px;padding:14px 18px;min-height:110px;max-height:46vh;overflow:auto;overscroll-behavior:contain;position:relative}
+#words{direction:rtl;font:32px/2.05 Hafs,serif;background:var(--panel);border-radius:10px;padding:14px 18px;min-height:110px;max-height:46vh;overflow:auto;position:relative}
 .w{cursor:pointer;padding:2px 7px 4px;border-radius:9px;display:inline-block;line-height:1.55;outline:0}.w:hover,.w:focus-visible{background:var(--fill)}.w.rep{color:var(--gold)}.w.doubt{text-decoration:underline dotted 2px var(--dim);text-underline-offset:9px}
 .w.bad{text-decoration:underline solid 3px var(--red);text-underline-offset:9px}.w.sel{background:var(--fill-press)}.w.now{background:var(--accent)!important;color:#0D0D0F}.w.left{font:20px/1.6 Hafs,serif;color:var(--dim)}.w.left::before{content:"+ "}
 .no{color:var(--head);font:600 12px Inter;direction:ltr;display:inline-block;margin:0 8px}#key{font-size:13px;display:flex;gap:6px 18px;flex-wrap:wrap}
@@ -40,9 +40,9 @@ kbd{font:600 12px Inter;opacity:.7;margin-inline-start:8px}.dim{color:var(--dim)
 <main id="main"><div id="in">
 <div class="row"><button id="menu">Recordings</button><h2 id="ttl">Loading…</h2></div><div id="info" class="dim"></div><div id="warn" class="note" hidden></div>
 <div id="work" hidden style="display:grid;gap:14px">
-<div id="player"><video id="a" preload="metadata" playsinline hidden></video><div class="row"><button id="play" class="main">Play<kbd>Space</kbd></button><button id="back">Last 3 s again<kbd>R</kbd></button><div id="speed" role="group" aria-label="Speed"></div><span id="clock" class="dim"></span><button id="follow" hidden>Go along with the words</button></div>
+<div id="player"><video id="a" preload="metadata" playsinline hidden></video><div class="row"><button id="play" class="main">Play<kbd>Space</kbd></button><button id="back">Last 3 s again<kbd>R</kbd></button><div id="speed" role="group" aria-label="Speed"></div><span id="clock" class="dim"></span></div>
 <input id="bar" type="range" min="0" max="1" step="0.01" value="0" aria-label="Place in the recording"></div>
-<div id="words" aria-label="Captions"></div>
+<div id="wbox"><div id="words" aria-label="Captions"></div><button id="follow" hidden>Go along with the words</button></div>
 <div id="key" class="dim"><span style="color:var(--gold)">Gold: said again</span><span style="text-decoration:underline dotted 2px;text-underline-offset:4px">Dotted: doubtful, listen well</span><span style="text-decoration:underline solid 2px var(--red);text-underline-offset:4px">Red line: you marked it</span><span id="keyleft">Small with +: Nano heard it but it is not in the captions</span></div>
 <section id="fix" aria-label="Mistake"><div class="row" style="justify-content:space-between"><div id="about"></div><button id="moment">This moment instead<kbd>T</kbd></button></div><div id="why" class="dim"></div>
 <div id="kinds"></div>
@@ -145,7 +145,9 @@ function warnAudio(){if(rec)warn(rec.file?'The sound of this recording could not
 for(const v of [.5,.6,.75,.9,1,1.5,2]){const b=el('button','',v+'×');b.dataset.v=v;b.onclick=()=>setSpeed(v);$('speed').append(b)}
 function setSpeed(v){speed=v;a.defaultPlaybackRate=a.playbackRate=v;a.preservesPitch=true;store.set('speed',v);for(const b of $('speed').children){b.classList.toggle('on',+b.dataset.v===v);b.setAttribute('aria-pressed',+b.dataset.v===v)}}
 $('play').onclick=()=>a.paused?play():a.pause();$('back').onclick=()=>{seek(Math.max(0,a.currentTime-3));play()}
-a.onplay=a.onpause=()=>{$('play').firstChild.data=a.paused?'Play':'Pause'};$('bar').oninput=()=>seek(+$('bar').value);for(const t of ['wheel','touchmove','pointerdown'])$('words').addEventListener(t,e=>{if(t!=='pointerdown'||e.target===$('words'))setFollow(false)},{passive:true})
+a.onplay=a.onpause=()=>{$('play').firstChild.data=a.paused?'Play':'Pause'};$('bar').oninput=()=>seek(+$('bar').value);for(const t of ['wheel','touchmove','pointerdown'])$('words').addEventListener(t,e=>{const b=$('words'),room=b.scrollHeight-b.clientHeight;if(t==='wheel'?room>1&&(e.deltaY<0?b.scrollTop>0:b.scrollTop<room-1):t==='touchmove'?room>1:e.target===b)setFollow(false)},{passive:true})
+// the video scrolls away with the page, only the buttons under it stay
+new ResizeObserver(()=>{$('player').style.top=a.offsetHeight?-(a.offsetHeight+8)+'px':''}).observe(a)
 // only the box with the words moves, never the page; once the user scrolls it, it stays until they ask for it again
 function show(e){const b=$('words'),y=e.offsetTop-b.scrollTop;if(y<6||y+e.offsetHeight>b.clientHeight-6)b.scrollTop=e.offsetTop-b.clientHeight/3}
 function setFollow(on){follow=on;$('follow').hidden=on||$('words').scrollHeight<=$('words').clientHeight+4;if(on&&els[lit])show(els[lit])}$('follow').onclick=()=>setFollow(true)
