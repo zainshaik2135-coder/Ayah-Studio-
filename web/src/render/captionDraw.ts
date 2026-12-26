@@ -97,7 +97,7 @@ export function layoutCaption(doc: ProjectDocument, c: Caption, W: number, H: nu
     const font = fontReady(family) ? family : fontReady(regular) ? regular : 'sans-serif', px = side * 0.042 * (p.trDetached ? p.trScale : p.scale) * (tr.num('size') / 100);
     const spacing = tr.num('letterSpacing') * u, caps = tr.raw('caps');
     // The ayah's number once, on the caption that starts the ayah; not while its words light up one by one.
-    let text = !split && c.kind === CapKind.Words && c.startWord === 0 ? numbered(line.text, tr.raw('trNumber'), tr.raw('digits'), c.surah, c.ayah) : line.text;
+    let text = !split && quran.starts(c) ? numbered(line.text, tr.raw('trNumber'), tr.raw('digits'), c.surah, c.ayah) : line.text;
     if (caps === CAPS[1]) text = text.toUpperCase(); else if (caps === CAPS[2]) text = text.toLowerCase();
     const toks = tokens(text);
     probe.font = fontOf(font, px, tr.on('italic'));

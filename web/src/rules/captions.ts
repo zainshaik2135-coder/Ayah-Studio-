@@ -96,7 +96,21 @@ export const same = (a: TapItem, b: TapItem): boolean => a.book === b.book && a.
 const item = (book: number, word: number): TapItem => ({ book, word, thenSurah: 0, thenWord: 0 });
 const RECITED = /[\u0621-\u064A\u0671]/, LETTER = /[\u0621-\u064A\u0670\u0671]/g;
 
-/** Marks written as words of their own (rub, sajdah) belong to the word beside them. */
+/** One printed word in the numbers captions store (= the text split at spaces): its marks included, `index` = the word itself. */
+export interface Written { first: number; index: number; last: number }
+/** Marks written as words of their own (rub, sajdah) belong to the word beside them. Scripts and word meanings count THESE words. */
+export function writtenWords(tokens: readonly string[]): Written[] {
+  const out: Written[] = [];
+  let first = 0;
+  tokens.forEach((tok, k) => {
+    const last = out.at(-1);
+    if (RECITED.test(tok)) { out.push({ first, index: k, last: k }); first = k + 1; }
+    else if (last) { last.last = k; first = k + 1; }
+  });
+  return out;
+}
+
+/** The words to tap: each printed word with its marks. */
 export class TapText {
   private readonly books = new Map<number, TapWord[]>();
   private readonly ayahs: (surah: number) => string[];
@@ -114,13 +128,7 @@ export class TapText {
     const out: TapWord[] = [];
     ayahs.forEach((text, a) => {
       const tokens = text.split(' ').filter(Boolean);
-      let pending = 0, last: TapWord | null = null;
-      tokens.forEach((tok, k) => {
-        if (!RECITED.test(tok)) { if (last) { last.last = k; last.text += ' ' + tok; } else pending++; return; }
-        last = { ayah: first + a, index: k, first: k - pending, last: k, text: tokens.slice(k - pending, k + 1).join(' '), letters: Math.max(1, tok.match(LETTER)?.length ?? 0) };
-        pending = 0;
-        out.push(last);
-      });
+      for (const w of writtenWords(tokens)) out.push({ ayah: first + a, ...w, text: tokens.slice(w.first, w.last + 1).join(' '), letters: Math.max(1, tokens[w.index]!.match(LETTER)?.length ?? 0) });
     });
     return out;
   }

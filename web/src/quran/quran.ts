@@ -1,7 +1,7 @@
 // Quran text, scripts, translations and fonts. All text comes from the app's verified data files, never from anywhere else;
 // a file that fails its check is refused, never guessed. Page fonts load one mushaf page at a time.
 import { BISMILLAH, CapKind, phraseByKey, type Caption } from '../model/document.ts';
-import { TapText, wordCount } from '../rules/captions.ts';
+import { TapText, wordCount, writtenWords, type Written } from '../rules/captions.ts';
 
 const AYAHS = 6236;
 export interface Surah { number: number; nameArabic: string; transliteration: string; nameEnglish: string; ayahCount: number; ayahs: { ayah: number; text: string; wordCount: number }[] }
@@ -13,6 +13,24 @@ export const scriptOf = (stored: number): 1 | 2 | 3 => (stored === 1 || stored =
 const SCRIPT_FILE = { 1: 'indopak', 2: 'qpc-v1', 3: 'qpc-v2' } as const;
 /** Space between words in em: IndoPak's own space; page fonts have almost none, 0.1 reads like a printed line. */
 export const gapEm = (script: number): number => (script === 1 ? 0.295 : 0.1);
+
+/** 37:130 writes one mushaf word (il yasin) as two in the plain text: its place among the words. The only such ayah. */
+const JOINED: Record<number, number> = { 37130: 2 };
+
+/** The IndoPak file cuts these 8 ayahs in the wrong place: one word stands as two pieces and a later piece holds two words, so the
+    count fits and every word between is one off. [first half, the piece with two words]; letters and marks stay as they are. */
+const RECUT: Record<number, [number, number]> = {
+  56045: [3, 4], 59004: [0, 11], 65010: [8, 14], 74046: [0, 3], 93007: [1, 2], 103003: [3, 8], 107003: [0, 4], 109005: [0, 4],
+};
+function recut(d: ScriptAyah): ScriptAyah {
+  const at = RECUT[d.s * 1000 + d.a];
+  if (!at || !d.c) return d;
+  const w = [...d.w], c = [...d.c], [half, two] = at;
+  c[two] = 2;
+  w.splice(half, 2, w[half]! + w[half + 1]!);
+  c.splice(half, 1);
+  return { ...d, w, c };
+}
 
 /** One drawn word: its text and the font family that draws it. */
 export interface Run { text: string; font: string; marker: boolean; basmala?: boolean }
@@ -80,6 +98,7 @@ class Quran {
   private texts = new Map<number, string[]>();
   private words = new Map<string, { w?: string[] }[]>();
   private hafsCache = new Map<number, string[]>();
+  private writtenCache = new Map<number, Written[]>();
 
   async load(): Promise<void> {
     const [q, t] = await Promise.all([json<{ surahs: Surah[] }>('data/quran-uthmani.json'), json<{ items: TranslationInfo[] }>('data/translations/index.json')]);
@@ -93,7 +112,9 @@ class Quran {
   /** The script (and translation) a project draws with. */
   readonly loadScript = once(async (script: number): Promise<void> => {
     const f = await json<{ ayahs: ScriptAyah[] }>(`data/scripts/${SCRIPT_FILE[scriptOf(script)]}.json`);
-    if (f.ayahs?.length !== AYAHS) throw new Error("This script's data failed its check.");
+    if (scriptOf(script) === 1) f.ayahs = f.ayahs?.map(recut);
+    if (f.ayahs?.length !== AYAHS || !f.ayahs.every(a => (a.c?.length ? a.c.length === a.w.length && a.c.reduce((n, x) => n + x, 0) : a.w.length) === this.written(a.s, a.a).length))
+      throw new Error("This script's data failed its check.");
     this.scripts.set(script, new Map(f.ayahs.map(a => [a.s * 1000 + a.a, a])));
   });
   readonly loadTranslation = once(async (id: number): Promise<void> => {
@@ -123,11 +144,29 @@ class Quran {
   }
   private ayah(script: number, s: number, a: number): ScriptAyah | undefined { return this.scripts.get(script)?.get(s * 1000 + a); }
 
+  /** The ayah's printed words in the numbers captions store. Captions count the plain text's pieces, where a sign (rub, sajdah)
+      stands alone; scripts and word meanings count printed words. This is the ONE place that goes from one to the other. */
+  private written(s: number, a: number): Written[] {
+    const k = s * 1000 + a;
+    let w = this.writtenCache.get(k);
+    if (!w) {
+      w = writtenWords(this.hafs(s, a));
+      const j = JOINED[k];
+      if (j !== undefined) w.splice(j, 2, { ...w[j]!, last: w[j + 1]!.last });
+      this.writtenCache.set(k, w);
+    }
+    return w;
+  }
+  /** The caption has the ayah's first / last word (the sign beside it may be missing). */
+  starts(c: Caption): boolean { return c.kind === CapKind.Words && c.startWord <= (this.written(c.surah, c.ayah)[0]?.index ?? 0); }
+  private ends(s: number, a: number, to: number): boolean { return to >= (writtenWords(this.hafs(s, a)).at(-1)?.index ?? 0); }
+
   /** Which canonical words each written word covers (an IndoPak word may cover two). */
   private tiles(script: number, s: number, a: number): [number, number][] {
     const d = this.ayah(script, s, a);
-    if (d?.c?.length && d.c.length === d.w.length) { let at = 0; return d.c.map(n => { const f = at; at += Math.max(1, n); return [f, at - 1]; }); }
-    return this.hafs(s, a).map((_, i) => [i, i]);
+    const w = this.written(s, a);
+    if (d?.c?.length) { let at = 0; return d.c.map(n => { const f = at; at += n; return [w[f]!.first, w[at - 1]!.last]; }); }
+    return w.map(x => [x.first, x.last]);
   }
   private family(script: number, page: number): string { return script === 1 ? 'indopak' : page > 0 ? `qpc-v${script === 2 ? 1 : 2}-${page}` : HAFS; }
   /** Until its page font is here, the same word is drawn from the verified Hafs text, never as another font's glyph. */
@@ -150,7 +189,7 @@ class Quran {
       return (c.phraseWords ? words.slice(c.startWord, c.startWord + c.phraseWords) : words).map(text => ({ text, font: HAFS, marker: false }));
     }
     const out = this.tiles(script, r.s, r.a).flatMap(([from, to], k) => (to < r.from || from > r.to ? [] : [this.wordRun(script, r.s, r.a, k)]));
-    if (c.kind === CapKind.Words && r.to >= this.hafs(r.s, r.a).length - 1) {
+    if (c.kind === CapKind.Words && this.ends(r.s, r.a, r.to)) {
       const d = this.ayah(script, r.s, r.a), font = this.family(script, d?.mp ?? 0);
       out.push(d && fontReady(font) ? { text: d.m, font, marker: true }
         : { text: String(r.a).replace(/\d/g, x => String.fromCharCode(0x660 + Number(x))), font: HAFS, marker: true });
@@ -173,15 +212,20 @@ class Quran {
 
   // -------- translation
   private index(s: number, a: number): number { return this.surah(s)?.ayahs[a - 1] ? this.first[s - 1]! + a - 1 : -1; }
+  /** One entry per word of the caption; a sign has none, its word's meaning stands at the word. */
   private meaning(lang: string, s: number, a: number, from: number, to: number): string[] | null {
     const w = this.words.get(lang)?.[this.index(s, a)]?.w;
-    return !w?.length || from < 0 || to >= w.length || from > to ? null : w.slice(from, to + 1).map(x => x ?? '');
+    const own = this.written(s, a);
+    if (w?.length !== own.length || from < 0 || to >= this.hafs(s, a).length || from > to) return null;
+    const out = Array<string>(to - from + 1).fill('');
+    own.forEach((x, k) => { if (x.last >= from && x.first <= to) out[Math.min(to, Math.max(from, x.index)) - from] = w[k] ?? ''; });
+    return out;
   }
   /** The caption's translation line. glosses = it is made of one meaning per word; meanings = what each word of a sentence means. */
   line(c: Caption, id: number): { text: string; glosses: string[] | null; meanings: string[] | null } {
     const none = { text: '', glosses: null, meanings: null }, info = this.translation(id), r = this.range(c), texts = this.texts.get(id);
     if (!info || c.kind === CapKind.Silence) return none;
-    const whole = !!r && (c.kind === CapKind.Phrase ? !c.phraseWords : r.from <= 0 && r.to >= this.hafs(r.s, r.a).length - 1);
+    const whole = !!r && (c.kind === CapKind.Phrase ? !c.phraseWords : this.starts(c) && this.ends(r.s, r.a, r.to));
     const meanings = r ? this.meaning(info.wbw, r.s, r.a, r.from, r.to) : null;
     if (c.translationText) return { text: c.translationText, glosses: null, meanings };
     if (!r || !texts) return none;
