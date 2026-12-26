@@ -1,19 +1,24 @@
-# Client portal and sign-in (Firebase)
+# Client portal and sign-in (no card needed)
 Client uploads in the portal -> `Tools/nano-helper` on the PC makes the captions -> admin opens the job in Ayah Studio (Clients), edits, `Send to client` -> client approves or asks for a change.
+Logins, jobs, websites: Firebase free plan (Spark). Files: Backblaze B2 (first 10 GB free). User 2026-12-26: NO card anywhere, so no Firebase Storage, no Cloud Functions.
 
 | Part | Where |
 |---|---|
-| Who may do what | `firestore.rules`, `storage.rules`; tests: `npm test` (Java 21+, firebase-tools) |
-| Shared code | `web/src/cloud`: `config` (project), `firebase` (sign-in), `jobs` (client), `desk` (admin) |
+| Who may do what | `firestore.rules`; tests: `npm test` (Java 21+, firebase-tools) |
+| Shared code | `web/src/cloud`: `config` (project), `firebase` (sign-in), `jobs` (client), `upload` (files in parts), `desk` (admin) |
 | Portal | `web/portal` (English + Arabic: `words.ts`); `node web/tools/portal.mjs dev` -> http://localhost:8792 |
 | Admin in Ayah Studio | `web/src/ui/desk.ts`, `account.ts`; on this computer only with `?cloud` in the address |
-| Captions | `Tools/nano-helper/Start.bat` |
+| Captions, links, deleting | `Tools/nano-helper/Start.bat` (`helper.py`, `files.py`) |
 | Publishing | `node firebase/publish.mjs` = build + checks only; `--live` = publish (ask the user first) |
 
-Try it without the internet: `npm run emulators` here, then the portal and http://localhost:8790/?cloud.
+How a file travels: page writes `uploads/{id}` = asked -> helper answers with a signed link per 10 MB part = open -> page sends the parts straight to Backblaze = done -> helper checks the size, joins them = stored, and moves the job on. So the helper (PC) must run while a client uploads and while the admin sends; otherwise the page waits and goes on later. Links last 6 days, the helper renews them. Limits: 500 MB, 5 minutes, 9.5 GB in all (then new uploads are refused). Deleted: original 3 days, finished video 30 days after approval; B2 keeps old versions, so `Files.wipe` deletes every version. Captions and template pictures are in Firestore.
+
+Try it without the internet: `npm run emulators` here + a local S3 server (`moto_server -p 9000`, its address in `storage.json`) + the helper with `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 GCLOUD_PROJECT=demo-ayah NANO_HELPER_HOME=<test folder>`, then the portal and http://127.0.0.1:8790/?cloud. Stopping the emulator can leave its java process on port 8080.
 
 ## Setting it up once
-1. console.firebase.google.com: new project. Build > Authentication: Email/Password and Google on. Build > Firestore: create (production mode). Upgrade to Blaze, set a budget alert. Build > Storage: create in us-central1, us-east1 or us-west1 (the free allowance).
-2. Project settings > Your apps > Web: the values go into `web/src/cloud/config.ts` (not secret). Hosting: add a second site `<project>-portal`.
+1. **Firebase** (console.firebase.google.com): new project, stay on the free Spark plan. Authentication: Email/Password and Google on. Firestore: create, production mode. Hosting: Get started, then add a second site `<project>-portal`.
+2. Project settings > Your apps > Web: the values go into `web/src/cloud/config.ts` (not secret).
 3. Project settings > Service accounts > Generate new private key -> save as `%LOCALAPPDATA%\AyahStudio\nano-helper\key.json`. SECRET: never in this folder, never in a chat.
-4. `node firebase/publish.mjs --live`, sign in to Ayah Studio once, then `Tools\nano-helper\Start.bat --setup <your email>` (admin + file access for the sites).
+4. **Backblaze** (backblaze.com, B2): new bucket, files Private, note its Endpoint. Application Keys > Add: access to ALL buckets (one bucket is not enough to let the websites in), Read and Write. The key shows once.
+5. `Tools\nano-helper\Start.bat --storage`: paste endpoint, bucket, keyID and key there. SECRET, as above.
+6. `node firebase/publish.mjs --live` (Claude, after a yes). Sign in to Ayah Studio once, then `Start.bat --setup <your email>`: makes you the admin, lets the sites use the bucket and tries an upload as a browser does.

@@ -1,20 +1,17 @@
-// Sign-in, data and files, the same for the client portal and Ayah Studio.
+// Sign-in and data, the same for the client portal and Ayah Studio.
 import { initializeApp } from 'firebase/app';
 import {
   GoogleAuthProvider, connectAuthEmulator, createUserWithEmailAndPassword, getAuth, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, type User,
 } from 'firebase/auth';
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
-import { connectStorageEmulator, getStorage } from 'firebase/storage';
 import { CONFIG, local, ready } from './config.ts';
 
 if (!ready) throw new Error('Signing in is not set up yet.');
-const app = initializeApp(local ? { apiKey: 'demo', projectId: 'demo-ayah', storageBucket: 'demo-ayah.appspot.com' } : CONFIG);
-export const auth = getAuth(app), db = getFirestore(app), files = getStorage(app);
-files.maxUploadRetryTime = 3_600_000; // a lost connection: it goes on by itself for an hour
+const app = initializeApp(local ? { apiKey: 'demo', projectId: 'demo-ayah' } : CONFIG);
+export const auth = getAuth(app), db = getFirestore(app);
 if (local) {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
   connectFirestoreEmulator(db, '127.0.0.1', 8080);
-  connectStorageEmulator(files, '127.0.0.1', 9199);
 }
 export type { User };
 export const onUser = (f: (u: User | null) => void): (() => void) => onAuthStateChanged(auth, f);

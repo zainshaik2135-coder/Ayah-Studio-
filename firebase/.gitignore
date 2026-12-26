@@ -2,3 +2,5 @@ node_modules/
 *-debug.log
 .firebase/
 *service-account*.json
+
+storage.json

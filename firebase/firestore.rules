@@ -1,6 +1,6 @@
 rules_version = '2';
 // Who may see and change what. A client: only their own things. An admin: everything. Nobody else: nothing.
-// The helper on the PC uses a service account, which these rules do not hold back.
+// The helper on the PC uses a service account, which these rules do not hold back: only it moves files (Backblaze) and writes links to them.
 service cloud.firestore {
   match /databases/{db}/documents {
     function me() { return request.auth.uid; }
@@ -34,11 +34,10 @@ service cloud.firestore {
       allow create: if approved() && d().keys().hasOnly(['owner', 'title', 'fileName', 'type', 'size', 'seconds', 'note', 'rights', 'improve', 'status', 'createdAt', 'updatedAt'])
         && d().owner == me() && d().status == 'sending' && d().rights == true && d().improve is bool
         && text(d().title, 100) && d().title.size() > 0 && text(d().fileName, 200) && text(d().note, 1000) && d().type.matches('(audio|video)/[-+.a-z0-9]+')
-        && d().size is int && d().size > 0 && d().size <= 1073741824 && d().seconds is number && d().seconds > 0 && d().seconds <= 301
+        && d().size is int && d().size > 0 && d().size <= 524288000 && d().seconds is number && d().seconds > 0 && d().seconds <= 301
         && d().createdAt == request.time && d().updatedAt == request.time;
       // The client's own steps, and nothing else about the job.
       allow update: if approved() && resource.data.owner == me() && d().updatedAt == request.time && (
-        (resource.data.status == 'sending' && d().status == 'uploaded' && changed().hasOnly(['status', 'updatedAt'])) ||
         (resource.data.status == 'sent' && d().status == 'approved' && changed().hasOnly(['status', 'updatedAt'])) ||
         (resource.data.status == 'sent' && d().status == 'change' && changed().hasOnly(['status', 'updatedAt', 'change']) && text(d().change, 2000) && d().change.size() > 0));
       allow update: if admin() && !changed().hasAny(['owner', 'createdAt', 'rights', 'improve']);
@@ -50,9 +49,33 @@ service cloud.firestore {
       }
     }
 
-    // One look per client, by their uid.
+    // A file on its way: asked -> open (the helper gave links for the parts) -> done (all parts are there) -> stored ; refused (-> asked again).
+    // The client's file has the id of its job, so there is only one. The finished video is sent by the admin.
+    match /uploads/{id} {
+      function d() { return request.resource.data; }
+      function job() { return get(/databases/$(db)/documents/jobs/$(d().job)).data; }
+      function form() { return d().keys().hasOnly(['owner', 'job', 'kind', 'size', 'type', 'name', 'state', 'createdAt']) && d().state == 'asked' && d().createdAt == request.time && text(d().name, 200) && d().size is int && d().size > 0 && d().size <= 524288000; }
+      allow get: if signedIn() && (resource == null || resource.data.owner == me() || admin()); // null: is there one already?
+      allow create: if approved() && form() && d().kind == 'original' && id == d().job && d().owner == me() && job().owner == me() && job().status == 'sending' && d().size == job().size && d().type == job().type;
+      allow create: if admin() && form() && d().kind == 'final' && id != d().job && d().owner == job().owner && d().type == 'video/mp4';
+      allow update: if ((resource.data.kind == 'original' && approved() && resource.data.owner == me()) || (resource.data.kind == 'final' && admin()))
+        && changed().hasOnly(['state']) && ((resource.data.state == 'open' && d().state in ['done', 'asked']) || (resource.data.state == 'refused' && d().state == 'asked'));
+    }
+    // Where the client watches the finished video, for some days.
+    match /links/{job} {
+      allow get: if signedIn() && (resource == null || resource.data.owner == me() || admin());
+    }
+    // When the helper was last there.
+    match /status/{doc} {
+      allow get: if signedIn();
+    }
+
+    // One look per client, by their uid, with their own pictures.
     match /templates/{uid} {
       allow read, write: if admin();
+      match /pictures/{id} {
+        allow read, write: if admin();
+      }
     }
   }
 }

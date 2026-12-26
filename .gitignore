@@ -54,3 +54,4 @@ UiTestArtifacts/
 # --- Firebase keys: never commit ---
 *service-account*.json
 *firebase-adminsdk*.json
+Tools/nano-helper/*.json

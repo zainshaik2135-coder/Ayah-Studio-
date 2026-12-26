@@ -3,8 +3,8 @@ import { allow, erase, hasLook, move, openJob, problem, watchJobs, watchPeople, 
 import type { Status } from '../cloud/jobs.ts';
 import { Modal, button, choices, confirmBox, el, iconButton, notice, setText, toast } from './kit.ts';
 
-const LABEL: Record<Status, string> = { sending: 'Client is uploading', uploaded: 'Waits for Nano', captioning: 'Nano is listening', ready: 'Ready to edit', change: 'Change asked', failed: 'Nano failed', sent: 'Waits for the client', approved: 'Approved' };
-const VIEWS = { todo: ['change', 'ready', 'failed', 'captioning', 'uploaded', 'sending'], sent: ['sent'], done: ['approved'] } as const satisfies Record<string, readonly Status[]>;
+const LABEL: Record<Status, string> = { sending: 'Client is uploading', uploaded: 'Waits for Nano', captioning: 'Nano is listening', ready: 'Ready to edit', change: 'Change asked', failed: 'Nano failed', sent: 'Waits for the client', approved: 'Approved', erasing: 'Being deleted' };
+const VIEWS = { todo: ['change', 'ready', 'failed', 'captioning', 'uploaded', 'sending'], sent: ['sent'], done: ['approved', 'erasing'] } as const satisfies Record<string, readonly Status[]>;
 type View = keyof typeof VIEWS | 'people';
 const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
 const day = (t: { toDate(): Date } | null): string => t?.toDate().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) ?? '';
@@ -34,7 +34,7 @@ export function deskScreen(back: () => void, open: (project: string) => Promise<
       if (!problems.has(j.id)) { problems.set(j.id, ''); act(problem(j.id).then(t => { problems.set(j.id, t); draw(); })); }
     }
     if (j.status === 'sent') acts.append(button('Copy message', () => tell(j)));
-    acts.append(iconButton('Delete this job', 'trash', () => confirmBox('Delete this job?', `"${j.title}" by ${nameOf(j.owner)}: their file, the captions and the finished video are deleted for both of you. This cannot be undone.`, 'Delete', () => act(erase(j)), true)));
+    if (j.status !== 'erasing') acts.append(iconButton('Delete this job', 'trash', () => confirmBox('Delete this job?', `"${j.title}" by ${nameOf(j.owner)}: their file, the captions and the finished video are deleted for both of you. This cannot be undone. The Nano helper does it when it is running.`, 'Delete', () => act(erase(j)), true)));
     return el('div.desk-row', el('div.names', el('b', j.title), el('small', `${nameOf(j.owner)} · ${clock(j.seconds)} · ${day(j.createdAt)}`)), el(`span.desk-state.${j.status}`, LABEL[j.status]),
       j.note ? el('p', 'Note: ' + j.note) : null, j.status === 'change' && j.change ? el('p.desk-change', 'Change: ' + j.change) : null, j.status === 'failed' && problems.get(j.id) ? el('p.desk-change', problems.get(j.id)!) : null, acts);
   }

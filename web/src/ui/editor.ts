@@ -723,14 +723,14 @@ export class Editor {
     m.body.append(el('div.progress', bar), words, el('p.muted', 'Keep this tab open.'));
     m.actions.append(button('Cancel', () => stop.abort()));
     try {
-      await (await import('../cloud/desk.ts')).sendBack(job, r.blob, r.name, p => { bar.style.width = p * 100 + '%'; setText(words, Math.floor(p * 100) + '%'); }, stop.signal);
+      await (await import('../cloud/desk.ts')).sendBack(job, r.blob, r.name, (phase, p) => { bar.style.width = p * 100 + '%'; setText(words, phase === 'waiting' ? 'Waiting for the Nano helper on your PC. Is it running?' : phase === 'checking' ? 'Checking that all of it arrived' : Math.floor(p * 100) + '%'); }, stop.signal);
       m.close();
       toast(`Sent. ${job.client} can watch it in the portal now.`);
     } catch (e) {
       m.close();
       if (stop.signal.aborted) toast('Not sent'); else console.error(e);
       this.exported(r); // the finished video is not lost: send it again or download it
-      if (!stop.signal.aborted) notice('The video was not sent', 'Check your internet connection and try again.');
+      if (!stop.signal.aborted) notice('The video was not sent', (e as { why?: string }).why === 'full' ? 'The storage is full. Delete old jobs in Clients first.' : (e as Error).message);
     }
   }
   private exported(r: Exported): void {

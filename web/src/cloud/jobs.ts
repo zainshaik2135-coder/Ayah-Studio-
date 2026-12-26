@@ -1,18 +1,17 @@
-// What a client sends and what comes back. Fields, limits and steps are held by firebase/*.rules: change both together.
+// What a client sends and what comes back. Fields, limits and steps are held by firebase/firestore.rules: change both together.
 import {
-  collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, where, type Timestamp,
+  collection, deleteDoc, doc, getDoc, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, where, type Timestamp,
 } from 'firebase/firestore';
-import { getDownloadURL, ref, uploadBytesResumable, type UploadTask } from 'firebase/storage';
-import { db, files } from './firebase.ts';
+import { db } from './firebase.ts';
+import { sendFile, type Phase } from './upload.ts';
 
-export type Status = 'sending' | 'uploaded' | 'captioning' | 'ready' | 'sent' | 'approved' | 'change' | 'failed';
+export type Status = 'sending' | 'uploaded' | 'captioning' | 'ready' | 'sent' | 'approved' | 'change' | 'failed' | 'erasing';
 export interface Person { name: string; page: string; lang: 'en' | 'ar'; email: string; approved: boolean; createdAt: Timestamp | null }
 export interface Job {
   id: string; owner: string; title: string; fileName: string; type: string; size: number; seconds: number; note: string; rights: true; improve: boolean;
   status: Status; change?: string; createdAt: Timestamp | null; updatedAt: Timestamp | null;
 }
-export const MAX_BYTES = 1024 ** 3, MAX_SECONDS = 300;
-export const pathOf = (j: Pick<Job, 'owner' | 'id'>, file: 'original' | 'work.mp4' | 'captions.json' | 'final.mp4'): string => `clients/${j.owner}/${j.id}/${file}`;
+export const MAX_BYTES = 500 * 1024 ** 2, MAX_SECONDS = 300;
 type Fail = (e: Error) => void;
 
 export const watchPerson = (uid: string, f: (p: Person | null) => void, fail: Fail): (() => void) =>
@@ -35,18 +34,23 @@ export function typeOf(f: { name: string; type: string }): string {
   return /^(audio|video)\/[-+.a-z0-9]+$/.test(t) ? t : EXT[f.name.toLowerCase().split('.').pop() ?? ''] ?? '';
 }
 export interface Draft { title: string; note: string; seconds: number; improve: boolean }
-export async function newJob(uid: string, file: File, d: Draft): Promise<Pick<Job, 'id' | 'owner'>> {
+export async function newJob(uid: string, file: File, d: Draft): Promise<string> {
   const r = doc(collection(db, 'jobs'));
   await setDoc(r, {
     owner: uid, title: d.title.trim().slice(0, 100), fileName: file.name.slice(0, 200), type: typeOf(file), size: file.size, seconds: Math.round(d.seconds * 10) / 10, note: d.note.trim().slice(0, 1000),
     rights: true, improve: d.improve, status: 'sending', createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
   });
-  return { id: r.id, owner: uid };
+  return r.id;
 }
-export const upload = (j: Pick<Job, 'id' | 'owner'>, file: File): UploadTask => uploadBytesResumable(ref(files, pathOf(j, 'original')), file, { contentType: typeOf(file) });
+/** Also goes on with one that was interrupted. The helper then moves the job to 'uploaded'. */
+export const upload = (id: string, owner: string, file: File, tell: (phase: Phase, part: number) => void, stop: AbortSignal): Promise<void> =>
+  sendFile(id, { owner, job: id, kind: 'original', size: file.size, type: typeOf(file), name: file.name.slice(0, 200) }, file, tell, stop);
 const step = (id: string, status: Status, more: object = {}): Promise<void> => updateDoc(doc(db, 'jobs', id), { status, updatedAt: serverTimestamp(), ...more });
-export const uploaded = (id: string): Promise<void> => step(id, 'uploaded');
 export const approve = (id: string): Promise<void> => step(id, 'approved');
 export const askChange = (id: string, change: string): Promise<void> => step(id, 'change', { change: change.trim().slice(0, 2000) });
 export const drop = (id: string): Promise<void> => deleteDoc(doc(db, 'jobs', id));
-export const finished = (j: Job): Promise<string> => getDownloadURL(ref(files, pathOf(j, 'final.mp4')));
+/** The link to the finished video, or why there is none: its time is over, or the helper has to renew it. */
+export async function finished(id: string): Promise<{ url: string } | { gone: boolean }> {
+  const l = (await getDoc(doc(db, 'links', id))).data() as { final: string; until?: Timestamp; gone?: boolean } | undefined;
+  return l?.final && (!l.until || l.until.toMillis() > Date.now()) ? { url: l.final } : { gone: !!l?.gone };
+}
