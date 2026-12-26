@@ -1,5 +1,5 @@
 // The admin's side: people to approve, clients' jobs, their looks; a job as a project of the editor, and the finished video back.
-import { Bytes, collection, doc, getDoc, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, type Timestamp } from 'firebase/firestore';
+import { Bytes, collection, doc, getDoc, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { Library } from '../media/library.ts';
 import { store } from '../media/store.ts';
 import { AUZU, BISMILLAH, MediaKind, newClip, newId, type Caption, type ProjectDocument, type ProjectElement } from '../model/document.ts';
@@ -8,6 +8,7 @@ import { Grouping, captionsFrom } from '../rules/captions.ts';
 import { applyPreset, builtIn, capturePreset, type Preset } from '../rules/effects.ts';
 import { detectAspect, layoutVideo } from '../rules/timeline.ts';
 import { db } from './firebase.ts';
+import { clientFile, type Links } from './near.ts';
 import { MAX_BYTES, type Job, type Person, type Status } from './jobs.ts';
 import { sendFile, type Phase } from './upload.ts';
 
@@ -76,11 +77,7 @@ export async function openJob(j: DeskJob, client: string, say: Say): Promise<str
   const old = await store.ofJob(j.id);
   if (old) return old;
   say('Getting the file');
-  const link = (await getDoc(doc(db, 'jobs', j.id, 'private', 'links'))).data() as { source?: string; until?: Timestamp } | undefined;
-  if (!link?.source || (link.until && link.until.toMillis() < Date.now())) throw new Error("The client's file cannot be reached now. Start the Nano helper on your PC and try again in a minute. (3 days after approval it is deleted.)");
-  const got = await fetch(link.source);
-  if (!got.ok) throw new Error("The client's file could not be loaded (" + got.status + ').');
-  const blob = await got.blob();
+  const link = (await getDoc(doc(db, 'jobs', j.id, 'private', 'links'))).data() as Links | undefined, blob = await clientFile(link, undefined, () => say('Getting the file. If the browser asks to reach this device, choose Allow'));
   say('Getting the captions');
   const heard = j.status === 'failed' || j.status === 'uploaded' ? null : (JSON.parse(String((await getDoc(doc(db, 'jobs', j.id, 'private', 'captions'))).data()?.words ?? '[]')) as Heard), look = await lookOf(j.owner);
   const d = await store.create(`${j.title} - ${client}`.slice(0, 60)), id = d.metadata.id;

@@ -12,6 +12,7 @@ HERE = Path(__file__).resolve().parent; TOOLS = HERE.parent
 HOME = Path(os.environ.get("NANO_HELPER_HOME") or Path(os.environ["LOCALAPPDATA"]) / "AyahStudio" / "nano-helper"); KEY = HOME / "key.json"; STORAGE = HOME / "storage.json"; WORK = HOME / "work"
 sys.path[:0] = [str(HERE), str(TOOLS / "aligner" / "pc-nano"), str(TOOLS / "nano-checker" / "linux")]
 import files as store  # noqa: E402
+from near import Near  # noqa: E402
 import serve  # noqa: E402  the same Nano as the test page
 from run import doubts  # noqa: E402  the same doubt marks as the mistake checker
 MAX_SECONDS = 301; KEEP = {"original": 3, "final": 30}  # days after the client approved, as portal/terms.html says
@@ -64,8 +65,8 @@ def folder(d, job): return f"clients/{d['owner']}/{job}/"
 class Desk:
     """Answers uploads within a second or two, also while Nano listens."""
 
-    def __init__(self, db, files):
-        self.db, self.files, self.todo, self.lock, self.used = db, files, queue.Queue(), threading.Lock(), files.used()
+    def __init__(self, db, files, near):
+        self.near = near; self.db, self.files, self.todo, self.lock, self.used = db, files, queue.Queue(), threading.Lock(), files.used()
 
     def start(self):
         threading.Thread(target=self.beat, daemon=True).start(); threading.Thread(target=self.work, daemon=True).start()
@@ -127,6 +128,9 @@ class Desk:
             if (k.get("work") or k.get("original")) and (not k.get("until") or k["until"] < soon): self.source(job.reference, k.get("work") or k["original"])
             l = self.db.collection("links").document(job.id).get().to_dict()
             if k.get("final") and (not l or l.get("until", now()) < soon): self.show(job.id, d["owner"], k["final"])
+        for job in self.near.jobs():  # this PC's copies: only while the job is worked on
+            j = self.db.collection("jobs").document(job).get()
+            if not j.exists or j.get("status") == "approved": self.near.drop(job)
         for u in self.db.collection("uploads").stream():
             if not self.db.collection("jobs").document(u.get("job")).get().exists: self.files.wipe(folder(u.to_dict(), u.get("job"))); u.reference.delete()
         self.files.abandon("clients/", now() - datetime.timedelta(days=8)); self.used = self.files.used()
@@ -134,7 +138,7 @@ class Desk:
     def source(self, job, key): job.collection("private").document("links").set({"source": self.files.link(key), "until": now() + datetime.timedelta(days=store.DAYS)}, merge=True)
 
     def erase(self, job, at):
-        self.files.wipe(at); ref = self.db.collection("jobs").document(job)
+        self.files.wipe(at); self.near.drop(job); ref = self.db.collection("jobs").document(job)
         for d in ref.collection("private").stream(): d.reference.delete()
         for d in where(self.db.collection("uploads"), "job", "==", job).stream(): d.reference.delete()
         self.db.collection("links").document(job).delete(); ref.delete(); self.used = self.files.used(); print("a job and its files were deleted", flush=True)
@@ -166,7 +170,7 @@ def copy_for_browsers(src, to, v):
 
 
 def do(ref, d, desk):
-    box = WORK / ref.id; shutil.rmtree(box, ignore_errors=True); box.mkdir(parents=True); mine = ref.collection("private")
+    box = WORK / ref.id; shutil.rmtree(box, ignore_errors=True); box.mkdir(parents=True); mine = ref.collection("private"); good = None
     try:
         k = mine.document("links").get().to_dict() or {}; src = box / ("original" + (Path(d.get("fileName") or "").suffix.lower()[:6] or ".bin"))
         print("  getting the file", flush=True)
@@ -175,11 +179,11 @@ def do(ref, d, desk):
         except Exception as e:
             if desk.files.missing(e): raise Told("The client's file is not there. Ask them to send it again.")
             raise
-        desk.source(ref, k["original"]); v, a, kind = probe(src); work = not every_browser(v, a, kind)
+        desk.source(ref, k["original"]); v, a, kind = probe(src); work = not every_browser(v, a, kind); good = None if work else src
         if work:
             print("  making a copy for the editor", flush=True); key = folder(d, ref.id) + "work.mp4"
             copy_for_browsers(src, box / "work.mp4", v); desk.files.wipe(key); desk.files.put(str(box / "work.mp4"), key, "video/mp4"); desk.used += (box / "work.mp4").stat().st_size
-            mine.document("links").set({"work": key}, merge=True); desk.source(ref, key)
+            mine.document("links").set({"work": key}, merge=True); desk.source(ref, key); good = box / "work.mp4"
         serve.RES = box / "nano"; serve.ASSETS = clean_assets()
         print("  Nano is listening", flush=True)
         r = serve.align(box / "work.mp4" if work else src, [])
@@ -187,7 +191,16 @@ def do(ref, d, desk):
         doubts(r); keep = ("surah", "ayah", "word", "start", "end")
         words = [{**{x: w[x] for x in keep}, "doubt": any(x != "stretch" for x in w.get("why", []))} for w in r["words"]]  # stretches are not measured well enough yet
         mine.document("captions").set({"words": json.dumps(words)}); return work, words
-    finally: shutil.rmtree(box, ignore_errors=True)
+    finally:
+        if good: keep_near(ref, good, desk)
+        shutil.rmtree(box, ignore_errors=True)
+
+
+def keep_near(ref, path, desk):
+    """The editor on this PC opens this copy. Should that not work, it takes the one at Backblaze: never a reason to fail."""
+    try:
+        if ref.get().exists: ref.collection("private").document("links").set({"near": desk.near.keep(ref.id, path)}, merge=True)
+    except Exception as e: print("  no copy for the editor on this PC: " + str(e)[:160], flush=True)
 
 
 def step(db, desk):
@@ -215,10 +228,14 @@ def step(db, desk):
     return True
 
 
+def sites(portal=True):
+    p = None if EMULATOR else json.loads(KEY.read_text(encoding="utf-8"))["project_id"]
+    return [*([f"https://{p}.web.app", *([f"https://{p}-portal.web.app"] if portal else [])] if p else []), *filter(None, os.environ.get("NANO_ORIGINS", "").split(","))]
+
+
 def setup(db, files, auth, email):
     if auth is None: raise SystemExit("Not with the emulator.")
-    p = json.loads(KEY.read_text(encoding="utf-8"))["project_id"]; sites = [f"https://{p}.web.app", f"https://{p}-portal.web.app", *filter(None, os.environ.get("NANO_ORIGINS", "").split(","))]
-    files.allow(sites); browser_try(files, sites[1]); print("Backblaze: the websites can send and read files.")
+    files.allow(sites()); browser_try(files, sites()[1]); print("Backblaze: the websites can send and read files.")
     try: u = auth.get_user_by_email(email)
     except auth.UserNotFoundError: raise SystemExit("Now sign in to Ayah Studio with this account once, then run this again.")
     if not u.email_verified: raise SystemExit("Open the link in the confirmation email first, then run this again.")
@@ -248,8 +265,8 @@ def main():
     if not (serve.D / "pc-nano.jar").exists(): raise SystemExit("Nano is not built yet: run Tools/aligner/pc-nano/build.sh")
     files = store.load(STORAGE); db, auth = connect()
     if "--setup" in sys.argv: return setup(db, files, auth, sys.argv[sys.argv.index("--setup") + 1])
-    once = "--once" in sys.argv; desk = Desk(db, files); tidied = 0.0
-    if not once: desk.start()
+    once = "--once" in sys.argv; near = Near(HOME / "near", sites(portal=False)); desk = Desk(db, files, near); tidied = 0.0
+    if not once: near.start(); desk.start()
     print("Nano helper is working. Leave this window open. Close it to stop; it goes on where it was.", flush=True)
     while True:
         try:
