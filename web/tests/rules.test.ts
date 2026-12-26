@@ -287,6 +287,20 @@ test('heard words become captions: a repeat is its own caption, letters and doub
   assert.deepEqual(small.map(c => c.doubts?.length ?? 0), [0, 0, 1, 0, 0, 0]);
   assert.deepEqual(Grouping.regroup(text, small, 0).map(c => [c.startWord, c.endWord]), [[0, 2], [1, 3]]);
 });
+test('what Nano noticed stays with its word when captions are regrouped', () => {
+  const note = (why: string) => ({ why: [why], madds: [[4, 1.2]] as [number, number][] }), heard = (t: string, start: number) => ({ text: t, start, end: start + 0.05 });
+  const w = (word: number, start: number, end: number, why = '') => ({ book: 1, ayah: 2, word, start, end, doubt: !!why, letters: [2, 0], ...(why ? { note: note(why) } : {}) });
+  const said = [w(0, 1, 2, 'short'), w(1, 2, 3), w(2, 5, 5, 'silent'), w(3, 5, 6.5, 'stretch')]; // the third was heard in no time: it takes 0.12 s of the fourth
+  const caps = captionsFrom(text, said, 0, 10, 1, [heard('before', 0.5), heard('a', 2.4), heard('b', 2.6), heard('c', 5.05), heard('d', 6)]);
+  const seen = (l: typeof caps) => l.map(c => [c.startWord, c.notes?.map(x => x?.why?.[0] ?? null) ?? null, c.left?.map(x => x.text) ?? []]);
+  const one = seen(caps);
+  assert.deepEqual(one, [[0, ['short'], ['before']], [1, null, ['a', 'b']], [2, ['silent'], ['c']], [3, ['stretch'], ['d']]]);
+  const all = Grouping.regroup(text, caps, 4);
+  assert.deepEqual(seen(all), [[0, ['short', null, 'silent', 'stretch'], ['before', 'a', 'b', 'c', 'd']]]);
+  assert.deepEqual(all[0]!.notes![3], note('stretch'));
+  assert.deepEqual(seen(Grouping.regroup(text, Grouping.regroup(text, caps, 2), 1)), one);
+  assert.deepEqual(seen(Grouping.regroup(text, all, 1)), one);
+});
 test('translation words follow the recited word they mean', () => {
   const toks = tokens('Guide us to the straight path'), of = align(toks, ['Guide us', '(to) the path', 'the straight'])!;
   assert.equal(of[0], 0); assert.equal(of[4], 2); assert.equal(of[5], 1);

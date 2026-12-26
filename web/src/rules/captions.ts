@@ -319,7 +319,6 @@ export function captionsFrom(text: TapText, said: readonly Said[], floor: number
   }
   for (const s of list) { const t = text.word(s.item), n = t.last - t.first + 1; while (s.letters!.length < n) s.letters!.push([]); s.letters!.length = n; }
   list.forEach((s, i) => { const next = list[i + 1]; if (next) { s.end = Math.min(s.end, next.start); if (next.start - s.end < 0.3) s.end = next.start; } }); // a breath does not blink the caption away
-  for (const x of left) { const s = list.filter(s => s.start <= x.start).at(-1) ?? list[0]; if (s) (s.left ??= []).push(x); }
   // Words passed over in no time get their share of the longer word beside them: no word of the ayah is lost.
   const LEAST = 0.12;
   list.forEach((s, i) => {
@@ -328,6 +327,7 @@ export function captionsFrom(text: TapText, said: readonly Said[], floor: number
     if (before && long(before) >= long(after) && long(before) > need + LEAST && s.start - before.end < 0.05) { before.end -= need; s.start = before.end; s.end = Math.max(s.end, s.start + LEAST); }
     else if (after && long(after) > need + LEAST && after.start - s.end < 0.05) { after.start += need; s.end = after.start; }
   });
+  for (const x of left) { const s = list.filter(s => s.start <= x.start).at(-1) ?? list[0]; if (s) (s.left ??= []).push(x); } // by the final starts, as regroup does
   return Grouping.fromSegments(text, list, floor, ceiling, size);
 }
 
