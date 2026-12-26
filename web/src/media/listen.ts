@@ -3,6 +3,8 @@ import { AudioBufferSink } from 'mediabunny';
 import { LONGEST, type Range, type Start } from '../finder/search.ts';
 import type { Recitation } from '../finder/recite.ts';
 import type { Ask } from '../finder/worker.ts';
+import type { NanoAsk } from '../finder/nanoWorker.ts';
+import type { NanoWord } from '../finder/nanoMatch.ts';
 import { RATE } from '../finder/hear.ts';
 import { openInput } from './library.ts';
 
@@ -47,7 +49,7 @@ async function read(blob: Blob, from: number, to: number): Promise<Float32Array>
 }
 
 let worker: Worker | null = null;
-interface Answer { progress?: number; words?: string; start?: Start; recitation?: Recitation; error?: string }
+interface Answer { progress?: number; words?: string; start?: Start; error?: string }
 /** The worker's own file did not arrive: the browser then tells nothing at all about why. */
 class NotLoaded extends Error {}
 /** One question to the worker; cancelling stops it at once. A file that does not arrive is asked for again a few times. */
@@ -70,7 +72,7 @@ function askOnce(question: Ask, progress: (part: number, words: string) => void,
       const m = e.data;
       if (m.progress !== undefined) progress(m.progress, m.words ?? '');
       if (m.error) { drop(); no(new Error(m.error)); }
-      if (m.start || m.recitation) ok(m);
+      if (m.start) ok(m);
     };
     w.postMessage(question);
   });
@@ -84,13 +86,32 @@ export async function findStart(blob: Blob, from: number, to: number, progress: 
   const { start } = await ask({ wave }, progress, signal);
   return { ...start!, time: from + start!.time };
 }
-/** Every recited word of [from, to) with its letters, in media seconds. range null = the ayahs are found by themselves. */
-export async function listenWords(key: string, blob: Blob, from: number, to: number, o: { clean: boolean; range: Range | null }, progress: (part: number, words: string) => void, signal: AbortSignal): Promise<Recitation> {
+/** What Nano wrote last, so choosing other ayahs does not listen again. */
+let kept: { key: string; heard: NanoWord[] } | null = null;
+/** Every recited word of [from, to) in media seconds, heard by Nano. range null = the ayahs are found by themselves. Its worker ends with the answer: it holds more than 1 GB. */
+export async function listenWords(key: string, blob: Blob, from: number, to: number, range: Range | null, progress: (part: number, words: string) => void, signal: AbortSignal): Promise<Recitation> {
   const PIECE = 300, parts: Float32Array[] = []; // long sound in pieces: never all of it in memory at its own rate
   for (let t = from; t < to - 0.01; t += PIECE) { progress(0, 'Reading the sound'); parts.push(await read(blob, t, Math.min(to, t + PIECE))); signal.throwIfAborted(); }
   const wave = new Float32Array(Math.floor((to - from) * RATE));
   parts.forEach((p, i) => { const at = i * PIECE * RATE; wave.set(p.subarray(0, wave.length - at), at); });
   if (silent(wave)) throw new Error(NO_SOUND);
-  const { recitation: r } = await ask({ wave, recite: { key: [key, from, to, o.clean].join(), ...o } }, progress, signal);
-  return { ...r!, words: r!.words.map(w => ({ ...w, start: w.start + from, end: Math.min(to, w.end + from) })) };
+  key = [key, from, to].join();
+  const question: NanoAsk = { wave, range, heard: kept?.key === key ? kept.heard : null }, w = new Worker(new URL('nano.js', document.baseURI), { type: 'module' });
+  worker?.terminate(); // the ayah finder's memory is needed now; it starts again when asked
+  worker = null;
+  try {
+    const { recitation: r, heard } = await new Promise<{ recitation: Recitation; heard: NanoWord[] }>((ok, no) => {
+      signal.addEventListener('abort', () => no(signal.reason as Error), { once: true });
+      w.onerror = e => no(new Error(e.message || 'Listening could not start. Check that you are online, reload the page and try again.'));
+      w.onmessage = (e: MessageEvent<{ progress?: number; words?: string; error?: string; recitation?: Recitation; heard?: NanoWord[] }>) => {
+        const m = e.data;
+        if (m.progress !== undefined) progress(m.progress, m.words ?? '');
+        if (m.error) no(new Error(m.error));
+        if (m.recitation) ok({ recitation: m.recitation, heard: m.heard! });
+      };
+      w.postMessage(question, [wave.buffer]);
+    });
+    kept = { key, heard };
+    return { ...r, words: r.words.map(x => ({ ...x, start: x.start + from, end: Math.min(to, x.end + from) })) };
+  } finally { w.terminate(); }
 }

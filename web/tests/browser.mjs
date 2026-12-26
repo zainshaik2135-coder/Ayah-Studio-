@@ -796,14 +796,19 @@ const PARTS = {
     assert.equal(await drag('dragover', false), false, 'text is not a file'); assert.equal(await drag('dragover', true), true, 'a file is'); assert.equal(await drag('dragleave', true), false, 'it goes away again');
   },
   // AI captions on one real recitation, phone size, start to finish.
-  async ai({ js, begin, until, click, shot, wait, size }) {
-    ff('-f', 'f32le', '-ar', '16000', '-ac', '1', '-t', '25', '-i', join(tmpdir(), 'AyahTapParity/16.f32'), '-ar', '44100', '-b:a', '128k', join(temp, 'r.mp3'));
+  // AI_SOUND = a recitation (any sound file); AI_AYAH = "surah ayah" that must be in it. Downloads Nano from Hugging Face (494 MB).
+  async ai({ js, begin, until, click, shot, wait, size, cdp }) {
+    assert.ok(process.env.AI_SOUND, 'AI_SOUND = a recitation'); ff('-i', process.env.AI_SOUND, '-vn', '-ar', '44100', '-b:a', '128k', join(temp, 'r.mp3'));
     await begin(); await js(`const f=new File([await (await fetch('/r.mp3')).blob()],'r.mp3',{type:'audio/mpeg'}); await ayah.addFiles([f]);`);
-    await click('Quran captions'); await until('ayah.captions', 'captions screen'); const t = Date.now(); await click('AI captions');
-    await wait(1500); await shot('ai-busy'); await until('ayah.doc.manualCaptions.length', 'captions made', 120000); await wait(400);
+    await click('Quran captions'); await until('ayah.captions', 'captions screen');
+    const ua = await js('return navigator.userAgent'); await cdp('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/143.0 Mobile Safari/537.36' });
+    await click('AI captions'); await wait(400); assert.ok(await js(`return document.body.innerText.includes('AI captions need a computer')`), 'a phone is told'); await shot('ai-phone'); await click('Got it');
+    await cdp('Emulation.setUserAgentOverride', { userAgent: ua.replace(/ Mobile/, '').replace(/\([^)]*\)/, '(Windows NT 10.0; Win64; x64)') }); await size(1366, 768, false); await wait(300);
+    const t = Date.now(); await click('AI captions'); await wait(400); assert.ok(await js(`return document.body.innerText.includes('Download Nano?')`), 'asks before the download'); await shot('ai-ask'); await click('Download');
+    await wait(1500); await shot('ai-busy'); await until('ayah.doc.manualCaptions.length', 'captions made', 900000); await wait(400);
     const r = await js(`return ayah.doc.manualCaptions.map(c=>[c.surah,c.ayah,c.startWord,c.endWord,+c.start.toFixed(2),+c.end.toFixed(2),c.letters?.length??0,c.doubts?.length??0].join(' '))`);
     console.log(((Date.now() - t) / 1000).toFixed(1) + ' s\n' + r.join('\n')); await shot('ai-list');
-    assert.ok(r.some(x => x.startsWith('99 1 0')), 'az-Zalzalah 1'); assert.ok(r.every(x => { const [, , a, b] = x.split(' '); return a === b; }), 'word by word');
+    if (process.env.AI_AYAH) assert.ok(r.some(x => x.startsWith(process.env.AI_AYAH + ' ')), 'the right ayahs'); assert.ok(r.every(x => { const [, , a, b] = x.split(' '); return a === b; }), 'word by word');
     const row = () => js(`return ayah.captions.timeline.host.blocks().length`);
     assert.equal(await row(), r.length); await js(`document.querySelector('.groups .nav button').click()`); await wait(400); assert.ok(await js(`return ayah.captions.tapping`), 'went back to the words'); await shot('ai-back'); assert.equal(await row(), r.length, 'still on the timeline after going back'); await js(`ayah.captions.showWords(false)`); await wait(200);
     await js('ayah.captions.toggle()'); await wait(1300); await shot('ai-letters'); await js('ayah.player.pause()');

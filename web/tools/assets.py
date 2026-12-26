@@ -34,7 +34,7 @@ def main():
     # The automatic ayah finder: Tajweed-v2 (Apache-2.0), ONNX Runtime Web (MIT), the Quran's consonants.
     copy(ROOT / 'AssetSources/models/hisnlabs-tajweed-v2/onnx/model-int8.onnx', OUT / 'finder/tajweed-v2.bin')
     for f in ('ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'): copy(ROOT / 'Tools/aligner/web/vendor' / f, OUT / 'finder' / f)
-    for f, n in (('v3_ref.bin', 'words.bin'), ('tokens.txt', 'tokens.txt')): copy(ROOT / 'Tools/v3-aligner-app/app/src/main/assets' / f, OUT / 'finder' / n)  # AI captions: the sounds of every word
+    for f, n in (('v3_ref.bin', 'words.bin'), ('tokens.txt', 'tokens.txt')): copy(ROOT / 'Tools/v3-aligner-app/app/src/main/assets' / f, OUT / 'finder' / n)  # only for tests/recite.check.mjs, never published
     if not (OUT / 'finder/quran.bin').exists():
         import finder_data
         finder_data.build(OUT / 'finder/quran.bin')
