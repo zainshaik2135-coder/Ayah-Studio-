@@ -60,6 +60,7 @@ fun main(a: Array<String>) {
         val w = ref.words[o.word]
         out.put(JSONObject().put("surah", w.surah).put("ayah", w.ayah).put("word", w.word + 1).put("text", w.text)
             .put("start", o.startMs / 1000.0).put("end", o.endMs / 1000.0).put("estimated", o.estimated).put("stopWord", false)
+            .put("letters", JSONArray().also { l -> ref.wordGroups[o.word].forEachIndexed { g, n -> l.put(n).put((o.letters.getOrNull(g) ?: o.startMs) / 1000.0) } })  // per letter: characters, start
             .put("madds", JSONArray().also { ma -> for (d in o.madds) ma.put(JSONObject().put("rule", d.shortName).put("golden", d.golden)
                 .put("harakat", Math.round(d.harakat * 100) / 100.0)) }))
     }

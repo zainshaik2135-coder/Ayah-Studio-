@@ -8,13 +8,23 @@ import { clock } from '../rules/timeline.ts';
 import { quran, scriptOf } from '../quran/quran.ts';
 import type { Layout } from '../render/captionDraw.ts';
 import type { Editor } from './editor.ts';
-import { button, choices, confirmBox, el, iconButton, pickList, setIcon, setSlider, setText, show, sizeBox, slider, toast, type IconName } from './kit.ts';
+import { button, choices, confirmBox, el, iconButton, notice, pickList, setIcon, setSlider, setText, show, sizeBox, slider, toast, type IconName } from './kit.ts';
 import { EffectsPanel, Panel, StylePanel, TemplatePanel, TransitionPanel, WordPanel, type PanelHost } from './panels.ts';
 import { aiCaptions, type AiResult } from './aiCaptions.ts';
 import { TapPanel } from './tapPanel.ts';
 import { CaptionTimeline, zoomButtons } from './timelines.ts';
 
 type Tab = 'captions' | 'style' | 'effects' | 'transition' | 'words' | 'templates';
+/** What Nano says about the words of a caption: why to listen again, and madds held longer than two counts, as the Nano checker shows them. */
+const WHY: Record<string, (x: string) => string> = { heard: x => `Nano wrote \u201c${x}\u201d here.`, silent: () => 'Nano wrote no word at this moment.', guessed: () => 'Its time is a guess.', short: () => 'It is very short.', stretch: () => 'Its stretch was measured much longer or shorter than the rule.' };
+function noteLines(c: Caption): string[] {
+  const many = (c.notes?.length ?? 0) > 1;
+  return (c.notes ?? []).flatMap((n, i) => {
+    if (!n) return [];
+    const word = many && c.kind === CapKind.Words ? (quran.text.book(c.surah).find(w => w.ayah === c.ayah && c.startWord + i >= w.first && c.startWord + i <= w.last)?.text ?? '') + ': ' : '';
+    return [...(n.why ?? []).map(x => { const k = x.indexOf(':'); return WHY[k < 0 ? x : x.slice(0, k)]?.(x.slice(k + 1)) ?? ''; }), ...(n.madds ?? []).filter(([rule, held]) => rule > 2 || held > 5).map(([rule, held]) => `Stretch: held about ${held} counts, the rule says ${rule}.`)].filter(Boolean).map(t => word + t);
+  });
+}
 const TABS: readonly { value: Tab; icon: IconName; label: string; tip: string }[] = [
   { value: 'captions', icon: 'captions', label: 'Captions', tip: 'Captions' }, { value: 'style', icon: 'style', label: 'Text', tip: 'Text' }, { value: 'effects', icon: 'effects', label: 'Effects', tip: 'Effects' },
   { value: 'transition', icon: 'transition', label: 'Transition', tip: 'Transition' }, { value: 'words', icon: 'words', label: 'Words', tip: 'Word by word' }, { value: 'templates', icon: 'templates', label: 'Templates', tip: 'Templates and presets' },
@@ -159,7 +169,7 @@ export class CaptionsScreen {
     aiCaptions({ key: this.clip.mediaAssetId, sound, from: this.map.from, to: this.map.to, replaces: this.session.inClip.length, surah: at.surah || first?.surah || 0, ayah: at.surah ? at.ayah : first?.ayah ?? 1 }, r => this.recited(r));
   }
   private recited(r: AiResult): void {
-    const caps = captionsFrom(quran.text, r.words, this.map.from, this.map.to, 1); // word by word; the bar joins them
+    const caps = captionsFrom(quran.text, r.words, this.map.from, this.map.to, 1, r.left); // word by word; the bar joins them
     if (!caps.length) { toast('No words were recognised.', true); return; }
     this.session.replaceAll(caps);
     this.groupSize = Grouping.sizeOf(quran.text, this.session.captions);
@@ -169,6 +179,7 @@ export class CaptionsScreen {
     this.seek(caps[0]!.start, false);
     const doubts = caps.filter(c => c.doubts).length;
     toast(`${caps.length} ${caps.length === 1 ? 'caption' : 'captions'} added` + (doubts ? `, ${doubts} to check` : ''));
+    if (r.again) notice('Check these captions well', 'Nano could not write this clearly at first, so it tried again with only the words of the Quran.');
   }
   /** To the next caption the listening was not sure of; its mark goes with the first look. */
   private nextDoubt(): void {
@@ -343,7 +354,7 @@ export class CaptionsScreen {
     show(this.checkB, doubts > 0);
     setText(this.checkB.lastElementChild as HTMLElement, `Check ${doubts}`);
     this.size.refresh();
-    const rows = caps.map(c => {
+    const said = new Set<string>(), rows = caps.flatMap(c => {
       const words = el('span.cap-words.quran');
       if (c.kind === CapKind.Silence) words.append(el('small', 'Silence'));
       else words.append(...quran.runs(c, script).map(r => { const w = el('i', r.text); w.style.fontFamily = `"${r.font}"`; return w; }));
@@ -355,7 +366,18 @@ export class CaptionsScreen {
         e.append(less, plus);
       }
       e.onclick = ev => { if ((ev.target as HTMLElement).closest('button')) return; this.select(c.id, -1); this.seek(c.start + 0.01, false); this.ed.player.play(); };
-      return e;
+      const out = [e], names = c.kind === CapKind.Words ? Array.from({ length: wordCount(c) }, (_, i) => `${c.surah}:${c.ayah}:${c.startWord + i}`) : [];
+      if (names.length && names.every(n => said.has(n))) { e.classList.add('again'); e.title = 'Said again'; }
+      for (const n of names) said.add(n);
+      const notes = c.id === this.selected ? noteLines(c) : [];
+      if (notes.length) out.push(el('div.cap-note', ...notes.map(t => el('p', t))));
+      for (const x of c.left ?? []) { // in media time, like the captions
+        const l = el('div.cap-row.left', el('span.time', clock(x.start - from)), el('span.cap-words', '+ ' + x.text));
+        l.title = 'Nano heard this, but it is not in the captions.';
+        l.onclick = () => { this.seek(x.start + 0.01, false); this.ed.player.play(); };
+        out.push(l);
+      }
+      return out;
     });
     this.list.replaceChildren(...(rows.length ? rows : [el('p.muted.center', 'No captions yet. Press Words to tap them.')]));
     this.list.scrollTop = top;
