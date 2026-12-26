@@ -1,0 +1,2 @@
+# the .gitattributes that came with the model (one folder up, not in git) would make these LFS pointers
+* -filter -diff -merge -text

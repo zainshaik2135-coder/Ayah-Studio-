@@ -48,13 +48,14 @@ let started = false;
 /** open = the model's two halves, asked for only when Nano has to listen. files: nano/, mfa/ and assets/ as Main.java names them. */
 export function hear(ort: Ort, files: Record<string, Uint8Array>, open: (name: 'encoder.onnx' | 'decoder.onnx') => Promise<Session>, wave: Float32Array, o: { heard: string | null; range: Range | null }, say: (stage: string, part: number) => void): Promise<{ result: NanoResult; heard: string }> {
   const sessions = new Map<string, Promise<Session>>();
-  let heard = o.heard ?? '';
+  let heard = o.heard ?? '', runs = 0, shown = 0, listening = false;
+  const LISTEN = 'Listening (Nano)', usual = (wave.length / 16000) * 3 + 1; // about 3 word pieces a second of sound: the chain itself tells only of whole 35 s
   page.nanoFile = n => { const f = files[n]; if (!f) throw new Error('Missing: ' + n); return f; };
-  page.nanoSay = l => { const k = l.lastIndexOf('|'); if (l.startsWith('P ') && k > 0) say(l.slice(2, k), Number(l.slice(k + 1))); };
+  page.nanoSay = l => { const k = l.lastIndexOf('|'); if (!l.startsWith('P ') || k < 0) return; const stage = l.slice(2, k); listening = stage === LISTEN; if (listening) shown = Math.max(shown, Number(l.slice(k + 1))); say(stage, listening ? shown : Number(l.slice(k + 1))); };
   page.nanoAsk = k => (k === 'heard' ? o.heard : o.range && `${o.range.surah}\t${o.range.from}\t${o.range.to}`);
   page.nanoKeep = s => { heard = s; };
   page.ortTensor = (t, d, s) => new ort.Tensor(t, d, Array.from(s));
-  page.ortRun = (n, f) => { let s = sessions.get(n); if (!s) { s = open(n as 'encoder.onnx'); sessions.set(n, s); } return s.then(x => x.run(f)); };
+  page.ortRun = (n, f) => { if (listening && n === 'decoder.onnx' && !(++runs % 4)) { shown = Math.max(shown, Math.min(0.95, runs / usual)); say(LISTEN, shown); } let s = sessions.get(n); if (!s) { s = open(n as 'encoder.onnx'); sessions.set(n, s); } return s.then(x => x.run(f)); };
   if (!started) { main([]); started = true; }
   return new Promise((ok, no) => page.nanoHear(new Uint8Array(wave.buffer, wave.byteOffset, wave.byteLength), json => ok({ result: JSON.parse(json) as NanoResult, heard }), why => no(new Error(why))));
 }
