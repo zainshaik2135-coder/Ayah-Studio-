@@ -6,7 +6,7 @@ import { effectivePlacement, wordEdges, wordEnds } from '../rules/captions.ts';
 import { ALIGN, BASMALA, CAPS, POSITION, ayahNumber, fontKey, look, numbered, resolveStyle, type Values } from '../rules/style.ts';
 import { ELEMENT_LABEL, elementShows, surahOf } from '../rules/effects.ts';
 import { Motions, tokens, translationStarts, wordsOfTokens, type Motion, type Pose, type Side } from '../rules/motion.ts';
-import { COMMON, NUMBERS, SURAH_NAME, fontReady, fonts, gapEm, quran, scriptOf, translationFont, type Run } from '../quran/quran.ts';
+import { COMMON, NUMBERS, fontReady, fonts, gapEm, nameFont, nameText, quran, scriptOf, translationFont, type Run } from '../quran/quran.ts';
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 export interface Rect { x: number; y: number; w: number; h: number }
@@ -250,7 +250,7 @@ export function inColour(img: NonNullable<ReturnType<Pictures>>, id: string, col
   return c;
 }
 export function elementFonts(doc: ProjectDocument): string[] {
-  return doc.elements.flatMap(e => (e.kind === 'logo' ? [] : [translationFont(fontKey(e.font, 'latin'), e.bold), ...(e.kind === 'surah' ? [SURAH_NAME] : []), ...(e.kind === 'reciter' ? [NUMBERS] : [])]));
+  return doc.elements.flatMap(e => (e.kind === 'logo' ? [] : [translationFont(fontKey(e.font, 'latin'), e.bold), ...(e.kind === 'surah' ? [nameFont(e.nameStyle)] : []), ...(e.kind === 'reciter' ? [NUMBERS] : [])]));
 }
 /** Light around a thing: soft copies in its colour, a near and a far one. */
 function shine(ctx: Ctx, e: ProjectElement, side: number, draw: () => void): void {
@@ -273,7 +273,7 @@ export function drawElement(ctx: Ctx | null, doc: ProjectDocument, e: ProjectEle
   if (e.kind === 'surah') {
     const n = surahOf(doc, e);
     if (n < 1) return null;
-    if (e.showArabic) lines.push({ text: String.fromCharCode(0xe000 + n) + ' \uE000', font: SURAH_NAME, px: px * 2.2 });
+    if (e.showArabic) lines.push({ text: nameText(e.nameStyle, n), font: nameFont(e.nameStyle), px: px * 2.2 });
     if (e.showLatin) lines.push({ text: 'Surah ' + quran.surah(n)!.transliteration, font: latin, px: px * 0.8 });
   } else if (e.kind === 'reciter') {
     if (e.arabic.trim()) lines.push({ text: e.arabic, font: NUMBERS, px: px * 1.1 });

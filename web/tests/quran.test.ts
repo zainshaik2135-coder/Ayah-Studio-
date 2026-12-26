@@ -8,18 +8,18 @@ import { Grouping, shape, wordEdges, type Segment } from '../src/rules/captions.
 import { HAFS, needFonts, quran, type Run } from '../src/quran/quran.ts';
 
 const DATA = new URL('../../Assets/AyahStudio/Quran/Resources/', import.meta.url);
-const read = (path: string): Buffer => readFileSync(new URL(path.replace(/^data\//, '').replace('.gz.bin', '.bytes'), DATA));
+const read = (path: string): Buffer => readFileSync(path.includes('/dk-') ? new URL('../../AssetSources/quran-scripts/' + path.split('/').at(-1), import.meta.url) : new URL(path.replace(/^data\//, '').replace('.gz.bin', '.bytes'), DATA));
 // The browser's fetch and fonts, from the disk.
 Object.assign(globalThis, {
   fetch: async (path: string) => new Response(new Uint8Array(read(path))),
   FontFace: class { async load(): Promise<void> {} },
   document: { fonts: { add() {} } },
 });
-const ENGLISH = 20, SCRIPTS = { 1: 'indopak', 2: 'qpc-v1', 3: 'qpc-v2' } as const;
+const ENGLISH = 20, SCRIPTS = { 1: 'indopak', 2: 'qpc-v1', 3: 'qpc-v2', 4: 'dk-v2', 5: 'dk-v1', 6: 'dk-indopak' } as const, IDS = [1, 2, 3, 4, 5, 6];
 type Row = { s: number; a: number; w: string[]; c?: number[]; m: string };
 const rows = Object.fromEntries(Object.entries(SCRIPTS).map(([id, f]) => [id, JSON.parse(read(`scripts/${f}.json`).toString()).ayahs])) as Record<string, Row[]>;
 await quran.load();
-await Promise.all([1, 2, 3].map(s => quran.loadScript(s)));
+await Promise.all([...IDS, 7].map(s => quran.loadScript(s)));
 await quran.loadTranslation(ENGLISH);
 
 const SIGN = /^[۞۩]$/;
@@ -49,7 +49,7 @@ test('the signs that stand alone, and where', () => {
     n++;
     pieces.forEach((p, k) => { if (p === '۞') { rub++; assert.equal(k, 0, at); } if (p === '۩') { sajdah++; assert.equal(k, pieces.length - 1, at); } });
     if (word.at(-1)! + 1 !== pieces.length && !pieces.some(p => SIGN.test(p))) { other++; assert.equal(at, '37:130'); }
-    for (const id of [1, 2, 3]) {
+    for (const id of IDS) {
       const d = rows[id]![i]!;
       assert.equal(`${d.s}:${d.a}`, at);
       assert.equal(d.c?.reduce((x, y) => x + y, 0) ?? d.w.length, word.at(-1)! + 1, `${at} ${id}`);
@@ -65,10 +65,10 @@ test('before a page font is here, the same words stand in', () => {
 });
 
 test('every word of every ayah draws as itself, in every script', async () => {
-  const pages = new Set<string>(['indopak']);
+  const pages = new Set<string>(['indopak', 'dk-v2', 'dk-v1', 'dk-indopak']);
   for (const id of [2, 3]) for (const { s, a } of ayahs()) for (const f of quran.fontsFor(caption(s, a, 0, 0), id)) pages.add(f);
   await needFonts(pages);
-  for (const id of [1, 2, 3]) for (const { i, s, a, at, pieces, word } of ayahs()) {
+  for (const id of IDS) for (const { i, s, a, at, pieces, word } of ayahs()) {
     const d = rows[id]![i]!, whole = caption(s, a, 0, pieces.length - 1), all = quran.runs(whole, id), drawn = texts(all), of: number[] = []; // of = the glyph of each printed word
     quran.units(whole, id).forEach(([x, y], g) => { for (let k = x; k <= y; k++) of[word[k]!] = g; });
     if (id === 1) assert.equal(drawn.join('').replaceAll(' ', ''), d.w.join('').replaceAll(' ', ''), at); // cut elsewhere, not a letter changed
@@ -87,6 +87,26 @@ test('every word of every ayah draws as itself, in every script', async () => {
       assert.equal(units.length, drawn.length - of[word[k]!]!);
       units.forEach(([x, y], u) => { for (let p = x; p <= y; p++) assert.equal(of[word[k + p]!], of[word[k]!]! + u, `${at} ${id} unit ${u} from ${k}`); });
     });
+  }
+});
+
+test('Uthmanic Hafs is the verified text itself, word by word', () => {
+  for (const { s, a, at, pieces, word } of ayahs()) {
+    const all = quran.runs(caption(s, a, 0, pieces.length - 1), 7);
+    assert.equal(texts(all).join(' '), pieces.join(' '), at);
+    assert.equal(texts(all).length, word.at(-1)! + 1, at);
+    assert.ok(all.every(r => r.font === HAFS) && all.at(-1)!.marker, at);
+  }
+});
+
+test('Digital Khatt letters are those of the plain text, word by word', () => {
+  for (const id of [4, 5, 6]) {
+    const other: string[] = [];
+    for (const { s, a, at, pieces } of ayahs()) {
+      const c = caption(s, a, 0, pieces.length - 1), drawn = texts(quran.runs(c, id));
+      quran.units(c, id).forEach(([x, y], u) => { if (bones(drawn[u]!) !== bones(pieces.slice(x, y + 1).join(''))) other.push(at); });
+    }
+    assert.deepEqual(other, id === 6 ? ['72:16'] : [], String(id));
   }
 });
 

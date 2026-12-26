@@ -6,3 +6,12 @@ Used unchanged to draw surah names in Ayah Studio.
 Quran common glyphs font (quran-common.ttf: Bismillah calligraphy)
 Source: Quranic Universal Library (QUL) by Tarteel, https://qul.tarteel.ai/resources/font
 Used unchanged. Licence terms to be confirmed before a paid release.
+
+Surah name fonts v1 and v2 (surah-name-v1.woff2, surah-name-v2.woff2; website only)
+Source: Quranic Universal Library (QUL) by Tarteel, https://qul.tarteel.ai/resources/font/surah-name-font-v1 and /surah-name-font-v2
+Licence: CC BY 4.0. Used unchanged.
+
+UthmanicHafs_V22 and the QPC V1 / V2 page fonts: King Fahd Glorious Quran Printing Complex, https://qurancomplex.gov.sa/fonts
+
+Digital Khatt fonts: Amine Anane / DigitalKhatt contributors and Tarteel Inc., SIL Open Font License 1.1 (DigitalKhatt-OFL.txt).
+Their Quran text, word by word: DigitalKhatt (MIT), https://github.com/DigitalKhatt/digitalkhatt.org

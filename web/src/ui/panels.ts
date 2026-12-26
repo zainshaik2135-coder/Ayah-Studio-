@@ -10,7 +10,7 @@ import { poseOf, type Part } from '../rules/motion.ts';
 import { clock } from '../rules/timeline.ts';
 import type { Layout } from '../render/captionDraw.ts';
 import { Compositor, type FrameInput } from '../render/compositor.ts';
-import { HAFS, SCRIPTS, fontReady, quran, scriptOf } from '../quran/quran.ts';
+import { HAFS, NAME_STYLES, SCRIPTS, fontReady, gapEm, quran, scriptOf } from '../quran/quran.ts';
 import { store } from '../media/store.ts';
 import { Modal, button, choices, colourRow, confirmBox, el, fieldRow, hands, icon, iconButton, notice, numberRow, pickList, row, setText, show, textRow, toggle, toast } from './kit.ts';
 import { Samples, type SampleHost } from './samples.ts';
@@ -181,7 +181,7 @@ export class StylePanel extends Panel {
     const doc = this.h.doc();
     void Promise.all(SCRIPTS.map(s => quran.loadScript(s.id))).then(() => {
       const one = { kind: CapKind.Words, surah: 1, ayah: 1, startWord: 0, endWord: 3, phraseKey: '', phraseWords: 0 } as Caption;
-      const sample = (id: number) => { quran.fontsFor(one, id).forEach(fontReady); const s = el('span.script-sample'); const fill = () => s.replaceChildren(...quran.runs(one, id).filter(r => !r.marker).map(r => { const w = el('i', r.text); w.style.fontFamily = `"${r.font}"`; return w; })); fill(); setTimeout(fill, 900); return s; };
+      const sample = (id: number) => { quran.fontsFor(one, id).forEach(fontReady); const s = el('span.script-sample'); const fill = () => s.replaceChildren(...quran.runs(one, id).filter(r => !r.marker).map(r => { const w = el('i', r.text); w.style.fontFamily = `"${r.font}"`; w.style.marginInlineEnd = gapEm(id) + 'em'; return w; })); fill(); setTimeout(fill, 900); return s; };
       pickList('Quran script', SCRIPTS.map(s => ({ value: s.id as number, title: s.name, extra: sample(s.id) })), scriptOf(doc.captionScript), id => this.edit('script', () => { doc.captionScript = id; look.touch(); }, true));
     }, (e: Error) => notice('Script unavailable', e.message));
   }
@@ -563,7 +563,7 @@ export class ElementsPanel {
     const pc = (label: string, k: 'size' | 'opacity' | 'x' | 'y', min: number, max: number) => live(numberRow(label, min, max, 1, () => Math.round(e[k] * 100), v => set(k)(v / 100), v => v + '%'));
     const g = el('section.group');
     const name = (n: number) => { const s = quran.surah(n); return s ? `${n}. ${s.transliteration}` : 'no captions yet'; };
-    if (e.kind === 'surah') g.append(numberRow('Surah', 0, 114, 1, () => e.surah, set('surah'), v => (v ? name(v) : `Auto (${name(surahOf(doc, { ...e, surah: 0 }))})`), '.long'), toggle('Arabic calligraphy', e.showArabic, set('showArabic')), toggle('Name in English', e.showLatin, set('showLatin')));
+    if (e.kind === 'surah') g.append(numberRow('Surah', 0, 114, 1, () => e.surah, set('surah'), v => (v ? name(v) : `Auto (${name(surahOf(doc, { ...e, surah: 0 }))})`), '.long'), toggle('Arabic calligraphy', e.showArabic, set('showArabic', true)), ...(e.showArabic ? [row('Style', choices(NAME_STYLES, () => e.nameStyle ?? '', set('nameStyle')))] : []), toggle('Name in English', e.showLatin, set('showLatin')));
     if (e.kind === 'reciter') g.append(textRow('Name', e.text, set('text')), textRow('Name in Arabic', e.arabic, set('arabic')));
     if (e.kind === 'text') g.append(textRow('Text', e.text, set('text'), true));
     const picture = (id: string, from = '') => { this.h.edit(e.id + 'picture' + id, () => { changePicture(doc, e, id); if (from) e.cutFrom = from; else delete e.cutFrom; }); this.build(); };

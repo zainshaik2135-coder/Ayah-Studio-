@@ -8,11 +8,18 @@ export interface Surah { number: number; nameArabic: string; transliteration: st
 interface ScriptAyah { s: number; a: number; w: string[]; p?: number[]; c?: number[]; m: string; mp: number }
 export interface TranslationInfo { id: number; name: string; author: string; language: string; rtl: boolean; font: string; wbw: string }
 
-export const SCRIPTS = [{ id: 3, name: 'QPC V2 (1421)' }, { id: 2, name: 'QPC V1 (1405)' }, { id: 1, name: 'IndoPak Nastaleeq' }] as const;
-export const scriptOf = (stored: number): 1 | 2 | 3 => (stored === 1 || stored === 2 ? stored : 3);
-const SCRIPT_FILE = { 1: 'indopak', 2: 'qpc-v1', 3: 'qpc-v2' } as const;
+/** 4 to 7 are web only: the app shows such a project in QPC V2. 7 draws the verified text itself, the others have a data file. */
+export const SCRIPTS = [
+  { id: 3, name: 'QPC V2 (1421)' }, { id: 2, name: 'QPC V1 (1405)' }, { id: 7, name: 'Uthmanic Hafs' }, { id: 4, name: 'Digital Khatt, new Madinah' },
+  { id: 5, name: 'Digital Khatt, old Madinah' }, { id: 1, name: 'IndoPak Nastaleeq' }, { id: 6, name: 'Digital Khatt, IndoPak' },
+] as const;
+export type ScriptId = (typeof SCRIPTS)[number]['id'];
+export const scriptOf = (stored: number): ScriptId => SCRIPTS.find(s => s.id === stored)?.id ?? 3;
+const SCRIPT_FILE = { 1: 'indopak', 2: 'qpc-v1', 3: 'qpc-v2', 4: 'dk-v2', 5: 'dk-v1', 6: 'dk-indopak', 7: '' } as const;
+/** Scripts of one font. The others have a font for every mushaf page. */
+const ONE_FONT: Partial<Record<number, string>> = { 1: 'indopak', 4: 'dk-v2', 5: 'dk-v1', 6: 'dk-indopak', 7: 'hafs' };
 /** Space between words in em: IndoPak's own space; page fonts have almost none, 0.1 reads like a printed line. */
-export const gapEm = (script: number): number => (script === 1 ? 0.295 : 0.1);
+export const gapEm = (script: number): number => (script === 1 ? 0.295 : ONE_FONT[script] ? 0.25 : 0.1);
 
 /** 37:130 writes one mushaf word (il yasin) as two in the plain text: its place among the words. The only such ayah. */
 const JOINED: Record<number, number> = { 37130: 2 };
@@ -86,6 +93,12 @@ export function fontReady(family: string): boolean {
 }
 export const needFonts = (families: Iterable<string>): Promise<unknown> => Promise.all([...new Set(families)].map(f => loadFont(f)));
 export const HAFS = 'hafs', NUMBERS = 'tr-arabic-Regular', COMMON = 'quran-common', SURAH_NAME = 'surah-name';
+/** How a surah's name is written. The first has the word surah as a sign of its own, the second none, the third has it in every name. */
+export const NAME_STYLES = [{ value: '', label: 'Modern' }, { value: 'v1', label: 'Plain' }, { value: 'v2', label: 'Fine' }] as const;
+export type NameStyle = (typeof NAME_STYLES)[number]['value'];
+export const nameFont = (style: NameStyle | undefined): string => (style ? `${SURAH_NAME}-${style}` : SURAH_NAME);
+export const nameText = (style: NameStyle | undefined, n: number): string =>
+  !style ? String.fromCharCode(0xe000 + n) + ' \uE000' : String.fromCharCode(style === 'v2' && n === 102 ? 0xe102 : 0xe000 + n);
 export const translationFont = (key: string, bold: boolean): string => `tr-${key || 'latin'}-${bold ? 'Bold' : 'Regular'}`;
 
 // ---------------------------------------------------------------- data
@@ -111,7 +124,9 @@ class Quran {
   }
   /** The script (and translation) a project draws with. */
   readonly loadScript = once(async (script: number): Promise<void> => {
-    const f = await json<{ ayahs: ScriptAyah[] }>(`data/scripts/${SCRIPT_FILE[scriptOf(script)]}.json`);
+    const file = SCRIPT_FILE[scriptOf(script)];
+    if (!file) return;
+    const f = await json<{ ayahs: ScriptAyah[] }>(`data/scripts/${file}.json`);
     if (scriptOf(script) === 1) f.ayahs = f.ayahs?.map(recut);
     if (f.ayahs?.length !== AYAHS || !f.ayahs.every(a => (a.c?.length ? a.c.length === a.w.length && a.c.reduce((n, x) => n + x, 0) : a.w.length) === this.written(a.s, a.a).length))
       throw new Error("This script's data failed its check.");
@@ -168,7 +183,7 @@ class Quran {
     if (d?.c?.length) { let at = 0; return d.c.map(n => { const f = at; at += n; return [w[f]!.first, w[at - 1]!.last]; }); }
     return w.map(x => [x.first, x.last]);
   }
-  private family(script: number, page: number): string { return script === 1 ? 'indopak' : page > 0 ? `qpc-v${script === 2 ? 1 : 2}-${page}` : HAFS; }
+  private family(script: number, page: number): string { return ONE_FONT[script] ?? (page > 0 ? `qpc-v${script === 2 ? 1 : 2}-${page}` : HAFS); }
   /** Until its page font is here, the same word is drawn from the verified Hafs text, never as another font's glyph. */
   private wordRun(script: number, s: number, a: number, k: number): Run {
     const d = this.ayah(script, s, a), font = this.family(script, d?.p?.[k] ?? 0);

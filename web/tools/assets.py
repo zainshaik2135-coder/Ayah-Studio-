@@ -26,6 +26,7 @@ def copy(src, dst):
 def main():
     copy(RES / 'quran-uthmani.json', OUT / 'data/quran-uthmani.json')
     for f in (RES / 'scripts').glob('*.json'): copy(f, OUT / 'data/scripts' / f.name)
+    for f in (ROOT / 'AssetSources/quran-scripts').glob('dk-*.json'): copy(f, OUT / 'data/scripts' / f.name)  # Tools/build-digital-khatt.py
     copy(RES / 'translations/index.json', OUT / 'data/translations/index.json')
     for f in (RES / 'translations').glob('*.bytes'): copy(f, OUT / 'data/translations' / (f.stem + '.gz.bin'))  # never a name a server would unpack
     for f in (ROOT / 'Assets/StreamingAssets/licenses').glob('*.txt'): copy(f, OUT / 'licenses' / f.name)
@@ -42,6 +43,9 @@ def main():
              (RES / 'fonts/surah-name-v4.ttf', 'surah-name'), (ROOT / 'Assets/AyahStudio/UI/Fonts/Inter-Regular.ttf', 'inter-regular'), (ROOT / 'Assets/AyahStudio/UI/Fonts/Inter-SemiBold.ttf', 'inter-semibold')]
     jobs = [(s, OUT / f'fonts/{n}.woff2') for s, n in fonts]
     jobs += [(f, OUT / 'fonts/translation' / (f.stem + '.woff2')) for f in (RES / 'fonts/translation').glob('*.ttf')]
+    jobs += [(f, OUT / f'fonts/{f.stem}.woff2') for f in (ROOT / 'AssetSources/fonts/digital-khatt').glob('*.otf')]
+    for f in (ROOT / 'AssetSources/fonts/surah-names').glob('*.woff2'): copy(f, OUT / 'fonts' / f.name)
+    copy(ROOT / 'AssetSources/fonts/digital-khatt/OFL.txt', OUT / 'licenses/DigitalKhatt-OFL.txt')
     jobs += [(ROOT / f'AssetSources/fonts/copper/{f}.ttf', OUT / f'fonts/translation/copper-{w}.woff2') for f, w in (('AyahCopper-Light', 'Regular'), ('CopperplateCC-Bold', 'Bold'))]
     copy(ROOT / 'AssetSources/fonts/copper/OFL.txt', OUT / 'licenses/Copperplate-CC-OFL.txt')
     copy(ROOT / 'AssetSources/templates/purple-flower/flower.webp', OUT / 'templates/flower.webp')  # made from a CC0 photo (tools/flower.py)

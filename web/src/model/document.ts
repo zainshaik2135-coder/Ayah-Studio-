@@ -82,6 +82,7 @@ export interface CaptionLook { arabic: Overrides; translation: Overrides; transl
 export interface ProjectElement {
   id: string; kind: 'surah' | 'reciter' | 'text' | 'logo'; text: string; arabic: string; surah: number;
   showArabic: boolean; showLatin: boolean; mediaAssetId: string; start: number; end: number;
+  /** Web only, the surah's name: which calligraphy (none = the first one). */ nameStyle?: '' | 'v1' | 'v2';
   x: number; y: number; size: number; opacity: number; color: string; font: string; bold: boolean; shadow: boolean;
   /** Web only, pictures: degrees turned per second; drawn in `color`. */
   spin?: number; tint?: boolean;
