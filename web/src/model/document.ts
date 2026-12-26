@@ -110,9 +110,12 @@ export interface ProjectElement {
   layer?: number;
 }
 
+/** Web only (rules/footage.ts): stock footage behind the text. picks = clips chosen for a scene; cuts = the changes set by hand, null = they follow the ayahs. */
+export interface Footage { set: string; every: number; soft: boolean; picks: Record<string, string>; cuts: { at: number; clip: string }[] | null; /** Media ids. */ own: string[]; /** The template that brought it. */ made?: string }
 /** Web only: how the user left a template, for when it is chosen again. */
 export interface TemplateLook {
   id: string; captionLook: CaptionLook; captionPlacement: Placement; overlays: OverlayEffect[]; elements: ProjectElement[];
+  footage?: Footage | null;
   captions: Pick<Caption, 'id' | 'arabicStyle' | 'translationStyle' | 'overlayStyle' | 'hasPlacement' | 'placement'>[];
 }
 export interface ProjectDocument {
@@ -131,6 +134,7 @@ export interface ProjectDocument {
   captionLook: CaptionLook;
   overlays: OverlayEffect[];
   elements: ProjectElement[];
+  footage: Footage | null;
   templateId: string;
   templateLooks: TemplateLook[];
   captionScript: number;
@@ -176,7 +180,7 @@ export function newProject(name: string, now = Date.now()): ProjectDocument {
     media: [], videoClips: [], ends: { fadeIn: 0, fadeOut: 0, colour: '#000000', textApart: false }, audioClips: [], captions: [], manualCaptions: [], tapTakes: [], activeCaptionMediaId: '',
     captionPlacement: placement(), captionBackdrop: { kind: Backdrop.Colour, colour: { r: 0, g: 0, b: 0 }, mediaAssetId: '' },
     captionLook: { arabic: overrides(), translation: overrides(), translationId: 0 }, overlays: [], elements: [],
-    templateId: '', templateLooks: [], captionScript: DEFAULT_SCRIPT,
+    footage: null, templateId: '', templateLooks: [], captionScript: DEFAULT_SCRIPT,
   };
 }
 

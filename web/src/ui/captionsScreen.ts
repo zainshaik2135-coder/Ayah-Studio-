@@ -5,6 +5,7 @@ import { CaptionSession, ClipMap, Grouping, captionsFrom, captionsOf, placeAll, 
 import { look, resolveStyle } from '../rules/style.ts';
 import { Motions, demo, framePose, type Part, type Pose } from '../rules/motion.ts';
 import { clock } from '../rules/timeline.ts';
+import { SCENE, sceneAt, scenesOf } from '../rules/footage.ts';
 import { quran, scriptOf } from '../quran/quran.ts';
 import type { Layout } from '../render/captionDraw.ts';
 import type { Editor } from './editor.ts';
@@ -146,7 +147,7 @@ export class CaptionsScreen {
     if (['arabic', 'translation', 'transition'].includes(part)) this.ed.thingHost.select(null);
     if (part === 'transition') { this.setTab('transition'); return; }
     if (part === 'arabic' || part === 'translation') { (this.panels.style as StylePanel).only(part); this.setTab('style'); return; }
-    this.ed.pickThing(part);
+    this.ed.pickThing(part.startsWith(SCENE) ? SCENE + sceneAt(scenesOf(this.ed.doc), this.ed.player.time) : part);
     const body = this.content.querySelector<HTMLElement>('.panel-body'), head = body?.querySelector('.part-head');
     if (body && head) body.scrollTop += head.getBoundingClientRect().top - body.getBoundingClientRect().top - 2;
   }

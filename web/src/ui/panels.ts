@@ -1,5 +1,7 @@
 // The settings tabs of the captions screen (style, effects, transition, word by word, templates) and the Others tool.
 // All built from the rules' own lists: a new setting or effect needs no code here.
+import { MINE, OFTEN, OWN, SCENE, SETS, STOCK, addCut, chooseSet, clipsOf, followAyahs, newFootage, removeCut, sceneAt, scenesOf, swapClip } from '../rules/footage.ts';
+import { offered, posterOf } from '../media/footage.ts';
 import { CapKind, type Caption, type EffectMask, type Placement, type ProjectDocument, type ProjectElement, type Target } from '../model/document.ts';
 import { FIELDS, FONTS, GROUPS, fieldsIn, hasOwn, look, resetStyle, resolveStyle, styleToAll, writeStyle, type Field } from '../rules/style.ts';
 import {
@@ -464,7 +466,7 @@ export class TemplatePanel {
   /** What the template is made of, as it is now: the user's own things are not in it. */
   private parts(t: (typeof TEMPLATES)[number]): { value: string; label: string }[] {
     const doc = this.h.doc(), has = (type: string) => t.effects.some(x => x[0] === type) || (type === 'fxOldFilm' && t.id === 'film');
-    return [{ value: 'arabic', label: 'Arabic' }, { value: 'translation', label: 'Translation' }, ...doc.elements.filter(e => brought(doc, e)).map(e => ({ value: e.id, label: elementName(e) })),
+    return [{ value: 'arabic', label: 'Arabic' }, { value: 'translation', label: 'Translation' }, ...doc.elements.filter(e => brought(doc, e)).map(e => ({ value: e.id, label: elementName(e) })), ...(doc.footage?.made ? [{ value: SCENE + '0', label: 'Footage' }] : []),
       ...activeEffects(doc).filter(k => has(effectType(k))).map(k => ({ value: FX_PART + k, label: effectLabel(doc, k) })), ...(has('transition') ? [{ value: 'transition', label: 'Transition' }] : [])];
   }
   private key(): string { const doc = this.h.doc(), t = TEMPLATES.find(x => x.id === doc.templateId); return [doc.templateId, ...(t ? this.parts(t).map(p => p.value + p.label) : [])].join(); }
@@ -473,7 +475,7 @@ export class TemplatePanel {
     const doc = this.h.doc();
     this.seen = this.key();
     keepScroll(this.body, () => this.body.replaceChildren(el('h3', 'Templates'),
-      ...TEMPLATES.flatMap(t => { const on = t.id === doc.templateId, card = button(t.name, () => void this.template(t), 'card' + (on ? ' on' : '')); return on ? [card, this.made(t)] : [card]; }),
+      ...TEMPLATES.filter(t => offered || !t.footage || t.id === doc.templateId).flatMap(t => { const on = t.id === doc.templateId, card = button(t.name, () => void this.template(t), 'card' + (on ? ' on' : '')); return on ? [card, this.made(t)] : [card]; }),
       el('h3', 'My presets'), button('Save current look', () => this.save(), '', 'plus'), doc.job ? button(`Save as ${doc.job.client}'s template`, () => this.h.clientLook(), '', 'check') : '',
       ...this.presets.map(p => el('div.preset', button(p.name, () => void this.apply(p), 'card'), iconButton('Delete preset', 'trash', () => confirmBox('Delete preset?', p.name, 'Delete', () => void store.removePreset(p.id).then(() => this.load()), true))))));
   }
@@ -504,7 +506,7 @@ export class TemplatePanel {
 }
 
 // ---------------------------------------------------------------- the Others tool: surah name, reciter, own texts, pictures, stickers, frames
-export interface ElementHost extends SampleHost { doc(): ProjectDocument; edit(key: string, change: () => void): void; time(): number; seek(t: number): void; /** Plays this stretch once. */ watch(from: number, to: number): void; playing(): boolean; /** The video's end. */ end(): number; pickLogo(done: (mediaId: string) => void): void;
+export interface ElementHost extends SampleHost { doc(): ProjectDocument; edit(key: string, change: () => void): void; time(): number; seek(t: number): void; /** Plays this stretch once. */ watch(from: number, to: number): void; playing(): boolean; /** The video's end. */ end(): number; pickLogo(done: (mediaId: string) => void): void; pickVideo(done: (mediaId: string) => void): void;
   /** The person of a picture alone, as a new picture. `quiet`: says nothing when it is see-through already. */ cutOut(mediaId: string, quiet: boolean, done: (mediaId: string) => void): void; selected(): string | null; select(id: string | null): void }
 export const elementName = (e: ProjectElement): string => (e.kind === 'text' || e.kind === 'reciter') && e.text.trim() ? e.text.trim().slice(0, 24) : e.part === 'person' || e.mediaAssetId === PERSON ? 'Person' : STICKERS.find(s => s.id === e.mediaAssetId)?.name ?? ELEMENT_LABEL[e.kind];
 /** Which end of the camera move is chosen: its box stands on the picture. */
@@ -521,28 +523,32 @@ export class ElementsPanel {
   private readonly comes = new MotionTiles(TRANSITIONS, o => this.chooseMove(o));
   private readonly loops = new MotionTiles(LOOPS, o => this.chooseMove(o));
   private readonly shots: CameraTiles;
-  constructor(h: ElementHost, body = el('div.panel-body')) { this.h = h; this.shots = new CameraTiles(h, Object.keys(CAMERAS), n => { const k = this.camera; if (!k) return; h.edit(k + 'shot', () => chooseCamera(h.doc(), k, n)); cameraView.side = 'to'; this.build(); if (n !== 'To a spot') this.watchCamera(k); }); this.samples = new Samples(h, { camera: () => { let k = ''; h.edit('camera' + Date.now(), () => { k = addCamera(h.doc(), h.time()); }); cameraView.side = 'to'; this.select(FX_PART + k); }, thing: (kind, s) => this.add(kind, s), frame: () => { let k = ''; h.edit('frame' + Date.now(), () => { k = addFrame(h.doc()); }); this.select(FX_PART + k); } }); this.body = body; this.root.append(this.body); this.build(); }
+  constructor(h: ElementHost, body = el('div.panel-body')) { this.h = h; this.shots = new CameraTiles(h, Object.keys(CAMERAS), n => { const k = this.camera; if (!k) return; h.edit(k + 'shot', () => chooseCamera(h.doc(), k, n)); cameraView.side = 'to'; this.build(); if (n !== 'To a spot') this.watchCamera(k); }); this.samples = new Samples(h, { footage: () => { if (!h.doc().footage) h.edit('footage' + Date.now(), () => { h.doc().footage = newFootage(); }); this.select(SCENE + this.sceneNow()); }, camera: () => { let k = ''; h.edit('camera' + Date.now(), () => { k = addCamera(h.doc(), h.time()); }); cameraView.side = 'to'; this.select(FX_PART + k); }, thing: (kind, s) => this.add(kind, s), frame: () => { let k = ''; h.edit('frame' + Date.now(), () => { k = addFrame(h.doc()); }); this.select(FX_PART + k); } }); this.body = body; this.root.append(this.body); this.build(); }
   get selected(): string | null { return this.h.selected(); }
   get element(): ProjectElement | undefined { return this.h.doc().elements.find(e => e.id === this.selected); }
   /** The frame that is selected: its key. */
   private get frame(): string | null { const id = this.selected, k = id?.startsWith(FX_PART) ? id.slice(FX_PART.length) : ''; return k && isFrame(k) && this.frames().includes(k) ? k : null; }
   private get camera(): string | null { const id = this.selected, k = id?.startsWith(FX_PART) ? id.slice(FX_PART.length) : ''; return k && isCamera(k) && this.frames().includes(k) ? k : null; }
+  /** The scene of the footage that is selected. */
+  private get scene(): number { const id = this.selected; return id?.startsWith(SCENE) && this.h.doc().footage ? Number(id.slice(SCENE.length)) : -1; }
+  private sceneNow(): number { return Math.max(0, sceneAt(scenesOf(this.h.doc()), this.h.time())); }
   /** Frames and camera moves. */
   private frames(): string[] { return activeEffects(this.h.doc()).filter(inOthers); }
   /** What the panel is made of; when it changes it is built again. */
   private key(): string {
     const doc = this.h.doc(), of = (o: (typeof doc.overlays)[number]) => { const e = resolveEffect(doc, effectKey(o)); return [effectKey(o), o.enabled, e.raw('form'), e.raw('border'), e.raw('layer')].join(); };
-    return [...doc.overlays.filter(o => inOthers(o.type)).map(of), ...doc.elements.map(e => [e.id, e.move?.path.length, e.move?.in, e.move?.out, e.move?.loop, e.move?.feel].join()), page, page === 'path' && this.element && !this.h.playing() ? pointAt(this.element, this.h.time())?.t : '', this.selected].join('|');
+    return [JSON.stringify(doc.footage), this.scene, this.scene >= 0 ? scenesOf(doc)[this.scene]?.clip : '', doc.metadata.aspectRatio, ...doc.overlays.filter(o => inOthers(o.type)).map(of), ...doc.elements.map(e => [e.id, e.move?.path.length, e.move?.in, e.move?.out, e.move?.loop, e.move?.feel].join()), page, page === 'path' && this.element && !this.h.playing() ? pointAt(this.element, this.h.time())?.t : '', this.selected].join('|');
   }
   /** Numbers that also change on the picture and the timeline: their sliders follow where they are. */
   private values(): string {
     const doc = this.h.doc(), e = this.element, k = this.frame, o = k && doc.overlays.find(x => effectKey(x) === k);
+    if (this.scene >= 0) { const s = scenesOf(doc)[this.scene]; return s ? [s.start, s.end].join() : ''; }
     return e ? [e.start, e.end, JSON.stringify(placeOf(e, this.h.time()))].join() : o ? JSON.stringify([o.start, o.end, o.values]) : '';
   }
   private seenValues = '';
   /** What the controls write to. Undo puts another object in its place, with the same id. */
   private built: object | undefined;
-  private subject(): object | undefined { return this.element ?? this.h.doc().overlays.find(o => effectKey(o) === this.frame); }
+  private subject(): object | undefined { if (this.scene >= 0) return this.h.doc().footage ?? undefined; return this.element ?? this.h.doc().overlays.find(o => effectKey(o) === this.frame); }
   private sync: (() => void)[] = [];
   /** An edit made here: nothing is built again, so the control stays under the finger; the others follow. */
   private mine(): void { this.seen = this.key(); this.seenValues = this.values(); this.sync.forEach(f => f()); }
@@ -568,15 +574,16 @@ export class ElementsPanel {
   private fill(): void {
     const doc = this.h.doc(), e = this.element;
     this.body.replaceChildren(this.samples.root);
-    this.samples.root.classList.toggle('low', !!(e || this.frame || this.camera)); // its settings are what counts now
+    this.samples.root.classList.toggle('low', !!(e || this.frame || this.camera || this.scene >= 0)); // its settings are what counts now
     this.sync = [];
     this.seen = this.key();
     this.seenValues = this.values();
     this.built = this.subject();
-    const frames = this.frames(), things = [...doc.elements.map(x => ({ value: x.id, label: elementName(x) })), ...frames.map(k => ({ value: FX_PART + k, label: effectLabel(doc, k) }))];
+    const frames = this.frames(), things = [...doc.elements.map(x => ({ value: x.id, label: elementName(x) })), ...frames.map(k => ({ value: FX_PART + k, label: effectLabel(doc, k) })), ...(doc.footage ? [{ value: this.scene >= 0 ? this.selected! : SCENE + this.sceneNow(), label: 'Footage' }] : [])];
     if (things.length) this.body.append(choices(things, () => this.selected ?? '', id => this.select(id), 'chips'));
     if (this.frame) { this.frameSettings(this.frame); return; }
     if (this.camera) { this.cameraSettings(this.camera); return; }
+    if (this.scene >= 0) { this.footageSettings(this.scene); return; }
     if (!e) { if (!things.length) this.body.append(el('p.muted.center', 'Add the surah name, the reciter, your own text, a logo or a frame.')); return; }
     const set = <K extends keyof ProjectElement>(k: K, again = false) => (v: ProjectElement[K]) => { this.h.edit(e.id + k, () => { e[k] = v; }); if (again) this.build(); else this.mine(); };
     const live = <T extends { refresh(): void }>(r: T): T => { this.sync.push(() => r.refresh()); return r; };
@@ -649,6 +656,31 @@ export class ElementsPanel {
     if (here && path.length > 1) g.append(live(numberRow('Moment', 0, Math.max(1, (e.end < 0 ? this.h.end() : e.end) - e.start), 0.05, () => here.t, v => { edit('when', () => movePoint(e, here, v)); this.h.seek(e.start + here.t); this.mine(); }, v => tenths(e.start + v))));
     if (path.length > 1) g.append(choices(FEELS.map(f => ({ value: f as string, label: f })), () => m!.feel ?? FEELS[0], v => { edit('feel', () => { m!.feel = v; }); this.show(e, 'path'); }));
     this.body.append(g);
+  }
+  /** Stock footage: which set, how often it changes, and the clip of this scene. */
+  private footageSettings(i: number): void {
+    const doc = this.h.doc(), f = doc.footage!, list = scenesOf(doc), s = list[i], g = el('section.group'), edit = (what: string, change: () => void, then?: () => string) => { this.h.edit('footage' + what + Date.now(), change); if (then) this.select(then()); else this.build(); };
+    const own = () => this.h.pickVideo(id => { edit('own', () => { f.own.push(id); if (s) swapClip(doc, i, MINE + id); }); }), sets = [...SETS, ...(f.own.length ? [OWN] : [])];
+    this.body.append(el('div.part-head', el('h3', 'Footage'), iconButton('Delete footage', 'trash', () => { this.h.edit('footage gone', () => { doc.footage = null; }); this.select(null); }, 'sq red')),
+      choices(sets.map(x => ({ value: x, label: x })), () => f.set, x => edit('set', () => chooseSet(doc, x)), 'chips'));
+    g.append(row('Changes', choices(OFTEN.map(x => ({ value: f.cuts ? -1 - x.value : x.value, label: x.label })), () => (f.cuts ? null! : f.every), v => edit('every', () => { f.every = v < 0 ? -1 - v : v; followAyahs(doc); }, () => SCENE + this.sceneNow()))), toggle('Soft change', f.soft, on => edit('soft', () => { f.soft = on; })));
+    if (f.cuts) g.append(el('p.muted', 'You set these changes by hand. Tap one of the choices above to follow the ayahs again.'));
+    this.body.append(g);
+    if (!s) return;
+    const at = () => { const x = scenesOf(doc)[i]; return x ? `${tenths(x.start)} to ${tenths(x.end)}` : ''; }, when = el('span.value', at()), all = [...clipsOf(doc, f.set), ...(f.set === OWN ? [] : f.own.map(id => MINE + id))];
+    this.sync.push(() => setText(when, at()));
+    this.body.append(el('section.group', el('div.row-head', el('span.label', `Clip ${i + 1} of ${list.length}`), when),
+      el('div.tiles.clips', ...[...new Set([s.clip, ...all])].map((id, n) => {
+        const mine = id.startsWith(MINE), m = mine ? doc.media.find(x => x.id === id.slice(MINE.length)) : null, pic = el<'img'>('img'), b = el<'button'>('button.tile' + (id === s.clip ? '.on' : ''), mine ? el('span', m?.fileName ?? OWN) : pic);
+        if (!mine) { pic.src = posterOf(id); pic.alt = ''; pic.loading = 'lazy'; }
+        b.type = 'button';
+        b.ariaLabel = `${STOCK.find(x => x.id === id)?.set ?? OWN} ${n + 1}`;
+        b.onclick = () => edit('clip', () => swapClip(doc, i, id));
+        return b;
+      })),
+      el('div.pills', button('Use my clip', own, '', 'video'), button('Change here', () => { let n = -1; this.h.edit('footage cut' + Date.now(), () => { n = addCut(doc, this.h.time()); }); if (n < 0) notice('Change here', 'Move the playhead a little further from the change before or after it.'); else this.select(SCENE + n); }, '', 'split'),
+        ...(list.length > 1 ? [button('Join', () => { this.h.edit('footage join' + Date.now(), () => removeCut(doc, i)); this.select(SCENE + Math.max(0, i - 1)); })] : [])),
+      ...(STOCK.some(x => x.id === s.clip) ? [el('p.muted', `Filmed by ${STOCK.find(x => x.id === s.clip)!.by}, Pixabay`)] : [])));
   }
   private watchCamera(key: string): void {
     const o = this.h.doc().overlays.find(x => effectKey(x) === key), from = o?.start ?? 0, end = (o?.end ?? -1) < 0 ? this.h.end() : Math.min(o!.end!, this.h.end());

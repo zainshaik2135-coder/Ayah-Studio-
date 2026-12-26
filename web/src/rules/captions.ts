@@ -332,7 +332,7 @@ export function captionsFrom(text: TapText, said: readonly Said[], floor: number
 }
 
 // ---------------------------------------------------------------- one media's captions: edits with their own undo
-type Snap = Pick<ProjectDocument, 'manualCaptions' | 'captionPlacement' | 'captionLook' | 'overlays' | 'templateId' | 'captionScript' | 'elements'>;
+type Snap = Pick<ProjectDocument, 'manualCaptions' | 'captionPlacement' | 'captionLook' | 'overlays' | 'templateId' | 'captionScript' | 'elements' | 'footage'>;
 
 export class CaptionSession {
   floor = 0;
@@ -353,8 +353,8 @@ export class CaptionSession {
   find(id: string | null | undefined): Caption | null { return (id && this.captions.find(c => c.id === id)) || null; }
 
   private snap(): Snap {
-    const { manualCaptions, captionPlacement, captionLook, overlays, templateId, templateLooks, captionScript, elements } = this.doc;
-    return clone({ manualCaptions, captionPlacement, captionLook, overlays, templateId, templateLooks, captionScript, elements });
+    const { manualCaptions, captionPlacement, captionLook, overlays, templateId, templateLooks, captionScript, elements, footage } = this.doc;
+    return clone({ manualCaptions, captionPlacement, captionLook, overlays, templateId, templateLooks, captionScript, elements, footage });
   }
   private undone: Snap[] = [];
   mark(): void { this.past.push(this.snap()); if (this.past.length > 100) this.past.shift(); this.undone = this.future; this.future = []; }

@@ -331,3 +331,4 @@ textarea.field { min-height: 48px; height: 48px; resize: vertical; }
 .desk-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; } .desk-acts .ico { margin-left: auto; }
 .desk-state { padding: 3px 9px; border-radius: 7px; background: var(--fill); color: var(--soft); font-size: 12px; font-weight: 600; } .desk-state.ready, .desk-state.change { background: var(--accent); color: var(--text); } .desk-state.failed { background: #8c3a42; color: var(--text); }
 .desk-change { color: #e6c47a; }
+.tiles.clips { max-height: 190px; } .clips .tile img { width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 7px; display: block; } .clips .tile > span { overflow: hidden; text-overflow: ellipsis; }

@@ -1,9 +1,10 @@
 // Effects, transitions, word by word, templates and presets: ported from the app's OverlayCatalog, OverlayRules,
 // CaptionTransitions, CaptionWordEffects, CaptionTemplates, LookPresets, ElementRules.
 // Types, keys and option names are stored in projects: never rename.
+import { OWN, newFootage } from './footage.ts';
 import {
   CapKind, clone, getOv, newId, overrides, removeOv, setOv,
-  type Caption, type EffectMask, type OverlayEffect, type Placement, type TemplateLook, type ProjectDocument, type ProjectElement,
+  type Caption, type EffectMask, type Footage, type OverlayEffect, type Placement, type TemplateLook, type ProjectDocument, type ProjectElement,
 } from '../model/document.ts';
 import { cho, col, look, normalize, num, styleFrom, Values, type Field } from './style.ts';
 import { placeAll } from './captions.ts';
@@ -260,6 +261,7 @@ export interface Template {
   places: readonly TemplatePlace[];
   /** first = when the first caption starts, null = there is none yet. */
   elements(p: TemplatePlace, first?: number | null): Partial<ProjectElement>[];
+  /** Stock footage behind the text: the set it starts with. */ footage?: string;
   /** The rows of its effects, 0 = in front; its elements bring their own. */ rows?: Record<string, number>;
 }
 /** Text: centre, width, size; translation: centre height, width. */
@@ -344,6 +346,22 @@ export const TEMPLATES: readonly Template[] = [
       ['transition', { in: 'Fade', inTime: '0.6', out: 'Fade', outTime: '0.6', ...BOTH }],
     ],
   },
+  {
+    // The user's own idea (2026-12-26): only the ayah and its translation in the middle, stock footage behind them that changes with every ayah.
+    id: 'footage', name: 'Changing footage', wantsTranslation: true, footage: 'Nature',
+    arabic: { maxLines: '3', shadowOn: '1', shadowBlur: '14', shadowDistance: '1' }, translation: { size: '100', maxLines: '4', shadowOn: '1', shadowBlur: '10', shadowDistance: '1' },
+    places: [
+      { x: 0.5, y: 0.5, w: 0.8, size: 1.3, trY: 0, trW: 0.7, together: true },
+      { x: 0.5, y: 0.5, w: 0.88, size: 0.95, trY: 0, trW: 0.82, together: true },
+      { x: 0.5, y: 0.5, w: 0.88, size: 1, trY: 0, trW: 0.82, together: true },
+      { x: 0.5, y: 0.5, w: 0.9, size: 1.15, trY: 0, trW: 0.84, together: true },
+    ],
+    elements: () => [],
+    effects: [
+      ['fxDim', { layer: VIDEO_ONLY, shape: 'Even', amount: '38' }],
+      ['transition', { in: 'Fade', inTime: '0.5', out: 'Fade', outTime: '0.4', ...BOTH }],
+    ],
+  },
 ];
 /** Height of a picture for its width. */
 const tall = (doc: ProjectDocument, id: string): number => { const m = findMedia(doc, id); return m?.pixelWidth ? m.pixelHeight / m.pixelWidth : 1; };
@@ -401,6 +419,8 @@ export function applyTemplate(doc: ProjectDocument, t: Template, english: number
     return x;
   });
   doc.elements = [...doc.elements.filter(e => !(names && e.kind === 'surah') && !(e.mediaAssetId === FLOWER && !e.part) && !(e.part && (!madeOwn(e) || things.some(x => x.part === e.part)))), ...made];
+  // Footage somebody added themself stays; what a template brought goes with it. Put on again, the set and the own clips stay chosen.
+  if (t.footage) doc.footage = { ...newFootage(doc.footage?.set ?? t.footage, t.id), own: doc.footage?.own ?? [] }; else if (doc.footage?.made) doc.footage = null;
   doc.templateId = t.id;
   look.touch();
 }
@@ -411,10 +431,10 @@ const bringsSurah = (id: string): boolean => { const t = TEMPLATES.find(x => x.i
 export const brought = (doc: ProjectDocument, e: ProjectElement): boolean => !!e.made || !!e.part || e.mediaAssetId === FLOWER || (e.kind === 'surah' && bringsSurah(doc.templateId));
 /** Keeps how the template that is on looks now, with everything the user changed. */
 export function leaveTemplate(doc: ProjectDocument): void {
-  const { templateId: id, captionLook, captionPlacement, overlays, elements } = doc;
+  const { templateId: id, captionLook, captionPlacement, overlays, elements, footage } = doc;
   if (!id) return;
   const captions = doc.manualCaptions.map(({ id, arabicStyle, translationStyle, overlayStyle, hasPlacement, placement }) => ({ id, arabicStyle, translationStyle, overlayStyle, hasPlacement, placement }));
-  doc.templateLooks = [...doc.templateLooks.filter(l => l.id !== id), clone({ id, captionLook, captionPlacement, overlays, elements: elements.filter(e => brought(doc, e)), captions })];
+  doc.templateLooks = [...doc.templateLooks.filter(l => l.id !== id), clone({ id, captionLook, captionPlacement, overlays, elements: elements.filter(e => brought(doc, e)), footage: footage?.made ? footage : null, captions })];
 }
 /** Chosen by the user: as it was left the last time, else as it was made. The one that is on stays exactly as it is. */
 export function chooseTemplate(doc: ProjectDocument, t: Template, english: number): void {
@@ -430,6 +450,7 @@ export function chooseTemplate(doc: ProjectDocument, t: Template, english: numbe
   for (const c of doc.manualCaptions) { const { id: _, ...own } = was.captions.find(x => x.id === c.id) ?? { id: '', hasPlacement: false, placement: null }; Object.assign(c, own); }
   for (const e of was.elements) { const now = parts.find(q => q.part === e.part); if (now && !madeOwn(e)) { if (e.part === 'person') { doc.elements = [...mine, ...was.elements]; changePicture(doc, e, now.mediaAssetId); if (now.cutFrom) e.cutFrom = now.cutFrom; } else Object.assign(e, { text: now.text, mediaAssetId: now.mediaAssetId }); } }
   doc.elements = [...mine, ...was.elements];
+  if (was.footage || doc.footage?.made) doc.footage = was.footage ?? null;
   doc.templateId = t.id;
   look.touch();
 }
@@ -441,15 +462,16 @@ export function originalTemplate(doc: ProjectDocument, t: Template, english: num
 
 // ---------------------------------------------------------------- the user's own presets
 export interface Preset {
-  id: string; name: string; captionLook: ProjectDocument['captionLook']; overlays: OverlayEffect[]; captionPlacement: Placement; captionScript: number; elements: ProjectElement[];
+  id: string; name: string; captionLook: ProjectDocument['captionLook']; overlays: OverlayEffect[]; captionPlacement: Placement; captionScript: number; elements: ProjectElement[]; footage?: Footage | null;
 }
 export const capturePreset = (doc: ProjectDocument, name: string): Preset => clone({
   id: newId(), name: name.trim().slice(0, 40) || 'My look', captionLook: doc.captionLook, overlays: doc.overlays, captionPlacement: doc.captionPlacement,
-  captionScript: doc.captionScript, elements: doc.elements.filter(e => e.kind !== 'logo' || builtIn(e.mediaAssetId) || e.part === 'person').map(e => (builtIn(e.mediaAssetId) || e.kind !== 'logo' ? e : { ...e, mediaAssetId: PERSON, cutFrom: '' })),
+  footage: doc.footage && { ...doc.footage, own: [], picks: {}, cuts: null, set: doc.footage.set === OWN ? newFootage().set : doc.footage.set }, captionScript: doc.captionScript, elements: doc.elements.filter(e => e.kind !== 'logo' || builtIn(e.mediaAssetId) || e.part === 'person').map(e => (builtIn(e.mediaAssetId) || e.kind !== 'logo' ? e : { ...e, mediaAssetId: PERSON, cutFrom: '' })),
 });
 export function applyPreset(doc: ProjectDocument, preset: Preset): void {
   leaveTemplate(doc);
   const p = clone(preset);
+  if (p.footage) doc.footage = { ...p.footage, own: doc.footage?.own ?? [] }; else if (doc.footage?.made) doc.footage = null;
   doc.captionLook = p.captionLook;
   doc.captionScript = p.captionScript;
   dropOwnLooks(doc);

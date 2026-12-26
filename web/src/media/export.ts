@@ -1,5 +1,7 @@
 // MP4 export on the user's own device: every frame drawn by the same Compositor as the preview, encoded by the browser
 // (WebCodecs). Real progress, real failures: a file is only offered when it is finished.
+import { allClips, paint, type Layer } from './footage.ts';
+import { clipLength, scenesOf, showing, type Shot } from '../rules/footage.ts';
 import {
   AudioBufferSink, AudioSample, AudioSampleSource, BufferTarget, CanvasSink, CanvasSource, Mp4OutputFormat, Output, VideoSampleSink, canEncodeAudio,
   getFirstEncodableVideoCodec, type Input, type InputVideoTrack, type VideoSample,
@@ -27,6 +29,7 @@ export function defaultRate(doc: ProjectDocument): number {
   return [24000 / 1001, 24, 25, 30000 / 1001, 30, 50, 60000 / 1001, 60].find(x => Math.abs(x - r) < 0.006 * x) ?? 30;
 }
 export const defaultEdge = (doc: ProjectDocument): 720 | 1080 => {
+  if (doc.footage) return 1080;
   const m = doc.videoClips.map(c => findMedia(doc, c.mediaAssetId)).find(x => x && x.pixelWidth > 0);
   return m && Math.min(m.pixelWidth, m.pixelHeight) <= 720 ? 720 : 1080;
 };
@@ -155,6 +158,10 @@ export async function exportVideo(live: ProjectDocument, lib: Library, o: Export
   if (seconds <= 0) throw new Error('Add a video, image or audio clip first.');
   const missing = [...doc.videoClips, ...doc.audioClips].find(c => !lib.has(c.mediaAssetId));
   if (missing) throw new Error('A clip on the timeline has lost its media file. Delete it, then export again.');
+  const scenes = scenesOf(doc);
+  if (scenes.length) o.progress(0, 'Loading the background clips');
+  const stock = await allClips(doc, lib);
+  stop();
   o.progress(0, 'Loading fonts');
   await Promise.all([quran.loadScript(scriptOf(doc.captionScript)), doc.captionLook.translationId ? quran.loadTranslation(doc.captionLook.translationId) : null]);
   await Promise.all(doc.elements.filter(e => e.mediaAssetId.startsWith(BUILT_IN)).map(e => lib.builtIn(e.mediaAssetId)));
@@ -191,6 +198,18 @@ export async function exportVideo(live: ProjectDocument, lib: Library, o: Export
     const behind = b.kind === Backdrop.Image ? lib.still(b.mediaAssetId) : null;
     const loop = b.kind === Backdrop.Video ? findMedia(doc, b.mediaAssetId) : undefined;
     let sound = 0, last = '', serial = 0, told = 0;
+    // Stock footage: the same drawing as in the preview, each scene read in order.
+    const sheet = scenes.length ? new OffscreenCanvas(w, h).getContext('2d', { alpha: false })! : null;
+    let melted = '';
+    const shotOf = async (s: Shot | null): Promise<Layer | null> => {
+      if (!s) return null;
+      const key = `scene${s.scene}/${s.round}`;
+      let v = videos.get(key);
+      if (!v) { const len = clipLength(doc, s.clip); v = new ClipFrames({ id: key, mediaAssetId: '', sourceIn: 0, sourceOut: len, timelineStart: 0, layerIndex: 0, volume: 0, muted: true, transition: '', transitionLength: 0 }); videos.set(key, v); await v.open(stock.get(s.clip)!, 'a background clip'); }
+      const r = await v.at(s.at);
+      if (r.fresh) serial++;
+      return r.source ? { source: r.source as CanvasImageSource, w: v.size[0], h: v.size[1] } : null;
+    };
     for (let i = 0; i < total; i++) {
       stop();
       const time = i / o.rate, c = videoAt(doc, time);
@@ -203,7 +222,15 @@ export async function exportVideo(live: ProjectDocument, lib: Library, o: Export
         picture = r.source;
         size = v.size;
       };
-      if (hidden) { /* nothing of the video can be seen: it is not even read */ }
+      if (sheet) {
+        const s = showing(doc, scenes, time), live = [s.now, s.under].map(x => x && `scene${x.scene}/${x.round}`);
+        for (const [key, v] of videos) if (key.startsWith('scene') && !live.includes(key)) { v.close(); videos.delete(key); }
+        if (!hidden) {
+          const under = await shotOf(s.under), over = await shotOf(s.now), at = [serial, s.mix, s.now?.scene].join();
+          if (at !== melted) { melted = at; serial++; melted = [serial, s.mix, s.now?.scene].join(); paint(sheet, under, over, s.mix); }
+          picture = sheet.canvas; size = [w, h];
+        }
+      } else if (hidden) { /* nothing of the video can be seen: it is not even read */ }
       else if (c) {
         for (const [key, v] of videos) if (v.clip !== c && clipEnd(v.clip) <= time && key === v.clip.id) { v.close(); videos.delete(key); serial++; }
         const still = lib.still(c.mediaAssetId);
@@ -218,7 +245,7 @@ export async function exportVideo(live: ProjectDocument, lib: Library, o: Export
       const pose = caption && gpu.layout?.caption === caption ? motionKey(motionOf(gpu.layout, local)) : i;
       const whole = says ? framePose(doc, says.caps, says.map.toMedia(time)) : null;
       const key = [c?.id, serial, whole ? JSON.stringify(whole) : '', caption?.id, caption ? pose : '', doc.elements.length ? elementsKey(doc, time) : '', moves ? i : '', doc.overlays.map(o => Number(o.enabled && effectShows(o, time))).join('')].join('|');
-      if (key !== last) { gpu.render({ doc, time, picture, pictureSize: size, serial: picture ? serial * 1000 + (c ? doc.videoClips.indexOf(c) : 999) : 0, back: c ? '#000000' : back, caption, local, pose: whole }); last = caption && pose === i ? '' : key; }
+      if (key !== last) { gpu.render({ doc, time, picture, pictureSize: size, serial: picture ? serial * 1000 + (c && !sheet ? doc.videoClips.indexOf(c) : 999) : 0, back: c || sheet ? '#000000' : back, caption, local, pose: whole }); last = caption && pose === i ? '' : key; }
       if (gpu.lost) throw new Error('The graphics chip stopped. Close other tabs and try again.');
       await frames.add(time, 1 / o.rate);
       while (voice && sound < Math.min(seconds, time + 1)) { await mixed(voice, sounds, sound, Math.min(CHUNK, seconds - sound)); sound += CHUNK; }

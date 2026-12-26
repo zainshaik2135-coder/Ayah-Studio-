@@ -6,8 +6,8 @@ import { extname, join, normalize, sep } from 'node:path';
 import { context } from 'esbuild';
 import { assets, dist, options, web } from './bundle.mjs';
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
-const port = Number(process.argv.find(a => /^\d+$/.test(a)) ?? 8790), roots = [dist, join(web, 'public'), assets, ...(process.env.AYAH_TEST_MEDIA ? [process.env.AYAH_TEST_MEDIA] : [])];
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
+const port = Number(process.argv.find(a => /^\d+$/.test(a)) ?? 8790), roots = [dist, join(web, 'public'), assets, join(assets, '../footage/site'), /* stock clips: tools/footage.py */ ...(process.env.AYAH_TEST_MEDIA ? [process.env.AYAH_TEST_MEDIA] : [])];
 const ctx = await context({ ...options, sourcemap: true });
 await ctx.rebuild();
 await ctx.watch();

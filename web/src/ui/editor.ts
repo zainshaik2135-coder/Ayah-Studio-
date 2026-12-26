@@ -14,6 +14,8 @@ import { ImportError, type Library } from '../media/library.ts';
 import { cutOut } from '../media/cutout.ts';
 import { Player } from '../media/player.ts';
 import { store } from '../media/store.ts';
+import { FootagePlayer } from '../media/footage.ts';
+import { MINE, OWN, SCENE, STOCK, moveCut, removeCut, scenesOf } from '../rules/footage.ts';
 import { defaultEdge, defaultRate, exportSupported, exportVideo, framesAt, type Exported } from '../media/export.ts';
 import { CaptionsScreen } from './captionsScreen.ts';
 import { Modal, button, choices, colourPicker, colourRow, el, hands, iconButton, modalOpen, notice, numberRow, row, setIcon, setText, show, toast, toggle } from './kit.ts';
@@ -31,6 +33,7 @@ export class Editor {
   readonly lib: Library;
   readonly player: Player;
   captions: CaptionsScreen | null = null;
+  private readonly footage: FootagePlayer;
   private readonly gpu: Compositor;
   private readonly canvas = el<'canvas'>('canvas.picture');
   get canvas_(): HTMLElement { return this.canvas; }
@@ -81,14 +84,15 @@ export class Editor {
   private readonly off = new AbortController();
 
   readonly things: Things = {
-    things: () => { const { rows } = thingLayers(this.doc), row = (id: string) => rows.get(id) ?? 0; return [...this.doc.elements.map(e => ({ row: row(e.id), id: e.id, start: e.start, end: e.end, name: elementName(e), icon: e.kind === 'logo' ? 'image' as const : 'style' as const, effect: false, marks: e.move?.path.map(m => e.start + m.t) ?? [] })),
-      ...placedEffects(this.doc).map(o => ({ row: row(FX + effectKey(o)), id: FX + effectKey(o), start: o.start ?? 0, end: o.end ?? -1, name: effectLabel(this.doc, effectKey(o)), icon: 'effects' as const, effect: true }))]; },
+    things: () => { const { rows, count } = thingLayers(this.doc), row = (id: string) => rows.get(id) ?? 0; return [...this.doc.elements.map(e => ({ row: row(e.id), id: e.id, start: e.start, end: e.end, name: elementName(e), icon: e.kind === 'logo' ? 'image' as const : 'style' as const, effect: false, marks: e.move?.path.map(m => e.start + m.t) ?? [] })),
+      ...placedEffects(this.doc).map(o => ({ row: row(FX + effectKey(o)), id: FX + effectKey(o), start: o.start ?? 0, end: o.end ?? -1, name: effectLabel(this.doc, effectKey(o)), icon: 'effects' as const, effect: true })),
+      ...scenesOf(this.doc).map((s, i) => ({ row: count, id: SCENE + i, start: s.start, end: s.end, name: s.clip.startsWith(MINE) ? findMedia(this.doc, s.clip.slice(MINE.length))?.fileName ?? OWN : STOCK.find(x => x.id === s.clip)?.set ?? 'Footage', icon: 'video' as const, effect: false }))]; },
     last: () => this.player.end, thing: () => this.thing, pickThing: id => this.pickThing(id), trimThing: (id, edge) => this.trimThing(id, edge),
     holdThing: id => { this.player.pause(); this.selected = null; if (id.startsWith(FX)) chooseEffect(id.slice(FX.length)); this.thingHost.select(id); }, moveThing: (id, start, end, row, fresh) => this.moveThing(id, start, end, row, fresh),
   };
   readonly thingHost: ElementHost = {
     still: id => this.lib.still(id), picture: () => this.rawPicture(),
-    doc: () => this.doc, edit: (k, f) => this.editThing(k, f), time: () => this.player.time, pickLogo: d => this.pickLogo(d), cutOut: (id, quiet, d) => void this.cutOut(id, quiet, d), selected: () => this.thing,
+    doc: () => this.doc, edit: (k, f) => this.editThing(k, f), time: () => this.player.time, pickLogo: d => this.pickLogo(d), pickVideo: d => this.pickImage('video/*', d, MediaKind.Video), cutOut: (id, quiet, d) => void this.cutOut(id, quiet, d), selected: () => this.thing,
     seek: t => { this.stopWatch(); this.player.pause(); this.player.seekTo(T.clamp(t, 0, this.player.end)); this.stale = true; }, watch: (from, to) => this.watch(from, to), playing: () => this.player.playing, end: () => this.player.end,
     select: id => { this.thing = id; this.redraw(); this.timeline.dirty = true; if (this.captions) this.captions.timeline.dirty = true; },
   };
@@ -104,6 +108,9 @@ export class Editor {
     this.leave = leave;
     this.player = new Player(doc, lib);
     this.gpu = new Compositor(this.canvas, lib.still);
+    this.footage = new FootagePlayer(lib);
+    this.footage.onchange = () => { this.stale = true; };
+    this.footage.onfail = why => { if (this.lostClip++ === 0) toast(why, true); };
     this.player.onstop = why => { if (why) toast(why, true); this.stale = true; };
     lib.onchange = () => { this.timeline.dirty = true; if (this.captions) this.captions.timeline.dirty = true; this.stale = true; };
     Object.assign(this.backdropVideo, { muted: true, loop: true, playsInline: true });
@@ -141,6 +148,7 @@ export class Editor {
     elementFonts(doc).forEach(fontReady);
     this.raf = requestAnimationFrame(this.tick);
   }
+  private lostClip = 0;
   private readonly fontArrived = () => { this.stale = true; this.captions?.fontsChanged(); };
 
   // ---------------------------------------------------------------- screens
@@ -311,7 +319,7 @@ export class Editor {
     this.close();
     this.leave();
   }
-  close(): void { cancelAnimationFrame(this.raf); this.off.abort(); fonts.onload.delete(this.fontArrived); this.player.close(); this.backdropVideo.removeAttribute('src'); this.lib.close(); this.gpu.dispose(); this.root.remove(); }
+  close(): void { cancelAnimationFrame(this.raf); this.off.abort(); fonts.onload.delete(this.fontArrived); this.player.close(); this.footage.close(); this.backdropVideo.removeAttribute('src'); this.lib.close(); this.gpu.dispose(); this.root.remove(); }
 
   // ---------------------------------------------------------------- time
   beginScrub(): void { this.player.beginScrub(); }
@@ -522,7 +530,9 @@ export class Editor {
     return { picture: null, size: [1, 1], serial: 0 };
   }
   rawPicture(): Pick<FrameInput, 'picture' | 'pictureSize' | 'serial' | 'back'> | null {
-    const p = this.player.picture(), b = this.doc.captionBackdrop.colour;
+    const b = this.doc.captionBackdrop.colour;
+    if (this.doc.footage) { const f = this.footage.picture(this.doc, this.player.time, this.canvas.width, this.canvas.height, this.player.playing, this.player.speed); return { picture: f?.source ?? null, pictureSize: [this.canvas.width, this.canvas.height], serial: f?.serial ?? 0, back: '#000000' }; }
+    const p = this.player.picture();
     if (p) return { picture: p.source, pictureSize: p.size, serial: p.serial, back: '#000000' };
     const d = this.backdrop();
     return { picture: d.picture, pictureSize: d.size, serial: d.serial, back: '#' + [b.r, b.g, b.b].map(v => v.toString(16).padStart(2, '0')).join('') };
@@ -626,7 +636,7 @@ export class Editor {
     if (id.startsWith(FX) && !inOthers(id.slice(FX.length))) { chooseEffect(id.slice(FX.length)); if (this.captions) this.captions.openEffect(); else if (this.effects) this.effects.rebuild(); else this.section('effects'); this.fillTools(); return; }
     if (this.captions) this.captions.openOthers(); else if (this.elements) this.elements.build(); else this.section('text');
   }
-  private timesOf(id: string): { start?: number; end?: number } | undefined { return this.effectOf(id) ?? this.doc.elements.find(x => x.id === id); }
+  private timesOf(id: string): { start?: number; end?: number } | undefined { if (id.startsWith(SCENE)) return scenesOf(this.doc)[Number(id.slice(SCENE.length))]; return this.effectOf(id) ?? this.doc.elements.find(x => x.id === id); }
   /** Picked while the playhead is elsewhere: it goes to where the thing shows, so that its box stands on the picture. */
   private showThing(id: string): void {
     const e = this.timesOf(id), t = this.player.time, clip = this.captions?.clip, last = clip ? clipEnd(clip) : this.player.end;
@@ -641,6 +651,7 @@ export class Editor {
   private moveThing(id: string, start: number, end: number, row: number, fresh: boolean): void {
     const e = this.timesOf(id), before = this.snap(), caps = this.captions;
     if (!e) return;
+    if (id.startsWith(SCENE)) { if (Math.abs(start - e.start!) > 0.02) this.editThing(id + 'move' + performance.now(), () => moveCut(this.doc, Number(id.slice(SCENE.length)), start)); this.redraw(); return; }
     if (start < 0.02) start = 0;
     if (end >= this.player.end - 0.02) end = -1; // to the very end, however long the video gets
     if (caps) caps.session.mark();
@@ -650,6 +661,7 @@ export class Editor {
     this.touched();
   }
   private trimThing(id: string, edge: T.Edge): Drag | null {
+    if (id.startsWith(SCENE)) return this.trimScene(id, edge);
     const e = this.timesOf(id) as { start: number; end: number } | undefined;
     if (!e) return null;
     e.start ??= 0; e.end ??= -1;
@@ -673,6 +685,19 @@ export class Editor {
         if (caps) caps.changed = true; else this.remember(before);
         this.touched();
       },
+    };
+  }
+  /** Another moment for the change at one end of a scene. */
+  private trimScene(id: string, edge: T.Edge): Drag | null {
+    const i = Number(id.slice(SCENE.length)) + (edge === 'end' ? 1 : 0), was = this.doc.footage && structuredClone(this.doc.footage), before = this.snap(), caps = this.captions;
+    if (!was || i < 1 || i >= scenesOf(this.doc).length) return null; // the video's own start and end
+    let marked = false;
+    this.thingHost.select(id);
+    this.player.pause();
+    return {
+      scroll: true,
+      move: t => { if (!marked) { marked = true; if (caps) caps.session.mark(); } moveCut(this.doc, i, t); this.redraw(); },
+      end: ok => { if (!marked) return; if (!ok) { this.doc.footage = was; if (caps) caps.session.unmark(); this.redraw(); return; } if (caps) caps.changed = true; else this.remember(before); this.touched(); },
     };
   }
   private effectOf(id: string | null): OverlayEffect | undefined { return id?.startsWith(FX) ? this.doc.overlays.find(o => effectKey(o) === id.slice(FX.length)) : undefined; }
@@ -701,7 +726,7 @@ export class Editor {
   changeMask(id: string, change: (m: EffectMask) => void): void { this.editThing(id + 'drag', () => { const o = this.effectOf(id); if (o && isCamera(o.type)) { const k = effectKey(o), m = cameraBox(this.doc, k, cameraView.side); change(m); shapeCamera(this.doc, k, cameraView.side, m); } else if (o && isFrame(o.type)) { const k = effectKey(o), m = frameShape(this.doc, k); change(m); shapeFrame(this.doc, k, m); } else if (o) { change((o.mask ??= wholeMask(this.aspect))); look.touch(); } }); }
   /** Let go over the whole picture again = the whole video again. */
   settleMask(id: string): void { const o = this.effectOf(id); if (o?.mask && coversAll(o.mask, this.aspect)) { delete o.mask; look.touch(); this.touched(); } }
-  private removeThing(): void { const id = this.thing, fx = this.effectOf(id); this.editThing('delete' + id, () => { if (fx) removeEffect(this.doc, effectKey(fx)); else this.doc.elements = this.doc.elements.filter(x => x.id !== id); }); this.thingHost.select(null); }
+  private removeThing(): void { const id = this.thing, fx = this.effectOf(id); if (id?.startsWith(SCENE)) { this.editThing('delete' + id + performance.now(), () => removeCut(this.doc, Number(id.slice(SCENE.length)))); this.thingHost.select(null); return; } this.editThing('delete' + id, () => { if (fx) removeEffect(this.doc, effectKey(fx)); else this.doc.elements = this.doc.elements.filter(x => x.id !== id); }); this.thingHost.select(null); }
   private thingRoom = -1;
   /** The timelines grow by the rows of texts and logos (three at most, more scroll). */
   private roomForThings(): void { const n = Math.min(3, rowCount(this.things.things())) * THING; if (n !== this.thingRoom) { this.thingRoom = n; this.root.style.setProperty('--things', n + 'px'); } }
