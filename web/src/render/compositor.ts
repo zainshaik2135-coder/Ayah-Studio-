@@ -2,22 +2,25 @@
 // sweep, glitch). The app's own shaders (generated/shaders.json). Preview and export each have a Compositor and give it the
 // same inputs, so they give the same frame. Everything moves with the timeline time only.
 import shaderText from '../generated/shaders.json';
-import { getOv, type Caption, type EffectMask, type ProjectDocument, type ProjectElement } from '../model/document.ts';
-import { Effect, effectDef, effectKey, effectKeys, effectOnNow, effectShows, EFFECTS, TEXT_ONLY, picksTarget, elementLight, resolveEffect, sampleEffect, type EffectDef } from '../rules/effects.ts';
+import { getOv, type Caption, type EffectMask, type OverlayEffect, type ProjectDocument, type ProjectElement } from '../model/document.ts';
+import { CAMERA, surahOf, Effect, effectDef, effectKey, effectKeys, effectOnNow, effectShows, EFFECTS, TEXT_ONLY, picksTarget, elementLight, resolveEffect, sampleEffect, type EffectDef } from '../rules/effects.ts';
 import { look } from '../rules/style.ts';
 import { FX, drawOrder, thingLayers, type Step } from '../rules/layers.ts';
 import { HEAD, NATURE as GROWN, SHEET, noisePixels, rainSheet } from './natureFx.ts';
 import { LOOKS } from './lookFx.ts';
 import { FILMS } from './filmFx.ts';
+import { CAMERAS_FX } from './cameraFx.ts';
+import { cameraAt, isMoved, thingPose } from '../rules/moves.ts';
 import { DUST } from './dustFx.ts';
 import { glowLevels, GLOWS } from './glowFx.ts';
 import { CRACK_H, CRACK_W, cracks, frost, FROST_H, FROST_W, ICE, ice, lightWater, SHAPES3, WATERS } from './waterFx.ts';
 import { FADE_COLOUR, endsAt, projectEnd, shotAt, transitionAt } from '../rules/timeline.ts';
-import { drawArabic, drawElement, drawTranslation, elementsKey, inColour, layoutCaption, layoutKey, motionKey, motionOf, type Layout, type Pictures, type Rect, turned } from './captionDraw.ts';
+import { fonts } from '../quran/quran.ts';
+import { drawArabic, drawElement, drawTranslation, elementsKey, inColour, layoutCaption, layoutKey, motionKey, motionOf, thingTile, type Layout, type Pictures, type Rect, turned } from './captionDraw.ts';
 import type { Placement } from '../model/document.ts';
 import type { Pose } from '../rules/motion.ts';
 
-const NATURE: Record<string, string> = { ...GROWN, ...LOOKS, ...WATERS, ...GLOWS, ...FILMS, ...DUST };
+const NATURE: Record<string, string> = { ...GROWN, ...LOOKS, ...WATERS, ...GLOWS, ...FILMS, ...DUST, ...CAMERAS_FX };
 // While the preview moves on a slow device (Compositor.detail < 1): how each effect may be worked out smaller.
 // light = adds light or small changes: only the difference it makes is taken from a small copy, so what lies under stays sharp.
 // All others (blurs, fire, rain on glass, bends, whatever covers the picture) stay at full size: a small copy of the picture is never stretched
@@ -145,6 +148,8 @@ export interface FrameInput {
   placement?: Placement | undefined;
   /** How the whole frame stands (rules/motion framePose); null = at rest. */
   pose?: Pose | null;
+  /** A preview that stands still: things stand where the user put them, not half on their way in. */ still?: boolean;
+  /** The effect that is left out: the camera whose view the user is choosing on the whole picture. */ skip?: string | undefined;
 }
 
 export class Compositor {
@@ -440,6 +445,7 @@ export class Compositor {
   }
   private upload(tex: WebGLTexture, src: Picture): void {
     const gl = this.gl;
+    if (src instanceof ImageBitmap) { const c = new OffscreenCanvas(src.width, src.height); c.getContext('2d')!.drawImage(src, 0, 0); src = c; } // browsers do not turn a bitmap over: photos stood on their head
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
@@ -538,6 +544,27 @@ export class Compositor {
     this.shapes('sprite', dst, { _MainTex: s.tex, _At: [e.x * dst.w, e.y * dst.h, W / 2, (W * s.h) / s.w / 2], _Turn: [Math.cos(a), Math.sin(a), e.opacity * light, 0], _Frame: [dst.w, dst.h, 0, 0] }, 6);
     gl.disable(gl.BLEND);
   }
+  /** Things that move: drawn once each, then only placed anew. */
+  private readonly tiles = new Map<string, { tex: WebGLTexture; w: number; h: number; scale: number; key: string }>();
+  private moving(doc: ProjectDocument, e: ProjectElement, dst: Target, time: number, end: number, live: boolean): void {
+    const gl = this.gl, { move, x: _x, y: _y, opacity: _o, angle: _a, start: _s, end: _e, layer: _l, spin: _p, ...looks } = e, big = move?.path.length ? Math.max(...move.path.map(m => m.size)) : e.size;
+    const key = JSON.stringify([looks, big, e.kind === 'surah' ? surahOf(doc, e) : 0, fonts.version, dst.w, dst.h]);
+    let s = this.tiles.get(e.id);
+    if (s?.key !== key) {
+      const t = thingTile(doc, e, dst.w, dst.h, this.pictures);
+      if (!t) return;
+      const tex = s?.tex ?? this.texture();
+      this.upload(tex, t.canvas);
+      gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      this.tiles.set(e.id, (s = { tex, w: t.canvas.width, h: t.canvas.height, scale: t.scale, key }));
+      for (const [id, x] of this.tiles) if (id !== e.id && !doc.elements.some(q => q.id === id)) { gl.deleteTexture(x.tex); this.tiles.delete(id); }
+    }
+    const p = thingPose(e, time, end, live), side = Math.min(dst.w, dst.h), k = Math.max(0.1, p.size) / Math.max(0.1, e.size) / s.scale, a = ((p.angle + turned(e, time)) * Math.PI) / 180, light = Math.min(1, Math.max(0, p.alpha)) * e.opacity * elementLight(e, time, end);
+    if (light <= 0.001 || !p.sx || !p.sy) return;
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    this.shapes('sprite', dst, { _MainTex: s.tex, _At: [p.x * dst.w + p.dx * side, p.y * dst.h + p.dy * side, (s.w * k * p.sx) / 2, (s.h * k * p.sy) / 2], _Turn: [Math.cos(a), Math.sin(a), light, 0], _Frame: [dst.w, dst.h, 0, 0] }, 6);
+    gl.disable(gl.BLEND);
+  }
   private apply(e: Effect, src: Target, t: { [k: string]: number }, zoom = 1, lin = false): Target {
     const { w, h } = src, m = e.mask, shape = m && { _At: [m.x, 1 - m.y, m.w, m.h], _Look: [m.feather, m.round, m.opacity, 0], _Shape: SHAPES.indexOf(m.shape), _Sides: Math.max(3, m.sides), _Angle: (m.angle * Math.PI) / 180, _Aspect: w / h, _Linear: lin ? 1 : 0, _Invert: m.invert ? 1 : 0, _Px: 1.5 / Math.min(w, h) };
     if (this.fixed && e.def.type !== 'nv8Bit') { // (its palette is slower written in)
@@ -568,6 +595,7 @@ export class Compositor {
       const g = this.grain(), k = 1080 / Math.min(w, h), now = t['_T'] ?? 0, more: Record<string, V> = {}, used: Target[] = [];
       let key = e.def.type;
       if (e.def.type === 'nvGlow') { const l = this.light(src, v, w * k, h * k); used.push(l.light); Object.assign(more, { _Light: l.light.tex, _Texel: l.texel, _Spread: l.spread, ...(l.flat ? { _Flat: l.flat, _HasFlat: src.flat ? 2 : 1 } : {}) }); if (!this.slowWay) key = 'nvGlowFast'; }
+      else if (e.def.type === CAMERA) { const c = cameraAt(e, now, now + (t['_UntilEnd'] ?? 0)), a = (c.angle * Math.PI) / 180; more['_Cam'] = [c.x, c.y, c.zoom, 0]; more['_Tilt'] = [Math.cos(a), Math.sin(a), 0, 0]; }
       else if (e.def.type === 'nvFrost2') { this.frost ??= { ice: this.image(ICE, ICE, ice(), true), grown: this.image(FROST_W, FROST_H, frost(), false) }; more['_IceTex'] = this.frost.ice; more['_FrostTex'] = this.frost.grown; }
       else if (e.def.type === 'nvCrackedGlass') more['_CrackTex'] = this.crack ??= this.image(CRACK_W, CRACK_H, cracks(), false);
       else if (e.def.type === 'nvRandomRipples') more['_Pond'] = this.pond(v, w, h, now);
@@ -742,14 +770,15 @@ export class Compositor {
   }
   /** Texts, logos and effects from back to front. `sheet` = the first sheet they may use, `last` = nothing is drawn after them. */
   private steps(list: readonly Step[], frame: Target, input: FrameInput, t: { [k: string]: number }, sheet: number, last: boolean): Target {
-    const { doc, time } = input, { w, h } = frame, end = projectEnd(doc), turns = (s: Step | undefined): boolean => s?.element?.kind === 'logo' && !!s.element.spin && !s.element.glow, alone = (s: Step | undefined): boolean => !!(s?.element?.fadeIn || s?.element?.fadeOut || (s?.element?.spin && s.element.glow)); // one that comes and goes has a sheet to itself: written once, laid on fainter
+    const { doc, time } = input, { w, h } = frame, end = projectEnd(doc), turns = (s: Step | undefined): boolean => !!s?.element && (isMoved(s.element) || (s.element.kind === 'logo' && !!s.element.spin && !s.element.glow)), alone = (s: Step | undefined): boolean => !!(s?.element?.fadeIn || s?.element?.fadeOut || (s?.element?.spin && s.element.glow)); // one that comes and goes has a sheet to itself: written once, laid on fainter
     for (let i = 0; i < list.length;) {
       let n = i + 1;
       const s = list[i]!;
       if (s.effect) {
         while (list[n]?.effect) n++;
         frame = this.chain(list.slice(i, n).map(x => resolveEffect(doc, effectKey(x.effect!))), frame, t, last && n === list.length);
-      } else if (turns(s)) this.sprite(s.element, frame, time, elementLight(s.element, time, end));
+      } else if (isMoved(s.element)) this.moving(doc, s.element, frame, time, end, !input.still);
+      else if (turns(s)) this.sprite(s.element, frame, time, elementLight(s.element, time, end));
       else {
         while (list[n]?.element && !turns(list[n]) && !alone(s) && !alone(list[n])) n++;
         const on = list.slice(i, n).map(x => x.element!), my = (this.things[sheet + i] ??= { sheet: this.newSheet(), at: null });
@@ -769,7 +798,9 @@ export class Compositor {
   render(input: FrameInput): void {
     if (this.lost) return;
     const { doc, time } = input, w = this.canvas.width, h = this.canvas.height;
-    const order = drawOrder(doc, time), under = order.video.map(o => resolveEffect(doc, effectKey(o))), cover = this.slowWay ? -1 : under.findLastIndex(hides);
+    const order = drawOrder(doc, time), kept = <T extends { effect?: OverlayEffect | undefined }>(l: T[]) => (input.skip ? l.filter(x => !x.effect || effectKey(x.effect) !== input.skip) : l);
+    if (input.skip) { order.video = order.video.filter(o => effectKey(o) !== input.skip); order.below = kept(order.below); order.above = kept(order.above); }
+    const under = order.video.map(o => resolveEffect(doc, effectKey(o))), cover = this.slowWay ? -1 : under.findLastIndex(hides);
     let frame: Target;
     if (cover >= 0) { frame = this.take(w, h); const gl = this.gl, c = gamma(under[cover]!.raw('fill_color2')); gl.bindFramebuffer(gl.FRAMEBUFFER, frame.fb); gl.clearColor(c[0]!, c[1]!, c[2]!, 1); gl.clear(gl.COLOR_BUFFER_BIT); } // a full colour hides whatever is below it
     else frame = this.fit(input, w, h);
@@ -809,7 +840,7 @@ export class Compositor {
     const keys = on.flatMap(d => [['nvRaindropPro', 'nvSnowFlake', 'nvFireFlies', 'nvStarChain', 'nvSmoke'].includes(d.type) ? '' : MANY.has(d.type) ? d.type + '+flat' : NATURE[d.type] ? d.type : d.pass >= 0 ? (d.node ? 'AyahNodeFx.' : 'AyahVideoFx.') + d.pass : '', ...(parts[d.type] ?? []), ...(BENDS.includes(d.type) ? [d.type + 'Map', 'warp'] : [])]);
     for (const o of doc.overlays) if (o.enabled && o.mask) for (const k of [...keys]) if (k && NATURE[k] && (k.startsWith(o.type) || (k === 'warp' && BENDS.includes(o.type)) || (k === 'flakesOn' && o.type === 'nvSnowFlake')) && !k.endsWith('Map')) keys.push(k + '+mask');
     if (on.length) keys.push('merge', 'faint', 'copy');
-    if (doc.elements.some(e => e.spin)) keys.push('sprite');
+    if (doc.elements.some(e => e.spin || isMoved(e))) keys.push('sprite');
     const next = keys.find(k => k && (SHADERS[k] || SHAPES3[k] || NATURE[k] || k.endsWith('+mask') || k.endsWith('+flat') || k === 'copy') && !this.programs.has(k));
     if (!next) return false;
     try { this.program(next); } catch (e) { console.warn(e); }
@@ -840,4 +871,4 @@ export const hides = (e: Effect): boolean => e.def.type === 'nvFillColor' && e.r
 const SHARED = EFFECTS.filter(picksTarget).sort((a, b) => a.slot - b.slot);
 /** The picture changes with time though nothing in it was edited. */
 export const movesByItself = (doc: ProjectDocument): boolean =>
-  doc.overlays.some(o => o.enabled && effectDef(o.type)?.moves) || doc.elements.some(e => e.spin || e.fadeIn || e.fadeOut) || doc.videoClips.some(c => c.transition) || doc.ends.fadeIn > 0 || doc.ends.fadeOut > 0 || doc.manualCaptions.some(c => c.overlayStyle.values.some(v => v.value === '1' && v.key.endsWith('/on')));
+  doc.overlays.some(o => o.enabled && effectDef(o.type)?.moves) || doc.elements.some(e => e.spin || e.fadeIn || e.fadeOut) /* (things that move say it in elementsKey) */ || doc.videoClips.some(c => c.transition) || doc.ends.fadeIn > 0 || doc.ends.fadeOut > 0 || doc.manualCaptions.some(c => c.overlayStyle.values.some(v => v.value === '1' && v.key.endsWith('/on')));

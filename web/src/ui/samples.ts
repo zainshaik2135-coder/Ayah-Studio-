@@ -1,6 +1,7 @@
 // The boxes that add something in the Others section: each shows what it adds, drawn as it is drawn on the video.
 import type { ProjectDocument, ProjectElement } from '../model/document.ts';
-import { STICKERS, newElement, surahOf } from '../rules/effects.ts';
+import { CAMERA, Effect, STICKERS, effectDef, newElement, sampleEffect, surahOf } from '../rules/effects.ts';
+import { CAMERAS, cameraAt } from '../rules/moves.ts';
 import { drawElement } from '../render/captionDraw.ts';
 import type { FrameInput } from '../render/compositor.ts';
 import { el } from './kit.ts';
@@ -11,7 +12,7 @@ type Ctx = CanvasRenderingContext2D;
 const W = 168, H = 104;
 
 /** The user's own picture over all of a box, else a quiet stand-in. */
-function backdrop(g: Ctx, p: Pic, x: number, y: number, w: number, h: number): void {
+export function backdrop(g: Ctx, p: Pic, x: number, y: number, w: number, h: number): void {
   const sky = g.createLinearGradient(0, y, 0, y + h);
   sky.addColorStop(0, '#5d7f93'); sky.addColorStop(1, '#c9a677');
   g.fillStyle = sky;
@@ -56,7 +57,7 @@ export class Samples {
   private readonly h: SampleHost;
   private seen = '';
   private last = 0;
-  constructor(h: SampleHost, add: { thing(kind: ProjectElement['kind'], sticker?: (typeof STICKERS)[number]): void; frame(): void }) {
+  constructor(h: SampleHost, add: { thing(kind: ProjectElement['kind'], sticker?: (typeof STICKERS)[number]): void; frame(): void; camera(): void }) {
     this.h = h;
     const kind = (label: string, look: Partial<ProjectElement> & { kind: ProjectElement['kind'] }) => this.box(label, g => thing(g, h, look), () => add.thing(look.kind));
     kind('Surah', { kind: 'surah' });
@@ -66,6 +67,7 @@ export class Samples {
     this.box('Picture', g => picture(g, h.picture()), () => add.thing('logo'));
     for (const s of STICKERS) this.box(s.name, g => thing(g, h, { ...s.look, kind: 'logo', mediaAssetId: s.id }), () => add.thing('logo', s));
     this.box('New frame', g => frame(g, h.picture()), () => add.frame());
+    this.box('Camera', g => { backdrop(g, h.picture(), 0, 0, W, H); g.strokeStyle = '#fff'; g.lineWidth = 3; g.setLineDash([7, 5]); g.strokeRect(W * 0.3, H * 0.28, W * 0.4, H * 0.4); g.setLineDash([]); g.beginPath(); for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) { g.moveTo(W * (0.06 + 0.88 * x), H * (0.08 + 0.84 * y)); g.lineTo(W * (0.25 + 0.5 * x), H * (0.24 + 0.48 * y)); } g.stroke(); return true; }, () => add.camera());
     this.tick();
   }
   private box(label: string, draw: (g: Ctx) => boolean, act: () => void): void {
@@ -84,5 +86,42 @@ export class Samples {
     const p = this.h.picture(), key = [surahOf(this.h.doc(), newElement('surah')), !!p?.picture, p?.pictureSize].join();
     if (key !== this.seen) { this.seen = key; for (const b of this.boxes) b.done = false; }
     for (const b of this.boxes) if (!b.done) { b.g.reset(); b.g.fillStyle = '#101012'; b.g.fillRect(0, 0, W, H); b.done = b.draw(b.g); }
+  }
+}
+
+/** The camera moves, each played on the user's own picture. */
+export class CameraTiles {
+  readonly root = el('div.tiles');
+  private readonly boxes: { name: string; g: Ctx; b: HTMLElement; e: Effect }[];
+  private readonly h: SampleHost;
+  private readonly pic = document.createElement('canvas');
+  private last = 0;
+  constructor(h: SampleHost, names: readonly string[], pick: (name: string) => void) {
+    this.h = h;
+    Object.assign(this.pic, { width: W, height: H });
+    this.boxes = names.map(name => {
+      const canvas = el<'canvas'>('canvas'), b = el<'button'>('button.tile', canvas, el('span', name)), d = effectDef(CAMERA)!;
+      Object.assign(canvas, { width: W, height: H });
+      b.type = 'button';
+      b.onclick = () => pick(name);
+      return { name, g: canvas.getContext('2d')!, b, e: new Effect(d, true, { ...sampleEffect(d).map, ...CAMERAS[name] }) };
+    });
+    this.root.append(...this.boxes.map(x => x.b));
+  }
+  set(now: string): void { for (const x of this.boxes) x.b.classList.toggle('on', x.name === now); }
+  tick(still: boolean): void {
+    const now = performance.now();
+    if (still || now - this.last < 40 || !this.root.isConnected) return;
+    this.last = now;
+    const view = this.root.getBoundingClientRect(), g0 = this.pic.getContext('2d')!, t = (now / 1000) % 3;
+    backdrop(g0, this.h.picture(), 0, 0, W, H);
+    for (const { g, b, e } of this.boxes) {
+      const r = b.getBoundingClientRect();
+      if (r.bottom < view.top || r.top > view.bottom) continue;
+      const c = cameraAt(e, Math.min(2.4, t), 2.4);
+      g.reset();
+      g.translate(W / 2, H / 2); g.scale(c.zoom, c.zoom); g.rotate((-c.angle * Math.PI) / 180);
+      g.drawImage(this.pic, -c.x * W, -c.y * H);
+    }
   }
 }

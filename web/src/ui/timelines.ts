@@ -16,7 +16,7 @@ const FONT = '"inter-regular", system-ui, sans-serif';
 export interface Drag { move(time: number, y: number, x: number): void; end(commit: boolean): void; scroll?: boolean }
 /** The surah name, reciter, own texts, logos and effects: blocks in layers of their own (row 0 = the top one = in
  *  front), on both timelines. end -1 = to the end. */
-export interface Thing { id: string; start: number; end: number; name: string; icon: IconName; effect: boolean; row: number }
+export interface Thing { id: string; start: number; end: number; name: string; icon: IconName; effect: boolean; row: number; /** The moments of its own points. */ marks?: readonly number[] }
 export interface Things {
   things(): readonly Thing[]; /** The project's end. */ last(): number;
   thing(): string | null; pickThing(id: string | null): void; trimThing(id: string, edge: Edge): Drag | null;
@@ -249,6 +249,11 @@ abstract class TimeCanvas {
         g.fillText(e.name, left + px + 6, top + tall / 2 + 0.5);
       }
       g.restore();
+      if (e.marks?.length && tall > 8) { // the points of its way
+        const d = Math.min(4.5, tall / 4);
+        for (const m of e.marks) { const x = this.x((ghost ? m - (held?.start ?? 0) + e.start : m) + shift) + dx, y0 = top + tall / 2; if (x < a - 1 || x > a + w + 1) continue; g.save(); g.translate(x, y0); g.rotate(Math.PI / 4); g.fillStyle = C.head; g.strokeStyle = '#101012'; g.lineWidth = 1.5; g.fillRect(-d, -d, d * 2, d * 2); g.strokeRect(-d, -d, d * 2, d * 2); g.restore(); }
+        g.beginPath(); g.roundRect(a, top, w, tall, Math.min(6, tall / 3));
+      }
       if (lit) { g.strokeStyle = C.text; g.lineWidth = 2; g.stroke(); if (!q) this.grips(g, a, a + w, top, tall); }
       g.restore();
     }

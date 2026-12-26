@@ -4,9 +4,10 @@ import { Backdrop, CapKind, MediaKind, clipEnd, findMedia, newClip, type Caption
 import * as T from '../rules/timeline.ts';
 import { ClipMap, captionsOf, shownAt } from '../rules/captions.ts';
 import { look } from '../rules/style.ts';
-import { EFFECTS, TEMPLATES, applyTemplate, coversAll, frameShape, isFrame, shapeFrame, effectDef, effectKey, effectLabel, effectShows, placedEffects, removeEffect, wholeMask } from '../rules/effects.ts';
+import { EFFECTS, TEMPLATES, applyTemplate, coversAll, frameShape, isFrame, shapeFrame, effectDef, effectKey, effectLabel, effectShows, inOthers, isCamera, placedEffects, removeEffect, wholeMask } from '../rules/effects.ts';
 import { FX, drawOrder, moveThing, roomFor, settleLayers, thingLayers } from '../rules/layers.ts';
-import { elementFonts, drawElement, layoutCaption, type Layout, type Rect } from '../render/captionDraw.ts';
+import { cameraBox, keepPoints, placeOf, putThing, shapeCamera, type Place } from '../rules/moves.ts';
+import { elementFonts, layoutCaption, thingRect, type Layout, type Rect } from '../render/captionDraw.ts';
 import { Compositor, type FrameInput } from '../render/compositor.ts';
 import { fontReady, fonts, quran, scriptOf } from '../quran/quran.ts';
 import { ImportError, type Library } from '../media/library.ts';
@@ -16,7 +17,7 @@ import { store } from '../media/store.ts';
 import { defaultEdge, defaultRate, exportSupported, exportVideo, framesAt, type Exported } from '../media/export.ts';
 import { CaptionsScreen } from './captionsScreen.ts';
 import { Modal, button, choices, colourPicker, colourRow, el, hands, iconButton, modalOpen, notice, numberRow, row, setIcon, setText, show, toast, toggle } from './kit.ts';
-import { EffectsPanel, ElementsPanel, chooseEffect, elementName, independent, type ElementHost, type PanelHost } from './panels.ts';
+import { EffectsPanel, ElementsPanel, cameraView, chooseEffect, elementName, independent, type ElementHost, type PanelHost } from './panels.ts';
 import { MainTimeline, THING, rowCount, zoomButtons, type Drag, type Things } from './timelines.ts';
 import { framePose, type Pose } from '../rules/motion.ts';
 
@@ -80,7 +81,7 @@ export class Editor {
   private readonly off = new AbortController();
 
   readonly things: Things = {
-    things: () => { const { rows } = thingLayers(this.doc), row = (id: string) => rows.get(id) ?? 0; return [...this.doc.elements.map(e => ({ row: row(e.id), id: e.id, start: e.start, end: e.end, name: elementName(e), icon: e.kind === 'logo' ? 'image' as const : 'style' as const, effect: false })),
+    things: () => { const { rows } = thingLayers(this.doc), row = (id: string) => rows.get(id) ?? 0; return [...this.doc.elements.map(e => ({ row: row(e.id), id: e.id, start: e.start, end: e.end, name: elementName(e), icon: e.kind === 'logo' ? 'image' as const : 'style' as const, effect: false, marks: e.move?.path.map(m => e.start + m.t) ?? [] })),
       ...placedEffects(this.doc).map(o => ({ row: row(FX + effectKey(o)), id: FX + effectKey(o), start: o.start ?? 0, end: o.end ?? -1, name: effectLabel(this.doc, effectKey(o)), icon: 'effects' as const, effect: true }))]; },
     last: () => this.player.end, thing: () => this.thing, pickThing: id => this.pickThing(id), trimThing: (id, edge) => this.trimThing(id, edge),
     holdThing: id => { this.player.pause(); this.selected = null; if (id.startsWith(FX)) chooseEffect(id.slice(FX.length)); this.thingHost.select(id); }, moveThing: (id, start, end, row, fresh) => this.moveThing(id, start, end, row, fresh),
@@ -88,6 +89,7 @@ export class Editor {
   readonly thingHost: ElementHost = {
     still: id => this.lib.still(id), picture: () => this.rawPicture(),
     doc: () => this.doc, edit: (k, f) => this.editThing(k, f), time: () => this.player.time, pickLogo: d => this.pickLogo(d), cutOut: (id, quiet, d) => void this.cutOut(id, quiet, d), selected: () => this.thing,
+    seek: t => { this.stopWatch(); this.player.pause(); this.player.seekTo(T.clamp(t, 0, this.player.end)); this.stale = true; }, watch: (from, to) => this.watch(from, to), playing: () => this.player.playing, end: () => this.player.end,
     select: id => { this.thing = id; this.redraw(); this.timeline.dirty = true; if (this.captions) this.captions.timeline.dirty = true; },
   };
   /** The effects panel outside the captions screen: whole project, the timeline's own undo. */
@@ -538,9 +540,22 @@ export class Editor {
     if (!clip || !this.player.playing) return null;
     return framePose(this.doc, captionsOf(this.doc, clip.id).filter(x => x.kind !== CapKind.Silence), new ClipMap(clip).toMedia(t));
   }
+  /** The camera whose view is being chosen: then the whole picture shows, with a box on it. */
+  private get view(): string | null { const k = this.thing?.startsWith(FX) ? this.thing.slice(FX.length) : ''; return k && isCamera(k) && !this.player.playing && !!this.effectOf(this.thing)?.enabled ? k : null; }
+  /** Plays one stretch once and goes back to where it was. */
+  private watched: { to: number; back: number } | null = null;
+  private watch(from: number, to: number): void {
+    const back = this.watched?.back ?? this.player.time;
+    this.player.pause();
+    this.player.seekTo(from);
+    this.watched = { to: Math.min(to, this.player.end), back };
+    this.player.play();
+  }
+  private stopWatch(): void { this.watched = null; }
   private draw(): void {
     const { c, local } = this.shown();
-    this.gpu.render({ doc: this.doc, time: this.player.time, ...this.rawPicture()!, caption: c, local, placement: this.placing ?? undefined, pose: this.pose() });
+    const view = this.view;
+    this.gpu.render({ still: !this.player.playing, skip: view ?? undefined, doc: this.doc, time: this.player.time, ...this.rawPicture()!, caption: c, local, placement: this.placing ?? undefined, pose: this.pose() });
   }
   private readonly tick = (now: number): void => {
     this.raf = requestAnimationFrame(this.tick);
@@ -548,6 +563,7 @@ export class Editor {
     this.last = now;
     const serial = this.player.serial, before = this.player.time;
     this.player.tick(now);
+    if (this.watched && (!this.player.playing || this.player.time >= this.watched.to)) { const w = this.watched; this.watched = null; const ran = this.player.time >= w.to - 0.02; this.player.pause(); if (ran) this.player.seekTo(w.back); }
     if (this.captions) this.captions.tick(dt); else { this.timeline.tick(dt); this.elements?.tick(); this.effects?.tick(); }
     if (this.player.playing || serial !== this.drawn || before !== this.player.time) this.stale = true;
     const gap = now - this.drewAt, busy = this.heavy;
@@ -576,7 +592,7 @@ export class Editor {
   private drawn = -1;
   /** Something is on that has to be worked out anew for every picture. */
   private get heavy(): boolean {
-    const on = this.doc.overlays.filter(o => o.enabled).map(o => o.type).sort().join() + (this.doc.elements.some(e => e.spin) ? '+' : '');
+    const on = this.doc.overlays.filter(o => o.enabled).map(o => o.type).sort().join() + (this.doc.elements.some(e => e.spin || e.move?.loop) ? '+' : '');
     this.pace.use(on);
     return !!on;
   }
@@ -599,14 +615,15 @@ export class Editor {
   private editThing(key: string, change: () => void): void { if (this.captions) this.captions.editThing(key, change); else this.edit(key, change); }
   /** A new gesture = a new undo step, however soon it follows. */
   newGesture(): void { this.burst.key = ''; this.captions?.newGesture(); }
-  changeThing(id: string, change: (e: ProjectElement) => void): void { this.editThing(id + 'drag', () => { const e = this.doc.elements.find(q => q.id === id); if (e) change(e); }); }
+  /** Moved, sized or turned on the picture; with points of its own, this moment gets one. */
+  putThing(id: string, to: Partial<Place>): void { this.editThing(id + 'drag', () => { const e = this.doc.elements.find(q => q.id === id); if (e) putThing(e, this.player.time, to); }); }
   /** Selected with a tap: its settings open. */
   pickThing(id: string | null): void {
     this.thingHost.select(id);
     if (!id) return;
     this.selected = null;
     this.showThing(id);
-    if (id.startsWith(FX) && !isFrame(id.slice(FX.length))) { chooseEffect(id.slice(FX.length)); if (this.captions) this.captions.openEffect(); else if (this.effects) this.effects.rebuild(); else this.section('effects'); this.fillTools(); return; }
+    if (id.startsWith(FX) && !inOthers(id.slice(FX.length))) { chooseEffect(id.slice(FX.length)); if (this.captions) this.captions.openEffect(); else if (this.effects) this.effects.rebuild(); else this.section('effects'); this.fillTools(); return; }
     if (this.captions) this.captions.openOthers(); else if (this.elements) this.elements.build(); else this.section('text');
   }
   private timesOf(id: string): { start?: number; end?: number } | undefined { return this.effectOf(id) ?? this.doc.elements.find(x => x.id === id); }
@@ -636,6 +653,7 @@ export class Editor {
     const e = this.timesOf(id) as { start: number; end: number } | undefined;
     if (!e) return null;
     e.start ??= 0; e.end ??= -1;
+    const path = this.doc.elements.find(x => x.id === id)?.move?.path.map(m => ({ ...m })); // its points stay at their moments of the video
     const was = { start: e.start, end: e.end }, last = Math.max(this.player.end, e.start + 0.2), to = e.end < 0 ? last : e.end, before = this.snap(), caps = this.captions, room = roomFor(this.doc, id);
     let marked = false;
     this.thingHost.select(id);
@@ -644,12 +662,12 @@ export class Editor {
       scroll: true,
       move: t => {
         if (!marked) { marked = true; if (caps) caps.session.mark(); }
-        if (edge === 'start') { e.start = T.clamp(t, room.from, to - 0.2); if (e.start < 0.02) e.start = 0; }
+        if (edge === 'start') { e.start = T.clamp(t, room.from, to - 0.2); if (e.start < 0.02) e.start = 0; if (path) keepPoints(e, was.start, path); }
         else { e.end = T.clamp(t, was.start + 0.2, Math.min(last, room.to)); if (e.end >= last - 0.02) e.end = -1; }
         this.redraw();
       },
       end: ok => {
-        if (!ok) Object.assign(e, was);
+        if (!ok) { Object.assign(e, was); if (path) keepPoints(e, was.start, path); }
         if (!marked) return;
         if (e.start === was.start && e.end === was.end) { if (caps) caps.session.unmark(); this.redraw(); return; }
         if (caps) caps.changed = true; else this.remember(before);
@@ -661,14 +679,16 @@ export class Editor {
   /** The effects panel shows this one's settings: its block and its mask are the selected ones. */
   effectChosen(type: string): void {
     const id = type && this.effectOf(FX + type)?.enabled ? FX + type : null;
-    if (id !== this.thing && (id || (this.thing?.startsWith(FX) && !isFrame(this.thing.slice(FX.length))))) this.thingHost.select(id);
+    if (id !== this.thing && (id || (this.thing?.startsWith(FX) && !inOthers(this.thing.slice(FX.length))))) this.thingHost.select(id);
   }
   private get aspect(): number { return T.ratioOf(this.doc.metadata.aspectRatio); }
   /** Everything that can be held on the picture now, the front one first. An effect without a mask covers the whole picture. */
   held(): Held[] {
     const { width: W, height: H } = this.canvas, side = Math.min(W, H), o = drawOrder(this.doc, this.player.time), l = this.captions ? this.layout : null, out: Held[] = [];
-    const effect = (e: OverlayEffect) => { if (effectDef(e.type)!.section === 'text') return; /* lies on the captions: they are held themselves */ const frame = isFrame(e.type), m = frame ? frameShape(this.doc, effectKey(e)) : e.mask ?? wholeMask(this.aspect); out.push({ id: FX + effectKey(e), mask: m, whole: frame || !e.mask || m.invert, rect: { x: m.x * W - (m.w * side) / 2, y: m.y * H - (m.h * side) / 2, w: m.w * side, h: m.h * side } }); };
-    const steps = (list: typeof o.below) => { for (const s of [...list].reverse()) if (s.effect) effect(s.effect); else { const r = drawElement(null, this.doc, s.element, W, H, this.lib.still); if (r) out.push({ id: s.element.id, rect: r, mask: null, whole: false }); } };
+    const effect = (e: OverlayEffect) => { if (effectDef(e.type)!.section === 'text') return; /* lies on the captions: they are held themselves */ if (isCamera(e.type)) { const k = effectKey(e); if (this.view === k) { const m = cameraBox(this.doc, k, cameraView.side); out.push({ id: FX + k, mask: m, whole: false, corners: true, rect: { x: m.x * W - (m.w * side) / 2, y: m.y * H - (m.h * side) / 2, w: m.w * side, h: m.h * side } }); } return; } const frame = isFrame(e.type), m = frame ? frameShape(this.doc, effectKey(e)) : e.mask ?? wholeMask(this.aspect); out.push({ id: FX + effectKey(e), mask: m, whole: frame || !e.mask || m.invert, rect: { x: m.x * W - (m.w * side) / 2, y: m.y * H - (m.h * side) / 2, w: m.w * side, h: m.h * side } }); };
+    const steps = (list: typeof o.below) => { for (const s of [...list].reverse()) if (s.effect) effect(s.effect); else { const r = thingRect(this.doc, s.element, W, H, this.lib.still, this.player.time); if (r) out.push({ id: s.element.id, rect: r.rect, turn: r.turn, mask: null, whole: false }); } };
+    const view = this.view, cam = view && this.effectOf(this.thing);
+    if (cam && !effectShows(cam, this.player.time)) effect(cam); // its view is chosen at any time
     steps(o.above);
     [...o.text].reverse().forEach(effect);
     if (l?.tr) out.push({ id: 'tr', rect: l.tr.rect, mask: null, whole: false });
@@ -678,7 +698,7 @@ export class Editor {
     return out;
   }
   /** Moved or sized on the picture: an effect on the whole video gets a shape of its own with the first move. */
-  changeMask(id: string, change: (m: EffectMask) => void): void { this.editThing(id + 'drag', () => { const o = this.effectOf(id); if (o && isFrame(o.type)) { const k = effectKey(o), m = frameShape(this.doc, k); change(m); shapeFrame(this.doc, k, m); } else if (o) { change((o.mask ??= wholeMask(this.aspect))); look.touch(); } }); }
+  changeMask(id: string, change: (m: EffectMask) => void): void { this.editThing(id + 'drag', () => { const o = this.effectOf(id); if (o && isCamera(o.type)) { const k = effectKey(o), m = cameraBox(this.doc, k, cameraView.side); change(m); shapeCamera(this.doc, k, cameraView.side, m); } else if (o && isFrame(o.type)) { const k = effectKey(o), m = frameShape(this.doc, k); change(m); shapeFrame(this.doc, k, m); } else if (o) { change((o.mask ??= wholeMask(this.aspect))); look.touch(); } }); }
   /** Let go over the whole picture again = the whole video again. */
   settleMask(id: string): void { const o = this.effectOf(id); if (o?.mask && coversAll(o.mask, this.aspect)) { delete o.mask; look.touch(); this.touched(); } }
   private removeThing(): void { const id = this.thing, fx = this.effectOf(id); this.editThing('delete' + id, () => { if (fx) removeEffect(this.doc, effectKey(fx)); else this.doc.elements = this.doc.elements.filter(x => x.id !== id); }); this.thingHost.select(null); }
@@ -768,15 +788,19 @@ function shortcuts(): void {
 }
 // ---------------------------------------------------------------- boxes on the preview: drag to move, corners size, sides width
 /** Something on the picture (canvas px). whole = an effect that lies on all of it: whatever has a place of its own is taken before it. */
-interface Held { id: string; rect: Rect; mask: EffectMask | null; whole: boolean }
+interface Held { id: string; rect: Rect; mask: EffectMask | null; whole: boolean; /** Degrees a text or picture is turned. */ turn?: number; /** Keeps its shape: no grips at its sides. */ corners?: boolean }
 class Frame {
   readonly root = el('div.frames');
   selected: string | null = null;
   private readonly ed: Editor;
   private boxes = new Map<string, HTMLElement>();
-  private drag: { id: string; how: string; x: number; y: number; base: Placement | null; mask: EffectMask | null; ex: number; ey: number; size: number; top: number; far: number; live: Placement | null; moved: boolean; /** Only a tap counts: it lies on the whole video and is not selected. */ still: boolean } | null = null;
+  /** The way of the selected thing, with its points. */
+  private readonly way = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  private drag: { angle: number; id: string; how: string; x: number; y: number; base: Placement | null; mask: EffectMask | null; ex: number; ey: number; size: number; top: number; far: number; live: Placement | null; moved: boolean; /** Only a tap counts: it lies on the whole video and is not selected. */ still: boolean } | null = null;
   constructor(ed: Editor) {
     this.ed = ed;
+    this.way.setAttribute('class', 'way');
+    this.root.append(this.way);
     this.root.addEventListener('pointerdown', e => this.down(e));
     this.root.addEventListener('pointermove', e => this.move(e));
     this.root.addEventListener('pointerup', e => this.end(true, e));
@@ -788,25 +812,37 @@ class Frame {
   follow(): void {
     const on = this.on, list = this.ed.held().filter(q => !q.mask || q.id === on), k = list.length ? this.ed.box.k : 1, live = new Set(list.map(q => q.id)), { width: W, height: H } = this.ed.canvasSize;
     for (const [id, b] of this.boxes) if (!live.has(id)) { b.remove(); this.boxes.delete(id); }
-    for (const { id, rect: r, mask } of list) {
+    this.showWay(k);
+    for (const { id, rect: r, mask, turn, corners } of list) {
+      const angle = mask?.angle ?? turn ?? 0;
       let b = this.boxes.get(id);
       if (!b) {
-        b = el('div.frame', ...(mask ? ['nw', 'ne', 'sw', 'se', 'w', 'e', 'n', 's', 'spin'] : id.length < 3 ? ['nw', 'ne', 'sw', 'se', 'w', 'e'] : ['nw', 'ne', 'sw', 'se']).map(h => { const x = el('i.' + h); x.dataset['how'] = h; return x; }));
+        b = el('div.frame', ...(mask && !corners ? ['nw', 'ne', 'sw', 'se', 'w', 'e', 'n', 's', 'spin'] : id.length < 3 ? ['nw', 'ne', 'sw', 'se', 'w', 'e'] : ['nw', 'ne', 'sw', 'se', 'spin']).map(h => { const x = el('i.' + h); x.dataset['how'] = h; return x; }));
         if (mask) b.classList.add('mask');
         this.boxes.set(id, b);
         this.root.append(b);
       }
       // Grips of a side that reaches past the picture stand just inside it, always in reach.
-      const foot = (H - r.y - r.h) * k, inset = (v: number) => (mask?.angle ? 0 : Math.max(0, 16 - v * k)).toFixed(1) + 'px';
-      const css = `left:${(r.x * k).toFixed(1)}px;top:${(r.y * k).toFixed(1)}px;width:${(r.w * k).toFixed(1)}px;height:${(r.h * k).toFixed(1)}px;--l:${inset(r.x)};--t:${inset(r.y)};--r:${inset(W - r.x - r.w)};--b:${inset(H - r.y - r.h)};--s:${mask?.angle || foot >= 54 ? '0px' : (68 + Math.max(0, 16 - foot)).toFixed(1) + 'px'}${mask ? `;rotate:${mask.angle}deg` : ''}`;
+      const foot = (H - r.y - r.h) * k, inset = (v: number) => (angle ? 0 : Math.max(0, 16 - v * k)).toFixed(1) + 'px';
+      const css = `left:${(r.x * k).toFixed(1)}px;top:${(r.y * k).toFixed(1)}px;width:${(r.w * k).toFixed(1)}px;height:${(r.h * k).toFixed(1)}px;--l:${inset(r.x)};--t:${inset(r.y)};--r:${inset(W - r.x - r.w)};--b:${inset(H - r.y - r.h)};--s:${angle || foot >= 54 ? '0px' : (68 + Math.max(0, 16 - foot)).toFixed(1) + 'px'}${mask || angle ? `;rotate:${angle}deg` : ''}`;
       if (b.dataset['css'] !== css) { b.style.cssText = css; b.dataset['css'] = css; }
       b.classList.toggle('on', id === on);
     }
   }
+  private wayKey = '';
+  private showWay(k: number): void {
+    const e = this.ed.doc.elements.find(x => x.id === this.on), path = e?.move?.path ?? [], { width: W, height: H } = this.ed.canvasSize, on = path.length > 1 && !this.ed.player.playing, key = on ? JSON.stringify([path, e!.move!.feel, k, W, H]) : '';
+    if (key === this.wayKey) return;
+    this.wayKey = key;
+    this.way.innerHTML = '';
+    if (!on) return;
+    const from = path[0]!.t, to = path.at(-1)!.t, at = (t: number) => { const p = placeOf(e!, e!.start + t); return `${(p.x * W * k).toFixed(1)},${(p.y * H * k).toFixed(1)}`; };
+    this.way.innerHTML = `<polyline points="${Array.from({ length: 61 }, (_, i) => at(from + ((to - from) * i) / 60)).join(' ')}"/>` + path.map(m => { const [x, y] = at(m.t).split(','); return `<circle cx="${x}" cy="${y}" r="4"/>`; }).join('');
+  }
   private at(e: PointerEvent): (q: Held) => boolean {
     const c = this.ed.canvas_.getBoundingClientRect(), k = this.ed.box.k, X = (e.clientX - c.x) / k, Y = (e.clientY - c.y) / k;
-    return ({ rect: r, mask }) => {
-      const a = (-(mask?.angle ?? 0) * Math.PI) / 180, dx = X - r.x - r.w / 2, dy = Y - r.y - r.h / 2, near = (mask ? 0 : 10) / k;
+    return ({ rect: r, mask, turn }) => {
+      const a = (-(mask?.angle ?? turn ?? 0) * Math.PI) / 180, dx = X - r.x - r.w / 2, dy = Y - r.y - r.h / 2, near = (mask ? 0 : 10) / k;
       return Math.abs(dx * Math.cos(a) - dy * Math.sin(a)) <= r.w / 2 + near && Math.abs(dx * Math.sin(a) + dy * Math.cos(a)) <= r.h / 2 + near;
     };
   }
@@ -823,8 +859,10 @@ class Frame {
     if (!q) return; // the stage takes it: nothing selected, play or pause
     e.stopPropagation();
     this.root.setPointerCapture(e.pointerId);
-    const l = this.ed.layout, el0 = this.ed.doc.elements.find(x => x.id === q.id), text = !el0 && !q.mask, r = q.id === 'tr' ? l?.tr?.rect : l?.ar.rect, c = this.ed.canvas_.getBoundingClientRect(), k = this.ed.box.k;
+    const l = this.ed.layout, thing = this.ed.doc.elements.find(x => x.id === q.id), el0 = thing && placeOf(thing, this.ed.player.time), text = !el0 && !q.mask, r = q.id === 'tr' ? l?.tr?.rect : l?.ar.rect, c = this.ed.canvas_.getBoundingClientRect(), k = this.ed.box.k;
+    if (thing) this.ed.player.pause();
     this.drag = {
+      angle: el0?.angle ?? 0,
       id: q.id, how: (q === mine && grip) || 'move', x: e.clientX, y: e.clientY, mask: q.mask ? { ...q.mask } : null, base: text && l ? independent(l) : null, ex: el0?.x ?? 0, ey: el0?.y ?? 0, size: el0?.size ?? 1, top: r?.y ?? 0,
       far: Math.hypot(e.clientX - c.x - (q.rect.x + q.rect.w / 2) * k, e.clientY - c.y - (q.rect.y + q.rect.h / 2) * k), live: null, moved: false, still: q !== mine && q.whole,
     };
@@ -856,7 +894,8 @@ class Frame {
     }
     if (!d.base) {
       const c = this.ed.canvas_.getBoundingClientRect(), k = (Math.hypot(e.clientX - c.x - d.ex * w, e.clientY - c.y - d.ey * h) + 20) / (d.far + 20);
-      this.ed.changeThing(d.id, x => { if (d.how === 'move') { x.x = one(d.ex + dx); x.y = one(d.ey + dy); } else x.size = T.clamp(d.size * k, 0.2, 4); });
+      if (d.how === 'spin') { let g = (Math.atan2(e.clientY - c.y - d.ey * h, e.clientX - c.x - d.ex * w) * 180) / Math.PI - 90; g = d.angle + ((((g - d.angle + 180) % 360) + 360) % 360) - 180; const near = Math.round(g / 45) * 45; this.ed.putThing(d.id, { angle: Math.abs(g - near) < 4 ? near : Math.round(g * 10) / 10 }); return; }
+      this.ed.putThing(d.id, d.how === 'move' ? { x: one(d.ex + dx), y: one(d.ey + dy) } : { size: T.clamp(d.size * k, 0.2, 4) });
       return;
     }
     const p = { ...d.base }, tr = d.id === 'tr';

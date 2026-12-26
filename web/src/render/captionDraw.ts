@@ -4,6 +4,8 @@
 import { CapKind, type Caption, type Placement, type ProjectDocument, type ProjectElement } from '../model/document.ts';
 import { effectivePlacement, wordEdges, wordEnds } from '../rules/captions.ts';
 import { ALIGN, BASMALA, CAPS, POSITION, ayahNumber, fontKey, look, numbered, resolveStyle, type Values } from '../rules/style.ts';
+import { isMoved, placeOf, thingPose } from '../rules/moves.ts';
+import { projectEnd } from '../rules/timeline.ts';
 import { ELEMENT_LABEL, elementShows, surahOf } from '../rules/effects.ts';
 import { Motions, tokens, translationStarts, wordsOfTokens, type Motion, type Pose, type Side } from '../rules/motion.ts';
 import { COMMON, NUMBERS, fontReady, fonts, gapEm, nameFont, nameText, quran, scriptOf, translationFont, type Run } from '../quran/quran.ts';
@@ -240,7 +242,7 @@ const REST_POSE: Pose = { alpha: 1, x: 0, y: 0, sx: 1, sy: 1, angle: 0 };
 // ---------------------------------------------------------------- elements
 export type Pictures = (mediaId: string) => CanvasImageSource & { width: number; height: number } | null;
 export const elementsKey = (doc: ProjectDocument, t: number, turning = true): string =>
-  doc.elements.filter(e => elementShows(e, t)).map(e => JSON.stringify(e) + (e.kind === 'surah' ? surahOf(doc, e) : '') + (e.spin && turning ? turned(e, t).toFixed(2) : '')).join() + fonts.version;
+  doc.elements.filter(e => elementShows(e, t)).map(e => JSON.stringify(e) + (e.kind === 'surah' ? surahOf(doc, e) : '') + (e.spin && turning ? turned(e, t).toFixed(2) : '') + (isMoved(e) && turning ? JSON.stringify(thingPose(e, t, projectEnd(doc))) : '')).join() + fonts.version;
 export const turned = (e: ProjectElement, t: number): number => ((e.spin ?? 0) * t) % 360;
 /** A picture in one colour: its own light and dark kept. */
 const tinted = new Map<string, OffscreenCanvas>();
@@ -310,5 +312,27 @@ export function drawElement(ctx: Ctx | null, doc: ProjectDocument, e: ProjectEle
     ctx.restore();
   }
   return { x: cx - w / 2, y: cy - h / 2, w, h };
+}
+/** Where a thing lies as it stands at a time (`turn` = degrees): what is held on the picture. */
+export function thingRect(doc: ProjectDocument, e: ProjectElement, W: number, H: number, pictures: Pictures, t: number): { rect: Rect; turn: number } | null {
+  const r = drawElement(null, doc, e, W, H, pictures);
+  if (!r || !isMoved(e)) return r && { rect: r, turn: 0 };
+  const p = placeOf(e, t), k = Math.max(0.1, p.size) / Math.max(0.1, e.size), w = r.w * k, h = r.h * k;
+  return { rect: { x: p.x * W - w / 2, y: p.y * H - h / 2, w, h }, turn: p.angle };
+}
+/** A thing alone on a picture of its own, large enough for the largest it gets. `scale` = that picture's px for one px of the
+ *  canvas at the thing's own size. The lines of a text break as at its own size, so they stay while it grows. null = its font or picture is still on the way. */
+export function thingTile(doc: ProjectDocument, e: ProjectElement, W: number, H: number, pictures: Pictures): { canvas: OffscreenCanvas; scale: number } | null {
+  const plain: ProjectElement = { ...e, x: 0.5, y: 0.5, opacity: 1, spin: 0, angle: 0 }, own = Math.max(0.1, e.size);
+  delete plain.move;
+  let k = Math.max(0.25, ...(e.move?.path.length ? e.move.path.map(m => Math.max(0.1, m.size) / own) : [1]));
+  const first = drawElement(null, doc, plain, W, H, pictures);
+  if (!first) return null;
+  const pad = Math.min(W, H) * (e.glow ? 0.14 : 0.03) + own * Math.min(W, H) * 0.03;
+  k = Math.min(k, 4000 / Math.max(first.w + pad * 2, first.h + pad * 2));
+  const r = drawElement(null, doc, plain, W * k, H * k, pictures)!, canvas = new OffscreenCanvas(Math.ceil(r.w + pad * k * 2), Math.ceil(r.h + pad * k * 2)), ctx = canvas.getContext('2d')!;
+  ctx.translate(canvas.width / 2 - (W * k) / 2, canvas.height / 2 - (H * k) / 2);
+  drawElement(ctx, doc, plain, W * k, H * k, pictures);
+  return { canvas, scale: k };
 }
 export { ELEMENT_LABEL };
