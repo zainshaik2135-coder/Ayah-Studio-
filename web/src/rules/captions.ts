@@ -4,6 +4,7 @@ import {
   AUZU, BISMILLAH, CapKind, NO_ITEM, PHRASES, clone, newCaption, newId, phraseByBook, phraseByKey, phraseWordCount,
   type Caption, type Gap, type Placement, type ProjectDocument, type TapItem, type TimelineClip,
 } from '../model/document.ts';
+import type { HeardWord, WordNote } from '../model/document.ts';
 import { clamp, type Edge } from './timeline.ts';
 
 // ---------------------------------------------------------------- words inside a caption
@@ -165,9 +166,9 @@ export class TapText {
 }
 
 // ---------------------------------------------------------------- captions of any size out of timed words
-export interface Segment { id: number; n: number; item: TapItem; solo: boolean; shared: boolean; start: number; end: number; letters?: number[][]; doubt?: boolean }
+export interface Segment { id: number; n: number; item: TapItem; solo: boolean; shared: boolean; start: number; end: number; letters?: number[][]; doubt?: boolean; note?: WordNote; left?: HeardWord[] }
 export const segmentFirst = (s: Segment): TapItem => itemAt(s.item, s.item.word - s.n + 1);
-interface W { item: TapItem; start: number; end: number; source: Caption | null; letters: number[][] | null; doubt: boolean }
+interface W { item: TapItem; start: number; end: number; source: Caption | null; letters: number[][] | null; doubt: boolean; note?: WordNote; left?: HeardWord[] }
 
 /** The words [first..last] of one ayah or opener as a caption without times. */
 export function shape(text: TapText, first: TapItem, last: TapItem): Caption {
@@ -202,6 +203,9 @@ function make(text: TapText, words: W[]): Caption {
   if (words.every(w => w.letters)) c.letters = words.flatMap(w => w.letters!);
   const unsure = words.flatMap(w => (w.doubt ? [text.word(w.item).index - c.startWord] : []));
   if (unsure.length) c.doubts = unsure;
+  if (words.some(w => w.note)) { c.notes = Array.from({ length: wordCount(c) }, () => null); for (const w of words) if (w.note) c.notes[text.word(w.item).index - c.startWord] = w.note; }
+  const left = words.flatMap(w => w.left ?? []);
+  if (left.length) c.left = left;
   return c;
 }
 function cut(text: TapText, run: W[], size: number, out: Caption[]): void {
@@ -215,8 +219,9 @@ function wordsOf(text: TapText, c: Caption): W[] | null {
   text.book(book).forEach((w, i) => {
     if (w.ayah !== ayah || w.index < first || w.index > first + count - 1) return;
     list.push({ item: item(book, i), source: c, start: e[Math.max(0, w.first - first)]!, end: ends[Math.min(count - 1, w.last - first)]!,
-      letters: c.letters?.length === count ? c.letters.slice(Math.max(0, w.first - first), w.last - first + 1) : null, doubt: !!c.doubts?.includes(w.index - first) });
+      letters: c.letters?.length === count ? c.letters.slice(Math.max(0, w.first - first), w.last - first + 1) : null, doubt: !!c.doubts?.includes(w.index - first), ...(c.notes?.[w.index - first] ? { note: c.notes[w.index - first]! } : {}) });
   });
+  for (const x of c.left ?? []) { const w = list.filter(w => w.start <= x.start).at(-1) ?? list[0]; if (w) (w.left ??= []).push(x); }
   return !list.length || (list.length > 1 && !timed(c)) ? null : list;
 }
 function runsOf(text: TapText, caps: readonly Caption[]): { runs: W[][]; untimed: Caption[] } {
@@ -243,7 +248,7 @@ export const Grouping = {
       const start = Math.max(floor, s.start), end = Math.min(ceiling, s.end);
       if (end - start < 0.04) continue;
       if (s.solo) {
-        const w: W = { item: s.item, start, end, source: null, letters: s.letters ?? null, doubt: !!s.doubt };
+        const w: W = { item: s.item, start, end, source: null, letters: s.letters ?? null, doubt: !!s.doubt, ...(s.note ? { note: s.note } : {}), ...(s.left ? { left: s.left } : {}) };
         if (run.length && !joins(text, run[run.length - 1]!, w)) flush();
         run.push(w);
         continue;
@@ -299,9 +304,9 @@ export const Grouping = {
 };
 
 // ---------------------------------------------------------------- captions out of what was heard
-interface Said { book: number; ayah: number; word: number; start: number; end: number; doubt: boolean; letters: number[] }
+interface Said { book: number; ayah: number; word: number; start: number; end: number; doubt: boolean; letters: number[]; note?: WordNote }
 /** The recited words (repeats included) as captions of `size` words. A repeat starts a caption of its own. */
-export function captionsFrom(text: TapText, said: readonly Said[], floor: number, ceiling: number, size: number): Caption[] {
+export function captionsFrom(text: TapText, said: readonly Said[], floor: number, ceiling: number, size: number, left: readonly HeardWord[] = []): Caption[] {
   const list: Segment[] = [];
   for (const w of [...said].sort((a, b) => a.start - b.start)) {
     const words = text.book(w.book), k = words.findIndex(x => x.ayah === w.ayah && w.word >= x.first && w.word <= x.last), t = words[k], p = list.at(-1);
@@ -310,10 +315,11 @@ export function captionsFrom(text: TapText, said: readonly Said[], floor: number
       if (p && w.word > t.index && p.item.book === w.book && p.item.word === k) p.letters!.push(w.letters);
       continue;
     }
-    list.push({ id: list.length, n: 1, item: item(w.book, k), solo: true, shared: false, start: Math.max(floor, w.start), end: Math.min(ceiling, w.end), doubt: w.doubt, letters: [...Array.from({ length: t.index - t.first }, () => []), w.letters] });
+    list.push({ id: list.length, n: 1, item: item(w.book, k), solo: true, shared: false, start: Math.max(floor, w.start), end: Math.min(ceiling, w.end), doubt: w.doubt, ...(w.note ? { note: w.note } : {}), letters: [...Array.from({ length: t.index - t.first }, () => []), w.letters] });
   }
   for (const s of list) { const t = text.word(s.item), n = t.last - t.first + 1; while (s.letters!.length < n) s.letters!.push([]); s.letters!.length = n; }
   list.forEach((s, i) => { const next = list[i + 1]; if (next) { s.end = Math.min(s.end, next.start); if (next.start - s.end < 0.3) s.end = next.start; } }); // a breath does not blink the caption away
+  for (const x of left) { const s = list.filter(s => s.start <= x.start).at(-1) ?? list[0]; if (s) (s.left ??= []).push(x); }
   // Words passed over in no time get their share of the longer word beside them: no word of the ayah is lost.
   const LEAST = 0.12;
   list.forEach((s, i) => {

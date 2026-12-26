@@ -1,7 +1,7 @@
 // AI captions off the main thread. The model is too large for our own host: it comes once from our public copy on Hugging
 // Face, fixed versions, and stays in this browser. The sound never leaves.
 import { AUZU, BISMILLAH } from '../model/document.ts';
-import { doubtful, hear, letterFile, unpack, type Ort, type Session } from './nanoEngine.ts';
+import { hear, judge, letterFile, unpack, type Ort, type Session } from './nanoEngine.ts';
 import { NANO_CACHE, NANO_FILES, NANO_SIZE } from './nanoFiles.ts';
 import type { Recited } from './recite.ts';
 import type { Range } from './search.ts';
@@ -52,8 +52,12 @@ self.onmessage = async (e: MessageEvent<NanoAsk>) => {
       return ort.InferenceSession.create(await kept(n));
     };
     const { result, heard: wrote } = await hear(ort, files, open, wave, { heard, range }, (stage, part) => { const s = STAGES[stage]; if (s) say(s[1] + part * (s[2] - s[1]), s[0]); });
-    const length = wave.length / 16000, words = result.words.filter(w => w.start < length).map((w): Recited => ({ book: w.ayah > 0 ? w.surah : w.ayah < 0 ? AUZU : BISMILLAH, ayah: Math.max(0, w.ayah), word: w.word - 1, start: w.start, end: w.end, doubt: doubtful(w, result.nanoWords), letters: [] }));
-    tell({ recitation: { ok: words.length > 0, ranges: result.ranges, words }, heard: wrote });
+    const length = wave.length / 16000, { why, left } = judge(result), words = result.words.flatMap((w, i): Recited[] => {
+      if (w.start >= length) return [];
+      const long = Math.max(0.001, w.end - w.start), letters = w.letters.map((x, k) => (k % 2 ? Math.round(Math.min(1, Math.max(0, (x - w.start) / long)) * 1000) / 1000 : x)), reasons = why[i]!, madds = w.madds.map((m): [number, number] => [m.golden, m.harakat]);
+      return [{ book: w.ayah > 0 ? w.surah : w.ayah < 0 ? AUZU : BISMILLAH, ayah: Math.max(0, w.ayah), word: w.word - 1, start: w.start, end: w.end, doubt: reasons.length > 0, letters, ...(reasons.length || madds.length ? { note: { ...(reasons.length ? { why: reasons } : {}), ...(madds.length ? { madds } : {}) } } : {}) }];
+    });
+    tell({ recitation: { ok: words.length > 0, ranges: result.ranges, words, left: left.map(n => ({ text: n.w, start: n.start, end: n.end })), again: result.again, wrote: result.nanoWords.map(n => n.w).join(' ') }, heard: wrote });
   } catch (x) {
     const m = x instanceof Error ? x.message : String(x);
     tell({ error: x instanceof RangeError || /memory|allocat|bad_alloc/i.test(m) ? 'This computer does not have enough free memory for Nano. Close other tabs and programs, then try again.' : m });

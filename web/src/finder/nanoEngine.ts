@@ -7,8 +7,8 @@ import type { Range } from './search.ts';
 export interface Session { run(f: Record<string, unknown>): Promise<Record<string, unknown>> }
 export interface Ort { env: { wasm: { wasmPaths: string; numThreads: number; wasmBinary?: ArrayBuffer } }; Tensor: new (type: string, data: unknown, dims: number[]) => unknown; InferenceSession: { create(b: Uint8Array, o?: object): Promise<Session> } }
 /** One word of the captions. ayah 0 = the Bismillah, -1 = A'udhu; words count from 1. */
-export interface NanoOut { surah: number; ayah: number; word: number; text: string; start: number; end: number; estimated: boolean; madds: { golden: number; harakat: number }[] }
-export interface NanoResult { words: NanoOut[]; ranges: Range[]; nanoWords: { w: string; start: number; end: number }[] }
+export interface NanoOut { surah: number; ayah: number; word: number; text: string; start: number; end: number; estimated: boolean; madds: { golden: number; harakat: number }[]; /** Per letter: how many characters, when it starts (s). */ letters: number[] }
+export interface NanoResult { words: NanoOut[]; ranges: Range[]; again: boolean; nanoWords: { w: string; start: number; end: number }[] }
 interface Recipe { source: number; size: number; parts: { to: number; bytes: number; copy?: number; K: number; N: number; q: number; scale: number; zero?: number }[] }
 type Page = { nanoFile: (n: string) => Uint8Array; nanoSay: (l: string) => void; nanoAsk: (k: string) => string | null; nanoKeep: (s: string) => void; ortTensor: (t: string, d: unknown, s: ArrayLike<number>) => unknown; ortRun: (n: string, f: Record<string, unknown>) => Promise<unknown>; nanoHear: (pcm: Uint8Array, ok: (json: string) => void, bad: (why: string) => void) => void };
 const page = globalThis as unknown as Page;
@@ -71,7 +71,21 @@ function alike(a: string, b: string): number { // difflib's ratio
   };
   return (2 * same(0, a.length, 0, b.length)) / (a.length + b.length);
 }
-export function doubtful(o: NanoOut, nano: NanoResult['nanoWords']): boolean {
-  const near = nano.filter(n => n.start < o.end + 0.25 && n.end > o.start - 0.25), w = plain(o.text);
-  return o.estimated || o.end - o.start < 0.12 || o.madds.some(m => (m.golden >= 4 && m.harakat < m.golden * 0.3) || m.harakat > Math.max(8, m.golden * 2)) || !near.length || Math.max(...near.map(n => alike(w, plain(n.w))), alike(w, plain(near.map(n => n.w).join('')))) < 0.6;
+/** Per word why it is worth a look (heard:<what Nano wrote there>, silent, guessed, short, stretch), and the words Nano wrote that no caption holds. */
+export function judge(r: NanoResult): { why: string[][]; left: NanoResult['nanoWords'] } {
+  const nano = r.nanoWords, letters = nano.map(n => plain(n.w)), used = new Set<number>();
+  const why = r.words.map(w => {
+    const out: string[] = [], text = plain(w.text), near = nano.flatMap((n, k) => (n.start < w.end + 0.25 && n.end > w.start - 0.25 ? [k] : []));
+    if (near.length) {
+      let best = near[0]!, s = -1;
+      for (const k of near) { const x = alike(text, letters[k]!); if (x > s) { s = x; best = k; } }
+      if (s >= 0.5) used.add(best);
+      if (Math.max(s, alike(text, plain(near.map(k => nano[k]!.w).join('')))) < 0.6) out.push('heard:' + nano[best]!.w);
+    } else out.push('silent');
+    if (w.estimated) out.push('guessed');
+    if (w.end - w.start < 0.12) out.push('short');
+    if (w.madds.some(m => (m.golden >= 4 && m.harakat < m.golden * 0.3) || m.harakat > Math.max(8, m.golden * 2))) out.push('stretch');
+    return out;
+  });
+  return { why, left: nano.filter((n, k) => !used.has(k) && !r.words.some(w => w.start < n.end - 0.05 && w.end > n.start + 0.05)) };
 }

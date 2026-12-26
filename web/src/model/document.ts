@@ -50,7 +50,13 @@ export interface Caption {
   letters?: number[][];
   /** Web only: words (counted from the first) the listening was not sure of. */
   doubts?: number[];
+  /** Web only, from Nano, per word: why it is worth a look, and its madds as [counts of the rule, counts measured]. */
+  notes?: (WordNote | null)[];
+  /** Web only: words Nano heard here (before the next caption) that are in no caption, in media seconds. */
+  left?: HeardWord[];
 }
+export interface WordNote { why?: string[]; madds?: [number, number][] }
+export interface HeardWord { text: string; start: number; end: number }
 
 /** book: 1..114 a surah, negative a phrase (see PHRASES), 0 none. */
 export interface TapItem { book: number; word: number; thenSurah: number; thenWord: number }

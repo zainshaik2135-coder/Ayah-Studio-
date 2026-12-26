@@ -1,12 +1,14 @@
 // AI captions: a whole recitation to words and letters with their times. Clean up, hear, find the ayahs, match.
+import type { HeardWord, WordNote } from '../model/document.ts';
 import { clean } from './clean.ts';
 import { RATE, type Model } from './hear.ts';
 import { Level, Matcher, hear, type Heard, type RefWord, type Sounds } from './match.ts';
 import type { Finder, Range } from './search.ts';
 import type { Sound } from './hear.ts';
 
-export interface Recited { book: number; ayah: number; word: number; start: number; end: number; /** Not heard, or heard badly: worth a look. */ doubt: boolean; /** Per letter: how many characters it has and when it starts, 0..1 of the word. */ letters: number[] }
-export interface Recitation { ok: boolean; ranges: Range[]; words: Recited[] }
+export interface Recited { book: number; ayah: number; word: number; start: number; end: number; /** Not heard, or heard badly: worth a look. */ doubt: boolean; /** Per letter: how many characters it has and when it starts, 0..1 of the word. */ letters: number[]; note?: WordNote }
+/** left = heard, but in no caption; again = unclear at first, written again with only the Quran's words allowed; wrote = what Nano wrote before it was matched. */
+export interface Recitation { ok: boolean; ranges: Range[]; words: Recited[]; left?: HeardWord[]; again?: boolean; wrote?: string }
 export type Say = (part: number, words: string) => void;
 /** What was heard last, so choosing other ayahs does not listen again. */
 let kept: { key: string; units: Heard[]; symbols: Sound[]; level: Level } | null = null;

@@ -111,6 +111,6 @@ export async function listenWords(key: string, blob: Blob, from: number, to: num
       w.postMessage(question, [wave.buffer]);
     });
     kept = { key, heard };
-    return { ...r, words: r.words.map(x => ({ ...x, start: x.start + from, end: Math.min(to, x.end + from) })) };
+    return { ...r, words: r.words.map(x => ({ ...x, start: x.start + from, end: Math.min(to, x.end + from) })), left: (r.left ?? []).map(x => ({ ...x, start: x.start + from, end: x.end + from })) };
   } finally { w.terminate(); }
 }
