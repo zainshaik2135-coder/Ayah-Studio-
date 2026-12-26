@@ -93,6 +93,14 @@ class PassageFinderTest {
         for (s in 1..114) for (a in 1..quran.ayahCount(s)) { val w = said(s, a); if (w.size > 1) assertEquals("$s:$a", w, WordMatcher.joinLetters(nano(w)).map { it.text }) }
     }
 
+    @Test fun words_of_the_prayer_are_no_quran() {
+        val f = (2..7).flatMap { said(1, it) }; val p = "الله أكبر سمع الله لمن حمده الله أكبر الله أكبر".split(' ')
+        val w = nano(f + p + f + "السلام عليكم ورحمة الله السلام عليكم ورحمة الله".split(' '))
+        assertEquals((2..7).flatMap { a -> said(1, a).indices.map { "1:$a:$it" } }.let { it + it }, match(w, finder.find(w)).map { it.substringBefore('@') })
+        for ((s, a) in listOf(29 to 45, 9 to 72, 40 to 10, 33 to 35, 6 to 54)) {
+            val v = nano(said(s, a)); assertEquals("$s:$a", said(s, a).indices.map { "$s:$a:$it" }, match(v, listOf(AyahRange(s, a, a))).map { it.substringBefore('@') }) }
+    }
+
     @Test fun fatihah_in_a_long_prayer_is_kept() {
         val f = (2..7).flatMap { said(1, it) }
         val w = f + (30..60).flatMap { said(2, it) } + listOf("سمع", "الله", "لمن", "حمده", "الله", "أكبر") + f + (61..85).flatMap { said(2, it) }

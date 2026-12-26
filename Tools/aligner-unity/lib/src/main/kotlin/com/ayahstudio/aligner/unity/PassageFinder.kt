@@ -41,7 +41,7 @@ class PassageFinder(private val quran: Quran) {
 
     fun exact(words: List<NanoWord>): List<AyahRange> {
         val h = words.map { WordMatcher.skeleton(it.text) }
-        val opener = openers(h)
+        val opener = openers(h); WordMatcher.prayer(words).forEachIndexed { i, p -> if (p) opener[i] = true }
         val hits = ArrayList<Hit>()
         for (i in 0 until h.size - 1) {
             if (opener[i] || opener[i + 1]) continue

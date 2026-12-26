@@ -39,6 +39,24 @@ class WordMatcher {
          *  Haqqah: هدوء for خذوه, دراعا for ذراعا, فظلوه for فغلوه. Furqan/Luqman/Baqarah replays: no new wrong match. */
         private val CONFUSABLE = setOf('د' to 'ذ', 'ذ' to 'د', 'ه' to 'ء', 'ء' to 'ه', 'خ' to 'ه', 'ه' to 'خ', 'ف' to 'ظ', 'ظ' to 'ف', 'ت' to 'ه', 'ه' to 'ت')
         const val CONF_COST = 0.5
+        private const val NOTHING = "########"  // fits no word
+
+        /** What is said between recitations in a prayer: takbir, tasmi', tahmid, taslim, amin. Its "Allah" was shown as words of
+         *  al-Fatihah, with others guessed around it. */
+        private val PRAYER = listOf("سمع الله لمن حمده", "الله أكبر", "ربنا ولك الحمد", "ربنا لك الحمد", "السلام عليكم ورحمة الله وبركاته", "السلام عليكم ورحمة الله", "السلام عليكم", "آمين")
+            .map { p -> p.split(' ').map(::skeleton) }
+        private val TAKBIR_IN_QURAN = setOf("ولذكر", "من", "لمقت", "ذكر").map(::skeleton).toSet()  // 29:45, 9:72, 40:10: "... Allahu akbar" is Quran
+
+        fun prayer(words: List<NanoWord>): BooleanArray {
+            val out = BooleanArray(words.size); val h = words.map { w -> skeleton(w.text).filter { it.isLetter() } }
+            for (i in h.indices) for (p in PRAYER) {
+                if (out[i] || i + p.size > h.size) continue
+                if (p.indices.any { distance(h[i + it], p[it]) > (if (p.size > 2) 0.4 else 0.0) }) continue
+                if (p.size == 2 && i > 0 && h[i - 1] in TAKBIR_IN_QURAN) continue
+                for (k in p.indices) out[i + k] = true
+            }
+            return out
+        }
 
         // The letters that open 29 surahs, spelled by their names as skeletons: كهيعص is heard "كاف ها يا عين صاد", one word per letter
         private val NAMES = mapOf('ا' to "لف", 'ل' to "لم", 'م' to "ميم", 'ص' to "صد", 'ر' to "ر", 'ك' to "كف", 'ه' to "ه", 'ي' to "ي",
@@ -85,7 +103,8 @@ class WordMatcher {
 
     /** Returns passes (split at jumps) of matched pairs. pauses[i] = quiet ms before Nano word i. */
     fun run(hyp: List<NanoWord>, ref: Reference, pauses: LongArray): List<List<Pair2>> {
-        val h = hyp.map { skeleton(it.text) }
+        val skip = prayer(hyp)
+        val h = hyp.mapIndexed { i, w -> if (skip[i]) NOTHING else skeleton(w.text) }
         val r = ref.words.map { skeleton(it.text) }
         val nH = h.size; val m = r.size
         if (nH == 0 || m == 0) return emptyList()
@@ -98,7 +117,7 @@ class WordMatcher {
         fun relax(i: Int, j: Int, c: Double, code: Int) { if (c < cost[i][j]) { cost[i][j] = c; bt[i][j] = code.toByte() } }
         for (i in 1..nH) {
             for (j in 0..m) {
-                relax(i, j, cost[i - 1][j] + INS, 2)
+                relax(i, j, cost[i - 1][j] + if (skip[i - 1]) 0.0 else INS, 2)
                 if (j >= 1) relax(i, j, cost[i - 1][j - 1] + SUB * distance(h[i - 1], r[j - 1]), 1)
                 // a merge must fit better than either part alone (Haqqah 69:30: سلطانيا+خذوه at 0.45 swallowed a خذوه)
                 if (j >= 1 && i >= 2 && mergeOk(distance(h[i - 2] + h[i - 1], r[j - 1]), distance(h[i - 2], r[j - 1]), distance(h[i - 1], r[j - 1])))
