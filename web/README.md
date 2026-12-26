@@ -6,7 +6,7 @@ npm install                      # once
 python tools/assets.py           # once: Quran data + fonts (WOFF2) -> %LOCALAPPDATA%/AyahStudio/web-assets (needs fonttools, brotli)
 npm run dev                      # http://localhost:8790, rebuilt on every change
 npm run check && npm test        # types, rules
-node tests/browser.mjs editor    # real Chrome; also effects | export | gestures | together | finder | ai | compact | compact_pc | template | film | fades | fades_pc | fades_export | light | copies | copies_export | steady | monkey | capture (each may run beside another)
+node tests/browser.mjs editor    # real Chrome; also effects | export | gestures | together | finder | ai | compact | compact_pc | template | film | fades | fades_pc | fades_export | light | copies | copies_export | steady | monkey | trimmed | capture (each may run beside another)
 npm run build                    # finished site -> %LOCALAPPDATA%/AyahStudio/web-dist (any static host, https)
 node tools/preview.mjs           # try the finished build: http://localhost:8791
 npm run gen                      # after NodeEffects.cs changed; shaders: sh tools/unity-shaders/run.sh (Unity's own compiler -> GLSL)
