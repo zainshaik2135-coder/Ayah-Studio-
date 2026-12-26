@@ -8,7 +8,7 @@ OUT="$HERE/../../Assets/AyahStudio/Plugins/Android"
 E="/c/Program Files/Unity/Hub/Editor/6000.0.85f2/Editor/Data/PlaybackEngines/AndroidPlayer"
 SYNC="$HERE/lib/src/synced"
 rm -rf "$SYNC"; mkdir -p "$SYNC/kotlin/com/ayahstudio/aligner" "$SYNC/assets"
-for f in AudioDecoder Cleaner Fft Hearing Level Matcher MfaAligner MfaRefine NanoModel Quran TajweedModel WhisperMel WordMatcher; do
+for f in AudioDecoder Cleaner Fft Hearing Level Matcher MfaAligner MfaRefine NanoModel Quran Skipped TajweedModel WhisperMel WordMatcher; do
     cp "$APP/kotlin/com/ayahstudio/aligner/$f.kt" "$SYNC/kotlin/com/ayahstudio/aligner/"
 done
 cp "$APP/assets/quran-uthmani.json" "$APP/assets/v3_ref.bin" "$APP/assets/tokens.txt" "$APP/assets/quran-plain.txt" "$APP/assets/tajweed_v2.onnx" "$SYNC/assets/"

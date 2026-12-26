@@ -15,7 +15,7 @@ if [ ! -d "$OUT/kotlinc" ]; then
   unzip -q "$OUT/kotlinc.zip" -d "$OUT"; rm "$OUT/kotlinc.zip"
 fi
 S="$T/v3-aligner-app/app/src/main/kotlin/com/ayahstudio/aligner"
-set --; for f in AudioDecoder Cleaner Fft Hearing Level Matcher MfaAligner MfaRefine NanoModel Quran WordMatcher; do set -- "$@" "$S/$f.kt"; done
+set --; for f in AudioDecoder Cleaner Fft Hearing Level Matcher MfaAligner MfaRefine NanoModel Quran Skipped WordMatcher; do set -- "$@" "$S/$f.kt"; done
 java -Xmx1500m -cp "$OUT/kotlinc/lib/kotlin-compiler.jar" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -nowarn -no-stdlib -no-reflect -jvm-target 17 \
   -cp "$OUT/lib/onnxruntime-1.32.0.jar:$OUT/lib/json-20240303.jar:$OUT/lib/kotlin-stdlib-2.2.21.jar" -d "$OUT/pc-nano.jar" \
   "$@" "$T/aligner-unity/lib/src/main/kotlin/com/ayahstudio/aligner/unity/PassageFinder.kt" "$T/aligner-unity/lib/src/main/kotlin/com/ayahstudio/aligner/unity/SoundFinder.kt" "$T/aligner-unity/lib/src/main/kotlin/com/ayahstudio/aligner/unity/QuranWriter.kt" "$T/aligner/pc-nano/PcNano.kt" "$HERE/Batch.kt" "$HERE/TryFinder.kt" "$HERE/Fast.kt" "$HERE/Spots.kt" "$HERE/Sound.kt" "$HERE/TryAgain.kt" "$HERE/stubs/Android.kt" "$HERE/stubs/Media.kt" "$HERE/stubs/Net.kt"

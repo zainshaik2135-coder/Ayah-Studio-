@@ -28,7 +28,7 @@ fun main(a: Array<String>) {
     val t1 = System.currentTimeMillis()
     val model = lazy { NanoModel(File(a[2]), Runtime.getRuntime().availableProcessors().coerceIn(2, 4)) }
     try {
-    val words: List<NanoWord>
+    var words: List<NanoWord>
     if (cache.exists()) {
         val c = JSONArray(cache.readText())
         words = WordMatcher.joinLetters(List(c.length()) { c.getJSONArray(it).let { w -> NanoWord(w.getString(0), w.getLong(1), w.getLong(2)) } })
@@ -46,9 +46,11 @@ fun main(a: Array<String>) {
     var occ: List<Occurrence> = emptyList()
     val ref = if (a.size > 8) quran.reference(a[6].toInt(), a[7].toInt(), a[6].toInt(), a[8].toInt()) else finder.reference(ranges)
     if (ranges.isNotEmpty()) {
-        val pauses = LongArray(said.size) { if (it > 0) level.quietMs(said[it - 1].endMs, said[it].startMs) else 0L }
+        fun pauses() = LongArray(said.size) { if (it > 0) level.quietMs(said[it - 1].endMs, said[it].startMs) else 0L }
         val m = WordMatcher()
-        occ = m.occurrences(m.run(said, ref, pauses), said, ref, level)
+        var passes = m.run(said, ref, pauses())
+        if (said === words) Skipped.fill(words, passes, ref) { x, y -> model.value.spot(wave, x, y) }.let { if (it !== words) { words = it; said = it; passes = m.run(said, ref, pauses()) } }
+        occ = m.occurrences(passes, said, ref, level)
         if (occ.isNotEmpty()) MfaRefine.run(MfaAligner(File(a[3])), wave, occ, ref, level) { report("MFA letters + madd", it) }
     }
     val out = JSONArray()

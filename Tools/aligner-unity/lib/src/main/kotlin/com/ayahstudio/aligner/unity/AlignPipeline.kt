@@ -12,6 +12,7 @@ import com.ayahstudio.aligner.NanoWord
 import com.ayahstudio.aligner.Occurrence
 import com.ayahstudio.aligner.Quran
 import com.ayahstudio.aligner.Reference
+import com.ayahstudio.aligner.Skipped
 import com.ayahstudio.aligner.WordMatcher
 import org.json.JSONArray
 import org.json.JSONObject
@@ -45,6 +46,9 @@ object AlignPipeline {
         val finder = PassageFinder(quran)
         var ranges = if (only != null) listOf(only) else emptyList()
         var again: QuranWriter.Found? = null
+        val m = WordMatcher()
+        fun match(w: List<NanoWord>, ref: Reference) = m.run(w, ref, LongArray(w.size) { if (it > 0) level.quietMs(w[it - 1].endMs, w[it].startMs) else 0L })
+        var filled: List<NanoWord>? = null
         val (text, words) = (if (only != null) remembered(memo, key) else null)
             ?: NanoModel(File(models, "nano"), threads).use { nano ->
                 nano.transcribe(wave, level) { f -> report("Listening", f) }.also { heard ->
@@ -53,18 +57,17 @@ object AlignPipeline {
                         ranges = finder.find(heard.second)
                         if (ranges.isEmpty()) again = QuranWriter(quran, ctx.assets.open("quran-plain.txt").bufferedReader(Charsets.UTF_8).readLines()).find(nano, wave, heard.second, finder)
                     }
+                    if (ranges.isNotEmpty() && again == null) finder.reference(ranges).let { r -> filled = Skipped.fill(heard.second, match(heard.second, r), r) { a, b -> nano.spot(wave, a, b) } }
                 }
             }
-        val said = again?.words ?: words
+        val said = again?.words ?: filled ?: words
         again?.let { ranges = listOf(it.range) }
         val t2 = System.currentTimeMillis()
         report("Matching", 0f)
         val ref = finder.reference(ranges)
         var occ: List<Occurrence> = emptyList()
         if (ranges.isNotEmpty()) {
-            val pauses = LongArray(said.size) { if (it > 0) level.quietMs(said[it - 1].endMs, said[it].startMs) else 0L }
-            val m = WordMatcher()
-            occ = m.occurrences(m.run(said, ref, pauses), said, ref, level)
+            occ = m.occurrences(match(said, ref), said, ref, level)
             if (occ.isNotEmpty()) {
                 MfaRefine.run(MfaAligner(File(models, "mfa")), wave, occ, ref, level) { report("Timing letters", it) }
             }

@@ -259,6 +259,12 @@ class NanoModel(dir: File, threads: Int = 4) : AutoCloseable {
         } }
     }
 
+    /** What Nano writes for fromMs..toMs heard alone, in ms of the recording. */
+    fun spot(wave: FloatArray, fromMs: Long, toMs: Long): List<NanoWord> {
+        val a = (fromMs * RATE / 1000).toInt().coerceIn(0, wave.size); val b = (toMs * RATE / 1000).toInt().coerceIn(a, wave.size)
+        return piece(wave.copyOfRange(a, b)).second.map { NanoWord(it.text, fromMs + it.startMs, fromMs + it.endMs) }
+    }
+
     /** One piece -> (text, words with times in ms relative to the piece). */
     fun piece(wave: FloatArray): Pair<String, List<NanoWord>> {
         val (feats, nT) = features(wave)

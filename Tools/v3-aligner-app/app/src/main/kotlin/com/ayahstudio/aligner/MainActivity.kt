@@ -306,13 +306,16 @@ class MainActivity : Activity() {
                 var nanoText = ""; var nanoWords: List<NanoWord> = emptyList()
                 val o: List<Occurrence>
                 if (label == "Nano") {
-                    val (text, words) = withContext(Dispatchers.Default) {
-                        NanoModel(File(modelsDir, "nano"), threads).use { it.transcribe(wave, level) { f -> report("Listening (Nano)", f) } }
+                    o = withContext(Dispatchers.Default) {
+                        NanoModel(File(modelsDir, "nano"), threads).use { nano ->
+                            val (text, words) = nano.transcribe(wave, level) { f -> report("Listening (Nano)", f) }
+                            val m = WordMatcher()
+                            fun match(w: List<NanoWord>) = m.run(w, r, LongArray(w.size) { if (it > 0) level.quietMs(w[it - 1].endMs, w[it].startMs) else 0L })
+                            val first = match(words); val all = Skipped.fill(words, first, r) { a, b -> nano.spot(wave, a, b) }
+                            nanoText = text; nanoWords = all
+                            m.occurrences(if (all === words) first else match(all), all, r, level)
+                        }
                     }
-                    nanoText = text; nanoWords = words
-                    val wp = LongArray(words.size) { if (it > 0) level.quietMs(words[it - 1].endMs, words[it].startMs) else 0L }
-                    val wmatch = WordMatcher()
-                    o = wmatch.occurrences(withContext(Dispatchers.Default) { wmatch.run(words, r, wp) }, words, r, level)
                 } else {
                     val modelFile = withContext(Dispatchers.IO) { modelFile(modelName) { report("Preparing model", it) } }
                     heard = withContext(Dispatchers.Default) {
