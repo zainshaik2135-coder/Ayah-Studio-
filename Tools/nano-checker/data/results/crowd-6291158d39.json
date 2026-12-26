@@ -1,1 +1,1 @@
-{"ranges":[],"words":[],"audioMs":3021,"nanoWords":[{"w":"إنها","start":0.72,"end":2},{"w":"أصمة","start":2.07,"end":2.9}],"modelMs":1197,"left":[{"w":"إنها","start":0.72,"end":2},{"w":"أصمة","start":2.07,"end":2.9}],"doubt":1.0,"found":[],"agrees":"nothing found","tookSeconds":1.5}
+{"ranges":[],"again":false,"words":[],"audioMs":3021,"nanoWords":[{"w":"إنها","start":0.72,"end":2},{"w":"أصمة","start":2.07,"end":2.9}],"modelMs":0,"left":[{"w":"إنها","start":0.72,"end":2},{"w":"أصمة","start":2.07,"end":2.9}],"doubt":1.0,"found":[],"agrees":"nothing found","tookSeconds":6.5}

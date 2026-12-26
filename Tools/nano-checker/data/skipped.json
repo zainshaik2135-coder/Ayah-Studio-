@@ -143,5 +143,35 @@
   "what": "surah-naba-qari-akhtar-ziya",
   "page": "https://archive.org/details/surah-naba-qari-akhtar-ziya",
   "why": "could not be downloaded here (its file server is not reachable from the cloud computer)"
+ },
+ {
+  "source": "other",
+  "what": "QUD benchmark (Hugging Face)",
+  "why": "its licence does not cover the sound"
+ },
+ {
+  "source": "other",
+  "what": "WalawAya sets (Hugging Face)",
+  "why": "recordings of famous reciters, no permission shown"
+ },
+ {
+  "source": "other",
+  "what": "WalawAya user study, 16 everyday readers, CC BY 4.0",
+  "why": "access to that repository was refused in this session"
+ },
+ {
+  "source": "other",
+  "what": "MuazAhmad7 Al-Ikhlas set (Hugging Face)",
+  "why": "does not say how, or with whose consent, it was recorded"
+ },
+ {
+  "source": "other",
+  "what": "sobolev210 set (Hugging Face)",
+  "why": "no word on where the sound comes from"
+ },
+ {
+  "source": "other",
+  "what": "everyayah copies and similar (Hugging Face)",
+  "why": "the recordings belong to others"
  }
 ]
