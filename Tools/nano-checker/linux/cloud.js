@@ -59,6 +59,21 @@ async function drop(r,b){b.disabled=true;b.textContent='Deleting…';stopMic(tru
  all.delete(r.id);const k=recs.indexOf(r);if(k>=0)recs.splice(k,1);sources($('src').value);if(!shown().length)view='todo';list();const n=shown()[0]||recs[0];if(n)open(n)}
 addEventListener('DOMContentLoaded',async()=>{try{assets=await claude.use('assets')}catch{}if(!assets)return;$('add').hidden=$('addhint').hidden=false;$('add').onclick=()=>$('file').click();$('file').onchange=()=>{const f=[...$('file').files];$('file').value='';if(f.length&&db)addVideos(f)}})
 
+// ---- "Caption it": asks Claude from here, who runs Nano (it is too big for this page) and writes the captions back
+let comments=null,thread='',asking=false
+const CHAT='Write “hear my videos” to Claude in the chat instead.'
+const ASKERR={consent_required:'Allow this page to write to Claude, then press the button again.',rate_limited:'Too many at once. Try again in a minute.'}
+function askButton(r){const w=$('warn'),b=document.createElement('button'),t=document.createElement('span');b.id='caption';b.className='main';b.style.marginInlineStart='10px';w.append(b,' ',t)
+ const paint=()=>{const at=r.asked;b.textContent=at?'Ask again':'Caption it';b.className=at?'':'main';t.textContent=at?`Claude was asked at ${at.slice(11,16)}. The captions appear here by themselves, usually after a few minutes.`:''}
+ paint();if(!comments)t.textContent=(b.hidden=true)&&CHAT
+ b.onclick=async()=>{if(asking)return;asking=b.disabled=true;t.textContent='Asking Claude…';let m=''
+  try{const s=await comments.canSendToClaude();if(s!=='available')throw{code:s}
+   const text='Caption my recordings on this page that wait for captions (hear my videos).',x=await comments.sendToClaude(thread?{threadId:thread,text}:{anchor:await comments.anchorFor($('ttl')),text});thread=x.threadId;const asked=stamp()
+   for(const o of recs.filter(o=>o.own&&o.state==='waiting')){o.asked=asked;db.doc('videos/'+o.id).update({asked}).catch(()=>{})}}
+  catch(e){if(e?.code==='reply_limit'||e?.code==='not_found')thread='';m=ASKERR[e?.code]||'Claude cannot be reached from here right now'+(e?.code?' ('+e.code+')':'')+'. '+CHAT}
+  asking=b.disabled=false;paint();if(m)t.textContent=m}}
+addEventListener('DOMContentLoaded',async()=>{try{comments=await claude.use('comments')}catch{}if(comments&&rec?.own&&!res&&!asking&&$('caption')){$('caption').remove();$('warn').lastChild?.remove();askButton(rec)}})
+
 // ---- speaking: Claude's dictation behind the face of the browser's own recognition, which the page is written for
 let dictation=null,talk=null
 class Recognition{start(){if(!dictation)throw Error();talk=this;this.done=[];this.now='';this.ended=false
