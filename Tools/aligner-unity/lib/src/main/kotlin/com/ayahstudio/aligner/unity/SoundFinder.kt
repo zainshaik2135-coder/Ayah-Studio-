@@ -72,7 +72,12 @@ class SoundFinder(quran: Quran) {
 
     private val openers = listOf(PassageFinder.AUDHU, quran.surahs[0].ayahs[0], PassageFinder.AUDHU + quran.surahs[0].ayahs[0]).map { o -> o.joinToString("") { sound(it) } }
 
-    private fun plain(a: String, b: String): Double {
+
+    fun find(written: List<String>): AyahRange? = place(written)?.takeIf { sure(it) }?.range
+
+    companion object {
+        /** Letters wrong between two texts, letters that sound alike costing less. */
+        fun plain(a: String, b: String): Double {
         var p = DoubleArray(b.length + 1) { it.toDouble() * GAP }
         for (x in a) {
             val c = DoubleArray(b.length + 1); c[0] = p[0] + GAP
@@ -80,11 +85,8 @@ class SoundFinder(quran: Quran) {
             p = c
         }
         return p[b.length]
-    }
+        }
 
-    fun find(written: List<String>): AyahRange? = place(written)?.takeIf { sure(it) }?.range
-
-    companion object {
         private const val MAX_LETTERS = 240
         private const val GAP = 1f
         private const val EDGE = 0.4

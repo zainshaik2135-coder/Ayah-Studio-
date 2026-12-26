@@ -24,10 +24,14 @@ class QuranWriter(private val quran: Quran, private val plain: List<String>) {
         val next = all.drop(1).firstOrNull { plain[it.start] != plain[best.start] }?.cost ?: Double.MAX_VALUE
         if (best.cost > MAX_COST || next - best.cost < MIN_LEAD || ' ' !in best.text) return null
         // two words of a longer clip are no answer (a talk with "salamun alaykum" in it)
-        if (SoundFinder.sound(best.text).length < heard.drop(n).sumOf { SoundFinder.sound(it.text).length } / 2) return null
+        val first = heard.drop(n).joinToString("") { SoundFinder.sound(it.text) }; val now = best.text.split(' ').joinToString("") { SoundFinder.sound(it) }
+        if (first.isEmpty() || now.length < first.length / 2 || SoundFinder.plain(first, now) > MAX_OTHER * maxOf(first.length, now.length)) return null
         var a = best.start; var left = best.text.length
         while (left > plain[a].length + 1 && a + 1 < plain.size) { left -= plain[a].length + 1; a++ }
         val (s, f) = place(best.start); val (t, l) = place(a)
+        // the few words many ayahs begin with ("Allahu la ilaha illa") say nothing
+        val unfinished = left != plain[a].length; val kursi = s == 2 && f == 255
+        if (unfinished && (best.text.count { it == ' ' } < 5 || !kursi && plain.indices.any { it !in best.start..a && best.text in plain[it] })) return null
         val words = nano.timed(part, best.text).map { NanoWord(it.text, it.startMs + from, it.endMs + from) }
         if (words.isEmpty()) return null
         return Found(AyahRange(s, f, if (t == s) l else quran.ayahCount(s)), heard.take(n) + words)
@@ -39,6 +43,7 @@ class QuranWriter(private val quran: Quran, private val plain: List<String>) {
         private const val RATE = 16000
         private const val MAX_S = 35
         // 146 short clips: 64 answers under these limits, 63 right
+        private const val MAX_OTHER = 0.64  // it must still sound like what Nano wrote by itself: right up to 0.62, wrong from 0.67
         private const val MAX_COST = 1.6; private const val MIN_LEAD = 0.8
     }
 }

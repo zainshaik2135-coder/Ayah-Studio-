@@ -51,6 +51,10 @@ class PassageFinder(private val quran: Quran) {
             if (d.size <= MAX_PAIR_PLACES) hits.add(Hit(i, 0.5, d.toIntArray()))
         }
         if (hits.isEmpty()) return emptyList()
+        // two words that happen to stand in the Quran in a longer clip ("إن شاء الحق هو الأبطال", 108:3) say nothing yet
+        val used = BooleanArray(h.size); for (x in hits) for (k in x.i..x.i + if (x.weight < 1) 1 else 2) used[k] = true
+        val spoken = opener.count { !it }
+        if (hits.sumOf { it.weight } < 2 && (2 * used.count { it } < spoken || spoken >= 4 && hits.none { it.weight == 1.0 })) return emptyList()
 
         // how much each surah explains; a hit found in k surahs is worth 1/k to each
         val score = DoubleArray(115)
