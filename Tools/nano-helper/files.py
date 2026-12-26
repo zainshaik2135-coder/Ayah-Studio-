@@ -67,10 +67,10 @@ def load(path):
     return Files(json.loads(path.read_text(encoding="utf-8")))
 
 
-def ask(path):
+def ask(path, endpoint=None, bucket=None):
     """The key is typed here, on this computer, and stays here."""
     from getpass import getpass
     print("From Backblaze (Buckets, Application Keys):")
-    c = {"endpoint": input("  Endpoint of the bucket (s3....backblazeb2.com): ").strip(), "bucket": input("  Name of the bucket: ").strip(), "keyId": input("  keyID: ").strip(), "key": getpass("  applicationKey (is not shown while you type or paste): ").strip()}
+    c = {"endpoint": endpoint or input("  Endpoint of the bucket (s3....backblazeb2.com): ").strip(), "bucket": bucket or input("  Name of the bucket: ").strip(), "keyId": input("  keyID: ").strip(), "key": getpass("  applicationKey (is not shown while you type or paste): ").strip()}
     f = Files(c); f.used(); path.parent.mkdir(parents=True, exist_ok=True); path.write_text(json.dumps(c), encoding="utf-8")
     print("It works. Saved: " + str(path)); return f

@@ -1,7 +1,7 @@
 """Nano helper: takes clients' new videos, makes the captions with Nano on this PC, gives them to Ayah Studio.
 Logins and jobs: Firebase. Files: Backblaze (files.py); this program alone holds its key and hands out links.
     double-click Start.bat                    works until its window is closed, one video at a time
-    Start.bat --storage                       once: asks for the Backblaze key and tries it
+    Start.bat --storage [endpoint bucket]     once: asks for the Backblaze key and tries it
     Start.bat --setup you@example.com         once: makes this account the admin, lets the two websites send and read files, tries a browser's upload
     --once                                    does what waits, then stops (tests)
 Keys lie at %LOCALAPPDATA%/AyahStudio/nano-helper (key.json, storage.json): never in the project folder."""
@@ -242,7 +242,7 @@ def browser_try(files, origin):
 
 def main():
     HOME.mkdir(parents=True, exist_ok=True)
-    if "--storage" in sys.argv: store.ask(STORAGE); return
+    if "--storage" in sys.argv: store.ask(STORAGE, *sys.argv[sys.argv.index("--storage") + 1:][:2]); return
     for x in ("ffmpeg", "ffprobe"):
         if not shutil.which(x): raise SystemExit(x + " is missing on this computer.")
     if not (serve.D / "pc-nano.jar").exists(): raise SystemExit("Nano is not built yet: run Tools/aligner/pc-nano/build.sh")
