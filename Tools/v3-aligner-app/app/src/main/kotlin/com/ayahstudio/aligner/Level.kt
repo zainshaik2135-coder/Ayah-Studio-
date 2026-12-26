@@ -10,14 +10,21 @@ import kotlin.math.log10
 class Level(wave: FloatArray) {
     companion object {
         const val FRAME_MS = 20L
+        private const val TAIL_MS = 60L
         var PAUSE_DB = 22.0        // below the file's loud-speech level
         var DIP_DB = 5.0           // below the loud level of the surrounding +-1.5 s
         const val DIP_CONTEXT_FRAMES = 75
         var PAUSE_MIN_MS = 200L    // this much quiet between two heard sounds = a stop (restarting is normal)
+        private const val HELD_DB = 24.0           // 20 cut the hum of a final ن or م (102:6 ٱلۡجَحِيمۡ): ends > 0.3 s early 12.5 -> 4.6%. A fading held vowel counts as voice down to here below the loud level
+        private const val HELD_RANGE = 0.35        // or to this part of the way up from the background, whichever is higher
+        private const val CLEAR_DB = 26.0          // loud level this far above the background = silence can be told from voice
+        private const val HELD_GAP_FRAMES = 6      // a dip up to 120 ms (a stop letter) does not end the voice
         private const val VOWEL_CHARS = "اوۥۦيَُِ"
     }
 
     val quiet: BooleanArray
+    /** Voice still sounding, for word ends. [quiet] calls a fading held vowel silent (5 dB dip): captions left up to 1 s too early. */
+    private val held: BooleanArray
 
     init {
         val hop = (FRAME_MS * AudioDecoder.RATE / 1000).toInt()
@@ -38,7 +45,10 @@ class Level(wave: FloatArray) {
             val i = g * step
             percentile(db.copyOfRange(maxOf(0, i - DIP_CONTEXT_FRAMES), minOf(n, i + DIP_CONTEXT_FRAMES + 1)), 80.0)
         }
+        val floor = percentile(db.copyOf(), 5.0)
+        val hold = maxOf(p90 - HELD_DB, floor + HELD_RANGE * (p90 - floor))
         quiet = BooleanArray(n) { f -> db[f] < p90 - PAUSE_DB || db[f] < grid[f / step] - DIP_DB }
+        held = BooleanArray(n) { f -> if (p90 - floor >= CLEAR_DB) db[f] >= hold else !quiet[f] }
     }
 
     /** numpy's default (linear) percentile. Sorts [v]. */
@@ -60,8 +70,17 @@ class Level(wave: FloatArray) {
     /** From time t, when the voice stops (first quiet frame), at most limit: a held madd keeps sounding. */
     fun voicedUntil(t: Long, limit: Long): Long {
         var i = maxOf(0L, t / FRAME_MS).toInt(); val j = minOf(quiet.size.toLong(), limit / FRAME_MS).toInt()
-        while (i < j && !quiet[i]) i++
-        return maxOf(t, minOf(limit, i * FRAME_MS))
+        var last = i
+        while (i < j && i - last <= HELD_GAP_FRAMES) { if (held[i]) last = i + 1; i++ }
+        return maxOf(t, minOf(limit, last * FRAME_MS))
+    }
+
+    /** The end of a word that runs on into silence, moved back to where the voice went; a word in soft voice keeps its end. */
+    fun trimmed(start: Long, end: Long): Long {
+        val a = (start / FRAME_MS).toInt(); var i = minOf(held.size, (end / FRAME_MS).toInt())
+        while (i > a && !held[i - 1]) i--
+        val e = i * FRAME_MS + TAIL_MS
+        return if (end - e >= PAUSE_MIN_MS && e - start >= 200) e else end
     }
 
     /** A long madd is marked twice by CTC (start and end): two same-vowel units with no stop between = one. */

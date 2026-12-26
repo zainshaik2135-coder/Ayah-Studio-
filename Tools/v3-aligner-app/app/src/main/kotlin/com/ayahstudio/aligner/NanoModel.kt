@@ -190,6 +190,81 @@ class NanoModel(dir: File, threads: Int = 4) : AutoCloseable {
 
     private fun tensor(a: FloatArray, shape: LongArray) = OnnxTensor.createTensor(env, FloatBuffer.wrap(a), shape)
 
+    /** A text of the Quran read into Nano's writing: [cost] = -log probability per written piece, [start] = the ayah it begins with. */
+    class Reading(val start: Int, val text: String, val cost: Double)
+
+    private class Beam(val sum: Double, val n: Int, val at: IntArray, val off: Int, val text: String, val next: FloatArray, val run: OrtSession.Result?)
+
+    /** The words of a known text with their times, as [piece] times what it wrote itself. */
+    fun timed(wave: FloatArray, text: String): List<NanoWord> {
+        val (feats, nT) = features(wave); if (nT < 16) return emptyList()
+        return tensor(feats, longArrayOf(1, nT.toLong(), MELS.toLong())).use { fin -> enc.run(mapOf("feats" to fin)).use { er ->
+            val c = er.get("ctc_logp").get() as OnnxTensor; val b = er.get("bound_logp").get() as OnnxTensor
+            val cs = (c.info as TensorInfo).shape; val bs = (b.info as TensorInfo).shape
+            timeWords(text, c.floatBuffer, cs[1].toInt(), cs[2].toInt(), b.floatBuffer, bs[1].toInt(), nT) } }
+    }
+
+    /**
+     * Nano writes again, but only what stands in the Quran, from the beginning of an ayah: a beam search that keeps the pieces
+     * which go on with one of [ayahs] (plain spelling, one after the other as in the Quran). Returns the best reading of every ayah
+     * still in the beam, best first, and the cost of what Nano writes when it is free.
+     */
+    fun quranOnly(wave: FloatArray, ayahs: List<String>, width: Int = 6): Pair<List<Reading>, Double> {
+        val (feats, nT) = features(wave); if (nT < 16) return emptyList<Reading>() to 0.0
+        val whole = StringBuilder(); val starts = IntArray(ayahs.size); for ((i, t) in ayahs.withIndex()) { starts[i] = whole.length; whole.append(t).append(' ') }
+        val fin = tensor(feats, longArrayOf(1, nT.toLong(), MELS.toLong()))
+        return fin.use { enc.run(mapOf("feats" to fin)).use { er ->
+            val ck = er.get("cross_k").get() as OnnxTensor; val cv = er.get("cross_v").get() as OnnxTensor
+            fun logp(r: OrtSession.Result): FloatArray {
+                val lb = (r.get("logits").get() as OnnxTensor).floatBuffer; val a = FloatArray(lb.remaining()); lb.get(a)
+                val m = a.max(); var s = 0.0; for (x in a) s += Math.exp((x - m).toDouble()); val z = (m + ln(s)).toFloat(); for (i in a.indices) a[i] -= z; return a
+            }
+            fun step(ids: LongArray, from: OrtSession.Result?): OrtSession.Result {
+                val e = longArrayOf(layers.toLong(), 1, kvHeads.toLong(), 0, headDim.toLong())
+                val pk = from?.get("present_k")?.get() as OnnxTensor? ?: tensor(FloatArray(0), e); val pv = from?.get("present_v")?.get() as OnnxTensor? ?: tensor(FloatArray(0), e)
+                return OnnxTensor.createTensor(env, LongBuffer.wrap(ids), longArrayOf(1, ids.size.toLong())).use { t ->
+                    dec.run(mapOf("ids" to t, "past_k" to pk, "past_v" to pv, "cross_k" to ck, "cross_v" to cv)) }.also { if (from == null) { pk.close(); pv.close() } }
+            }
+            val first = step(promptIds, null)
+            var free = 0.0; var freeN = 0
+            run { var r = first; var p = logp(r)
+                for (k in 0 until maxTokens) { var b = 0; for (v in p.indices) if (p[v] > p[b]) b = v; free -= p[b]; freeN++; if (b == eos) break
+                    val q = step(longArrayOf(b.toLong()), r); if (r !== first) r.close(); r = q; p = logp(r) }
+                if (r !== first) r.close() }
+            var beams = listOf(Beam(0.0, 0, starts, 0, "", logp(first), first)); val done = ArrayList<Reading>()
+            for (k in 0 until maxTokens) {
+                class Next(val b: Beam, val id: Int, val piece: String, val at: IntArray, val sum: Double)
+                val all = ArrayList<Next>()
+                for (b in beams) {
+                    if (b.n > 0) { val e = b.at.filter { it + b.off < whole.length && whole[it + b.off] == ' ' }; if (e.isNotEmpty()) done.add(Reading(starts.indexOf(e[0]), b.text, (b.sum - b.next[eos]) / (b.n + 1))) }
+                    var left = width
+                    val top = b.next.max() - 25f  // far less likely than this: never worth a place
+                    for (id in b.next.indices.filter { b.next[it] > top }.sortedByDescending { b.next[it] }) {
+                        if (left == 0) break
+                        if (id in special) continue
+                        var p = (pieces[id] ?: continue).replace('▁', ' '); if (b.n == 0) p = p.trimStart(); if (p.isEmpty()) continue
+                        val at = b.at.filter { s -> s + b.off + p.length <= whole.length && whole.regionMatches(s + b.off, p, 0, p.length) }
+                        if (at.isEmpty()) continue
+                        all.add(Next(b, id, p, at.toIntArray(), b.sum - b.next[id])); left--
+                    }
+                }
+                val keep = all.sortedBy { it.sum }.take(width)
+                val new = keep.map { x -> val r = step(longArrayOf(x.id.toLong()), x.b.run); Beam(x.sum, x.b.n + 1, x.at, x.b.off + x.piece.length, x.b.text + x.piece, logp(r), r) }
+                for (b in beams) if (b.run !== first || k > 0) b.run?.close()
+                beams = new
+                if (beams.isEmpty() || done.size >= 4 && beams.minOf { it.sum / (it.n + 1) } > done.minOf { it.cost } + 0.5 || k > 90) break
+            }
+            for (b in beams) b.run?.close()
+            done.sortedBy { it.cost }.distinctBy { it.start } to free / maxOf(1, freeN)
+        } }
+    }
+
+    /** What Nano writes for fromMs..toMs heard alone, in ms of the recording. */
+    fun spot(wave: FloatArray, fromMs: Long, toMs: Long): List<NanoWord> {
+        val a = (fromMs * RATE / 1000).toInt().coerceIn(0, wave.size); val b = (toMs * RATE / 1000).toInt().coerceIn(a, wave.size)
+        return piece(wave.copyOfRange(a, b)).second.map { NanoWord(it.text, fromMs + it.startMs, fromMs + it.endMs) }
+    }
+
     /** One piece -> (text, words with times in ms relative to the piece). */
     fun piece(wave: FloatArray): Pair<String, List<NanoWord>> {
         val (feats, nT) = features(wave)
@@ -396,7 +471,7 @@ class NanoModel(dir: File, threads: Int = 4) : AutoCloseable {
             for (w in piece(wave.copyOfRange(a, b)).second) words.add(NanoWord(w.text, w.startMs + off, w.endMs + off))
             onProgress(0.7f * (i + 1f) / chunks.size)
         }
-        val all = relisten(wave, level, words) { onProgress(0.7f + 0.3f * it) }
+        val all = WordMatcher.joinLetters(relisten(wave, level, words) { onProgress(0.7f + 0.3f * it) })
         return all.joinToString(" ") { it.text } to all
     }
 
@@ -406,10 +481,10 @@ class NanoModel(dir: File, threads: Int = 4) : AutoCloseable {
      * with the audio ENDING where the gap ends, and a word found in it is kept only if the same word is written nearby
      * (a real repeat; a held madd gives nothing). 15 recordings: 7 words recovered, none wrong. Python: nano_chain.relisten.
      */
-    private fun relisten(wave: FloatArray, level: Level, words: List<NanoWord>, onProgress: (Float) -> Unit): List<NanoWord> {
+    internal fun relisten(wave: FloatArray, level: Level, words: List<NanoWord>, gapMs: Long = GAP_VOICE_MS, onProgress: (Float) -> Unit): List<NanoWord> {
         val gaps = (0 until words.size - 1).filter { i ->
             val a = words[i].endMs; val b = words[i + 1].startMs
-            b - a - level.quietMs(a, b) >= GAP_VOICE_MS
+            b - a - level.quietMs(a, b) >= gapMs
         }
         val found = ArrayList<NanoWord>()
         gaps.forEachIndexed { n, i ->

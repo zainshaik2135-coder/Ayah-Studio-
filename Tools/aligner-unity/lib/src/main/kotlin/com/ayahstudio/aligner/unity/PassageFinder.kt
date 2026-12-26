@@ -33,9 +33,15 @@ class PassageFinder(private val quran: Quran) {
         }
     }
 
-    fun find(words: List<NanoWord>): List<AyahRange> {
+    private val sounds by lazy { SoundFinder(quran) }
+
+    /** Words as they stand in the Quran first; short or misheard clips by their sound (SoundFinder). */
+    fun find(words: List<NanoWord>): List<AyahRange> =
+        exact(words).ifEmpty { listOfNotNull(sounds.find(spoken(words.map { it.text }))) }
+
+    fun exact(words: List<NanoWord>): List<AyahRange> {
         val h = words.map { WordMatcher.skeleton(it.text) }
-        val opener = openers(h)
+        val opener = openers(h); WordMatcher.prayer(words).forEachIndexed { i, p -> if (p) opener[i] = true }
         val hits = ArrayList<Hit>()
         for (i in 0 until h.size - 1) {
             if (opener[i] || opener[i + 1]) continue
@@ -45,6 +51,10 @@ class PassageFinder(private val quran: Quran) {
             if (d.size <= MAX_PAIR_PLACES) hits.add(Hit(i, 0.5, d.toIntArray()))
         }
         if (hits.isEmpty()) return emptyList()
+        // two words that happen to stand in the Quran in a longer clip ("إن شاء الحق هو الأبطال", 108:3) say nothing yet
+        val used = BooleanArray(h.size); for (x in hits) for (k in x.i..x.i + if (x.weight < 1) 1 else 2) used[k] = true
+        val spoken = opener.count { !it }
+        if (hits.sumOf { it.weight } < 2 && (2 * used.count { it } < spoken || spoken >= 4 && hits.none { it.weight == 1.0 })) return emptyList()
 
         // how much each surah explains; a hit found in k surahs is worth 1/k to each
         val score = DoubleArray(115)
@@ -55,8 +65,10 @@ class PassageFinder(private val quran: Quran) {
         val found = ArrayList<Pair<Int, AyahRange>>()  // first word index, range
         for ((surah, list) in mine) {
             val w = list.sumOf { it.weight }
-            if (w < MIN_VOTES && w < 0.5 * total) continue
-            if (w < MIN_SHARE * total || w < maxOf(1.0, MIN_HEARD * heard)) continue
+            if (solidRun(surah, list) < MIN_RUN) {
+                if (w < MIN_VOTES && w < 0.5 * total) continue
+                if (w < MIN_SHARE * total || w < maxOf(1.0, MIN_HEARD * heard)) continue
+            }
             // the same words stand in another surah too (one short shared ayah): the user must say which
             val rivals = DoubleArray(115)
             for (x in list) for (k in x.at.map { slots[it].surah }.toSet()) rivals[k] += x.weight
@@ -87,6 +99,19 @@ class PassageFinder(private val quran: Quran) {
         return out
     }
 
+    /** Votes of the longest piece read on in order. A short surah inside a long recording (al-Fatihah in a prayer) is a small
+     *  share of its words, but 6 or more words in a row that stand in no surah heard more is no accident. */
+    private fun solidRun(surah: Int, list: List<Hit>): Double {
+        var best = 0.0; var run = 0.0; var last: Hit? = null; var at = emptyList<Int>()
+        for (x in list.sortedBy { it.i }) {
+            val here = x.at.filter { slots[it].surah == surah }; val l = last
+            val on = if (l == null || x.i - l.i > 4) emptyList() else here.filter { p -> at.any { p - it - (x.i - l.i) in -2..2 && p > it } }
+            if (on.isEmpty()) { run = x.weight; at = here } else { run += x.weight; at = on }
+            best = maxOf(best, run); last = x
+        }
+        return best
+    }
+
     /** Room for words the model misheard before the first and after the last recognised place. */
     private fun grow(surah: Int, g: List<Pair<Int, Int>>, heard: Int): AyahRange {
         val lo = g.minByOrNull { it.second }!!; val hi = g.maxByOrNull { it.second }!!
@@ -99,6 +124,12 @@ class PassageFinder(private val quran: Quran) {
         while (q + 1 < slots.size && q < high && slots[q + 1].surah == surah) q++
         return AyahRange(surah, slots[p].ayah, slots[q].ayah)
     }
+
+    /** How many words at the beginning are A'udhu / Bismillah. */
+    fun openersAtStart(words: List<NanoWord>): Int = openers(words.map { WordMatcher.skeleton(it.text) }).takeWhile { it }.size
+
+    /** The words without A'udhu and Bismillah. */
+    fun spoken(words: List<String>): List<String> { val o = openers(words.map(WordMatcher::skeleton)); return words.filterIndexed { i, _ -> !o[i] } }
 
     /** A'udhu and Bismillah are recited before any surah: they never vote for 1:1 or 27:30. */
     private fun openers(h: List<String>): BooleanArray {
@@ -135,6 +166,7 @@ class PassageFinder(private val quran: Quran) {
         private const val MIN_VOTES = 3.0
         private const val MIN_SHARE = 0.08
         private const val MIN_HEARD = 0.1   // of the words written: speech that is not Quran shares a pair here and there
+        private const val MIN_RUN = 4.0
         private const val MIN_GROUP = 3
         private const val GROUP_GAP = 120
         private const val MAX_GROW = 12

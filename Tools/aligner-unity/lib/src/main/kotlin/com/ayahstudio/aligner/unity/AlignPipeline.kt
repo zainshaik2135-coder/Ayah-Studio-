@@ -3,6 +3,7 @@ package com.ayahstudio.aligner.unity
 import android.content.Context
 import android.net.Uri
 import com.ayahstudio.aligner.AudioDecoder
+import com.ayahstudio.aligner.ByEar
 import com.ayahstudio.aligner.Cleaner
 import com.ayahstudio.aligner.Level
 import com.ayahstudio.aligner.MfaAligner
@@ -12,6 +13,7 @@ import com.ayahstudio.aligner.NanoWord
 import com.ayahstudio.aligner.Occurrence
 import com.ayahstudio.aligner.Quran
 import com.ayahstudio.aligner.Reference
+import com.ayahstudio.aligner.Skipped
 import com.ayahstudio.aligner.WordMatcher
 import org.json.JSONArray
 import org.json.JSONObject
@@ -41,23 +43,37 @@ object AlignPipeline {
         report("Listening", 0f)
         // the surah picked by hand after "not recognised": the words heard a moment ago are used again
         val memo = File(ctx.cacheDir, "ai-heard.json"); val key = "${media.path}|${media.length()}|$fromMs|$toMs"
-        val (text, words) = (if (only != null) remembered(memo, key) else null)
-            ?: NanoModel(File(models, "nano"), threads).use { it.transcribe(wave, level) { f -> report("Listening", f) } }
-                .also { remember(memo, key, it) }
-        val t2 = System.currentTimeMillis()
-        report("Matching", 0f)
         val quran = Quran(ctx)
         val finder = PassageFinder(quran)
-        val ranges = if (only != null) listOf(only) else finder.find(words)
+        var ranges = if (only != null) listOf(only) else emptyList()
+        var again: QuranWriter.Found? = null
+        val m = WordMatcher()
+        fun match(w: List<NanoWord>, ref: Reference) = m.run(w, ref, LongArray(w.size) { if (it > 0) level.quietMs(w[it - 1].endMs, w[it].startMs) else 0L })
+        var filled: List<NanoWord>? = null
+        val (text, words) = (if (only != null) remembered(memo, key) else null)
+            ?: NanoModel(File(models, "nano"), threads).use { nano ->
+                nano.transcribe(wave, level) { f -> report("Listening", f) }.also { heard ->
+                    remember(memo, key, heard)
+                    if (only == null) {
+                        ranges = finder.find(heard.second)
+                        if (ranges.isEmpty()) again = QuranWriter(quran, ctx.assets.open("quran-plain.txt").bufferedReader(Charsets.UTF_8).readLines()).find(nano, wave, heard.second, finder)
+                    }
+                    if (ranges.isNotEmpty() && again == null) finder.reference(ranges).let { r -> filled = Skipped.fill(heard.second, match(heard.second, r), r) { a, b -> nano.spot(wave, a, b) } }
+                }
+            }
+        var said = again?.words ?: filled ?: words
+        again?.let { ranges = listOf(it.range) }
+        val t2 = System.currentTimeMillis()
+        report("Matching", 0f)
         val ref = finder.reference(ranges)
         var occ: List<Occurrence> = emptyList()
         if (ranges.isNotEmpty()) {
-            val pauses = LongArray(words.size) { if (it > 0) level.quietMs(words[it - 1].endMs, words[it].startMs) else 0L }
-            val m = WordMatcher()
-            occ = m.occurrences(m.run(words, ref, pauses), words, ref, level)
+            val mfa = MfaAligner(File(models, "mfa"))
+            var passes = match(said, ref)
+            if (again == null) ByEar.fill(said, passes, ref, wave, level) { mfa }.let { if (it !== said) { said = it; passes = match(it, ref) } }
+            occ = m.occurrences(passes, said, ref, level)
             if (occ.isNotEmpty()) {
-                val st = MfaRefine.run(MfaAligner(File(models, "mfa")), wave, occ, ref) { report("Timing letters", it) }
-                occ = (occ + st.added).sortedBy { it.startMs }
+                MfaRefine.run(mfa, wave, occ, ref, level) { report("Timing letters", it) }
             }
         }
         // written even when nothing was found: what the model heard explains a failure

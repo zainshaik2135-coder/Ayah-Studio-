@@ -16,6 +16,11 @@ class WordMatcher {
         // a restart onto the word the next heard word matches closely is cheap without a measured silence (the reciter's
         // voice runs on: Haqqah 69:30 فغلوه heard again at 20.5 s and 25.9 s, no match). Furqan/Luqman replays unchanged.
         const val RESTART_MATCH = 0.2; const val RESTART_MATCH_D = 0.35
+        const val STOP = 0.02         // a hair cheaper after a stop: of two places that fit alike the reciter went back where they paused (5:23 عليهما ادخلوا عليهم)
+        const val LAST_ALIF = 0.02    // the skeleton drops alifs: عليهم and عليهما would be alike
+        const val FIRST = 0.05        // heard a little wrong right before a word that fits: rather that word than nothing (بل أتاك = هل أتاك); also before a stop the mushaf marks (إلا .. إذا دكت = كـلاۖ إذا دكت)
+        const val JUMP_BEGIN = 2.0    // far back, but to the beginning of an ayah whose first two words fit (the passage said again)
+        private const val STOPS = "ۖۗۘۚۛ"
         // A jump costs more the further it goes; beyond NEAR words it must be paid for by several matching words. One flat
         // price let a single misheard word be fetched 39 ayahs away (Furqan 25:76 ومقاما written وقواما -> 25:37 وقوم).
         const val NEAR_BACK = 40; const val NEAR_FWD = 10; const val JUMP_FAR = 3.0
@@ -39,6 +44,54 @@ class WordMatcher {
          *  Haqqah: هدوء for خذوه, دراعا for ذراعا, فظلوه for فغلوه. Furqan/Luqman/Baqarah replays: no new wrong match. */
         private val CONFUSABLE = setOf('د' to 'ذ', 'ذ' to 'د', 'ه' to 'ء', 'ء' to 'ه', 'خ' to 'ه', 'ه' to 'خ', 'ف' to 'ظ', 'ظ' to 'ف', 'ت' to 'ه', 'ه' to 'ت')
         const val CONF_COST = 0.5
+        private const val NOTHING = "########"  // fits no word
+
+        /** What is said between recitations in a prayer: takbir, tasmi', tahmid, taslim, amin. Its "Allah" was shown as words of
+         *  al-Fatihah, with others guessed around it. */
+        private val PRAYER = listOf("سمع الله لمن حمده", "الله أكبر", "ربنا ولك الحمد", "ربنا لك الحمد", "السلام عليكم ورحمة الله وبركاته", "السلام عليكم ورحمة الله", "السلام عليكم", "آمين")
+            .map { p -> p.split(' ').map(::skeleton) }
+        private val TAKBIR_IN_QURAN = setOf("ولذكر", "من", "لمقت", "ذكر").map(::skeleton).toSet()  // 29:45, 9:72, 40:10: "... Allahu akbar" is Quran
+
+        fun prayer(words: List<NanoWord>): BooleanArray {
+            val out = BooleanArray(words.size); val h = words.map { w -> skeleton(w.text).filter { it.isLetter() } }
+            for (i in h.indices) for (p in PRAYER) {
+                if (out[i] || i + p.size > h.size) continue
+                if (p.indices.any { distance(h[i + it], p[it]) > (if (p.size > 2) 0.4 else 0.0) }) continue
+                if (p.size == 2 && i > 0 && h[i - 1] in TAKBIR_IN_QURAN) continue
+                for (k in p.indices) out[i + k] = true
+            }
+            return out
+        }
+
+        // The letters that open 29 surahs, spelled by their names as skeletons: كهيعص is heard "كاف ها يا عين صاد", one word per letter
+        private val NAMES = mapOf('ا' to "لف", 'ل' to "لم", 'م' to "ميم", 'ص' to "صد", 'ر' to "ر", 'ك' to "كف", 'ه' to "ه", 'ي' to "ي",
+            'ع' to "عين", 'ط' to "ط", 'س' to "سين", 'ح' to "ح", 'ق' to "قف", 'ن' to "نون")
+        private val OPENING = listOf("الم", "المص", "الر", "المر", "كهيعص", "طه", "طسم", "طس", "يس", "ص", "حم", "عسق", "ق", "ن")
+            .map { o -> o to o.map { NAMES[it] }.joinToString("") }
+        private val BEFORE = setOf("لرحيم", "لرجيم")  // the end of Bismillah and A'udhu
+
+        private const val NEAR_LETTERS = 0.2
+
+        /** Letter names at the beginning of a surah -> the one word that stands in the Quran, over the same time. */
+        fun joinLetters(words: List<NanoWord>): List<NanoWord> {
+            val out = ArrayList<NanoWord>(words.size); var i = 0; var opening = true
+            val s = words.map { w -> skeleton(w.text).filter { it.isLetter() && it != 'ء' } }
+            while (i < words.size) {
+                var hit: Pair<String, Int>? = null; var said = ""; var near: Pair<String, Int>? = null; var least = NEAR_LETTERS
+                for (n in 1..5) {
+                    if (i + n > words.size) break
+                    said += s[i + n - 1]
+                    val o = OPENING.firstOrNull { it.second == said }
+                    if (o != null) { if (opening || n >= 3) hit = o.first to n; continue }
+                    // a letter of a long opening misheard: كافايا عين صاد (19:1)
+                    if (n >= 2) for (x in OPENING) if (x.second.length >= 7) { val d = distance(said, x.second); if (d < least) { least = d; near = x.first to n } }
+                }
+                if (hit == null) hit = near
+                if (hit != null) { out.add(NanoWord(hit.first, words[i].startMs, words[i + hit.second - 1].endMs)); i += hit.second; opening = true }
+                else { out.add(words[i]); opening = s[i] in BEFORE; i++ }
+            }
+            return out
+        }
         fun distance(a: String, b: String): Double {
             if (a == b) return 0.0
             if (a.isEmpty() || b.isEmpty()) return 1.0
@@ -60,9 +113,18 @@ class WordMatcher {
 
     /** Returns passes (split at jumps) of matched pairs. pauses[i] = quiet ms before Nano word i. */
     fun run(hyp: List<NanoWord>, ref: Reference, pauses: LongArray): List<List<Pair2>> {
-        val h = hyp.map { skeleton(it.text) }
+        val skip = prayer(hyp)
+        val h = hyp.mapIndexed { i, w -> if (skip[i]) NOTHING else skeleton(w.text) }
         val r = ref.words.map { skeleton(it.text) }
         val nH = h.size; val m = r.size
+        val ha = BooleanArray(h.size) { hyp[it].text.trimEnd { c -> !c.isLetter() }.endsWith('ا') }; val ra = BooleanArray(m) { ref.words[it].text.trimEnd { c -> isMark(c) || !c.isLetter() }.let { t -> t.endsWith('ا') || t.endsWith('ٱ') } }
+        fun sub(i: Int, j: Int): Double {
+            val d = distance(h[i], r[j]); var c = SUB * d
+            if (d == 0.0 && ha[i] != ra[j]) c += LAST_ALIF
+            if (d in 0.45..BAD && i + 1 < h.size && j + 1 < r.size && ref.words[j].ayah == ref.words[j + 1].ayah && ref.words[j].surah == ref.words[j + 1].surah && distance(h[i + 1], r[j + 1]) <= RESTART_MATCH_D &&
+                pauses[i + 1] < (if (ref.words[j].text.any { it in STOPS }) 5000L else 300L)) c -= FIRST
+            return c
+        }
         if (nH == 0 || m == 0) return emptyList()
         val w = m + 1
         val cost = Array(nH + 1) { DoubleArray(w) { Double.POSITIVE_INFINITY } }
@@ -73,8 +135,8 @@ class WordMatcher {
         fun relax(i: Int, j: Int, c: Double, code: Int) { if (c < cost[i][j]) { cost[i][j] = c; bt[i][j] = code.toByte() } }
         for (i in 1..nH) {
             for (j in 0..m) {
-                relax(i, j, cost[i - 1][j] + INS, 2)
-                if (j >= 1) relax(i, j, cost[i - 1][j - 1] + SUB * distance(h[i - 1], r[j - 1]), 1)
+                relax(i, j, cost[i - 1][j] + if (skip[i - 1]) 0.0 else INS, 2)
+                if (j >= 1) relax(i, j, cost[i - 1][j - 1] + sub(i - 1, j - 1), 1)
                 // a merge must fit better than either part alone (Haqqah 69:30: سلطانيا+خذوه at 0.45 swallowed a خذوه)
                 if (j >= 1 && i >= 2 && mergeOk(distance(h[i - 2] + h[i - 1], r[j - 1]), distance(h[i - 2], r[j - 1]), distance(h[i - 1], r[j - 1])))
                     relax(i, j, cost[i - 2][j - 1] + SUB * distance(h[i - 2] + h[i - 1], r[j - 1]) + 0.1, 5)
@@ -87,8 +149,9 @@ class WordMatcher {
             val q = if (i < nH) pauses[i] else 0L
             for (j in 0..m) {
                 var back = if (q >= Matcher.LONG_PAUSE_MS) JUMP_BACK_PAUSE else JUMP
-                if (i < nH && j < m && distance(h[i], r[j]) <= RESTART_MATCH_D) back = minOf(back, RESTART_MATCH)
-                var best = snap[src] + JUMP_FAR; var from = src
+                if (i < nH && j < m && distance(h[i], r[j]) <= RESTART_MATCH_D) back = minOf(back, if (q >= Matcher.LONG_PAUSE_MS) RESTART_MATCH - STOP else RESTART_MATCH)
+                val begins = i + 1 < nH && j + 1 < m && (j == 0 || ref.words[j].ayah != ref.words[j - 1].ayah) && ref.words[j].ayah == ref.words[j + 1].ayah && distance(h[i], r[j]) == 0.0 && distance(h[i + 1], r[j + 1]) <= RESTART_MATCH_D
+                var best = snap[src] + if (begins && j < src) JUMP_BEGIN else JUMP_FAR; var from = src
                 for (s in maxOf(0, j - NEAR_FWD)..minOf(m, j + NEAR_BACK)) {
                     val c = snap[s] + if (j <= s) back + BACK_STEP * (s - j) else JUMP + FWD_STEP * (j - s)
                     if (c < best) { best = c; from = s }
@@ -139,15 +202,25 @@ class WordMatcher {
             }
             val lo = times.keys.min(); val hi = times.keys.max()
             val row = (lo..hi).map { k -> times[k]?.let { Occurrence(k, it[0], it[1], false) } ?: Occurrence(k, -1, -1, true) }
-            for (k in row.indices) if (row[k].startMs < 0) {
-                val prevEnd = row[k - 1].endMs
-                val next = row.subList(k + 1, row.size).first { it.startMs >= 0 }.startMs
-                row[k].startMs = prevEnd; row[k].endMs = maxOf(prevEnd, next)
+            for (k in row.indices) if (row[k].startMs < 0) {  // words left out in a row share the gap by their letters
+                val from = row[k - 1].endMs
+                var z = k; while (row[z].startMs < 0) z++
+                val len = (k until z).map { skeleton(ref.words[row[it].word].text).length }
+                val gap = maxOf(0L, row[z].startMs - from); val all = maxOf(1, len.sum())
+                var done = 0
+                for (q in k until z) {
+                    row[q].startMs = from + gap * done / all; done += len[q - k]; row[q].endMs = from + gap * done / all
+                }
+            }
+            for (o in row) o.heardEndMs = o.endMs
+            // ۞ and ۩ stand as words of their own but nobody recites them: no time, else the next word lit up late
+            for (k in row.indices.reversed()) if (skeleton(ref.words[row[k].word].text).isEmpty() && k + 1 < row.size) {
+                row[k].startMs = row[k + 1].startMs; row[k].endMs = row[k].startMs
             }
             for (k in row.indices) {  // a held madd keeps the word lit while the voice sounds
                 val limit = if (k + 1 < row.size) row[k + 1].startMs
                     else minOf(row[k].endMs + Matcher.HOLD_MAX_MS, passStarts.filter { it >= row[k].endMs }.minOrNull() ?: Long.MAX_VALUE)
-                if (level != null) row[k].endMs = maxOf(row[k].endMs, level.voicedUntil(row[k].endMs, limit))
+                if (level != null) row[k].endMs = level.trimmed(row[k].startMs, maxOf(row[k].endMs, level.voicedUntil(row[k].endMs, limit)))
             }
             for (o in row) {  // no letter times from Nano: spread evenly until MFA times them
                 val n = ref.wordGroups[o.word].size

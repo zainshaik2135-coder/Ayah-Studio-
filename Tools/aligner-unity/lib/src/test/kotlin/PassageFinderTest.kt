@@ -58,7 +58,8 @@ class PassageFinderTest {
             if (words.size >= 4) {
                 n++
                 val got = finder.find(nano(words))
-                if (got.isEmpty()) none++ else if (got.none { it.surah == s.number }) wrong.add("${s.number}:${a + 1}->$got")
+                if (got.isEmpty()) none++ else if (got.none { it.surah == s.number } && !(s.number == 3 && a == 1))  // 3:2 = the beginning of 2:255
+                     wrong.add("${s.number}:${a + 1}->$got")
             }
         }
         println("single ayahs $n, no answer $none, wrong ${wrong.size} ${wrong.take(12)}")
@@ -70,6 +71,42 @@ class PassageFinderTest {
         assertTrue(finder.find(nano("مرحبا بكم في هذا الفيديو الجديد اليوم سوف نتحدث عن السيارات".split(' '))).isEmpty())
         assertTrue(finder.find(nano(PassageFinder.AUDHU + said(1, 1))).isEmpty())
         assertTrue(finder.find(emptyList()).isEmpty())
+    }
+
+    private fun text(t: String) = finder.find(nano(t.split(' ')))
+
+    @Test fun misheard_short_clips_are_found_by_their_sound() {
+        assertEquals(listOf(AyahRange(108, 3, 3)), text("إن شعريك هو الأبطار"))
+        assertEquals(listOf(AyahRange(112, 4, 4)), text("ولم يكن الله كفوا أخذ"))
+        assertEquals(listOf(AyahRange(1, 2, 2)), text("الحمد لله رب العالمين"))
+        assertEquals(listOf(AyahRange(2, 255, 255)), text("الله لا إله إلا هو الحي القيوم"))
+        assertTrue(text("كل الله أعلم").isEmpty())
+        assertTrue(text("أعوذ بالله من الشيطان الرحيم").isEmpty())
+    }
+
+    @Test fun opening_letters_spelled_by_name_are_one_word() {
+        fun joined(t: String) = WordMatcher.joinLetters(nano(t.split(' '))).map { it.text }
+        assertEquals(listOf("كهيعص"), joined("كاف ها يا عين صاد")); assertEquals(listOf("المص"), joined("ألف لام ميم صاد"))
+        assertEquals(listOf("الرحمن", "الرحيم", "حم", "عسق", "كذلك"), joined("الرحمن الرحيم حا ميم عين سين قاف كذلك"))
+        assertEquals(listOf("ص", "والقرآن"), joined("صاد والقرآن")); assertEquals(listOf("ولي", "حميم"), joined("ولي حميم"))
+        for ((t, s) in listOf("كاف ها يا عين صاد" to 19, "ألف لام ميم صاد" to 7, "حا ميم عين سين قاف" to 42)) assertEquals(t, listOf(s), finder.find(WordMatcher.joinLetters(nano(t.split(' ')))).map { it.surah })
+        for (s in 1..114) for (a in 1..quran.ayahCount(s)) { val w = said(s, a); if (w.size > 1) assertEquals("$s:$a", w, WordMatcher.joinLetters(nano(w)).map { it.text }) }
+    }
+
+    @Test fun words_of_the_prayer_are_no_quran() {
+        val f = (2..7).flatMap { said(1, it) }; val p = "الله أكبر سمع الله لمن حمده الله أكبر الله أكبر".split(' ')
+        val w = nano(f + p + f + "السلام عليكم ورحمة الله السلام عليكم ورحمة الله".split(' '))
+        assertEquals((2..7).flatMap { a -> said(1, a).indices.map { "1:$a:$it" } }.let { it + it }, match(w, finder.find(w)).map { it.substringBefore('@') })
+        for ((s, a) in listOf(29 to 45, 9 to 72, 40 to 10, 33 to 35, 6 to 54)) {
+            val v = nano(said(s, a)); assertEquals("$s:$a", said(s, a).indices.map { "$s:$a:$it" }, match(v, listOf(AyahRange(s, a, a))).map { it.substringBefore('@') }) }
+    }
+
+    @Test fun fatihah_in_a_long_prayer_is_kept() {
+        val f = (2..7).flatMap { said(1, it) }
+        val w = f + (30..60).flatMap { said(2, it) } + listOf("سمع", "الله", "لمن", "حمده", "الله", "أكبر") + f + (61..85).flatMap { said(2, it) }
+        assertEquals(listOf(1, 2), finder.find(nano(w)).map { it.surah })
+        for ((s, a, b) in listOf(Triple(2, 1, 286), Triple(7, 1, 206), Triple(26, 1, 227), Triple(37, 1, 182), Triple(11, 1, 123)))
+            assertEquals("surah $s alone", listOf(s), finder.find(nano((a..b).flatMap { said(s, it) })).map { it.surah })
     }
 
     @Test fun opener_is_matched_as_its_own_words() {
