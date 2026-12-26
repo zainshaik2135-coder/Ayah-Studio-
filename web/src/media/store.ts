@@ -70,10 +70,11 @@ export const store = {
       old.onsuccess = () => { s.put({ id: copy.metadata.id, doc: copy, previous: old.result?.doc }); };
     });
   },
-  /** Deletes the project and its media files. */
+  /** Deletes the project, its media files and their waveforms. */
   async remove(id: string): Promise<void> {
-    await run(['projects', 'media'], 'readwrite', t => {
+    await run(['projects', 'media', 'peaks'], 'readwrite', t => {
       t.objectStore('projects').delete(id);
+      t.objectStore('peaks').delete(IDBKeyRange.bound(id + '/', id + '/\uffff'));
       const c = t.objectStore('media').index('project').openKeyCursor(IDBKeyRange.only(id));
       c.onsuccess = () => { const cur = c.result; if (cur) { t.objectStore('media').delete(cur.primaryKey); cur.continue(); } };
     });

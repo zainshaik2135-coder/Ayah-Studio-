@@ -89,6 +89,7 @@ export class CaptionsScreen {
     this.bar = slider(0, 1, 0.0001, 0, v => { ed.scrubTo(this.map.toTimeline(this.map.from + v * this.map.length)); });
     this.bar.ariaLabel = 'Position in the recitation';
     this.bar.addEventListener('pointerdown', () => { this.timeline.stop(); ed.beginScrub(); });
+    for (const k of ['pointerup', 'pointercancel']) this.bar.addEventListener(k, () => ed.endScrub()); // pressed but not moved: no change is told
     this.bar.addEventListener('change', () => { ed.endScrub(); this.moved(); });
     this.tabs = choices<Tab>(TABS, () => tab, t => this.setTab(t), 'segments icons');
     this.panels = { style: new StylePanel(this.host), effects: new EffectsPanel(this.host), transition: new TransitionPanel(this.host), words: new WordPanel(this.host), templates: new TemplatePanel(this.host) };
@@ -239,9 +240,9 @@ export class CaptionsScreen {
   // ---------------------------------------------------------------- editing
   private edited(): void { this.changed = true; this.playing = null; this.timeline.dirty = true; this.ed.touched(); this.refreshHistory(); }
   private after(): void { this.edited(); this.fillList(); }
-  undo(): void { if (this.showsTaps && tab === 'captions') return; if (this.session.undo()) this.traveled(); }
-  redo(): void { if (this.session.redo()) this.traveled(); }
-  private traveled(): void { this.groupSize = Grouping.sizeOf(quran.text, this.session.captions); if (this.take && this.groupSize >= 0) this.take.group = this.groupSize; this.after(); }
+  undo(): void { if (tab === 'captions' && this.tapping) { this.tap?.undo(); return; } if (this.session.undo()) this.traveled(); }
+  redo(): void { if (tab === 'captions' && this.tapping) { this.tap?.redo(); return; } if (this.session.redo()) this.traveled(); }
+  private traveled(): void { this.burst.key = ''; this.ed.dropGone(); this.groupSize = Grouping.sizeOf(quran.text, this.session.captions); if (this.take && this.groupSize >= 0) this.take.group = this.groupSize; this.after(); }
   delete(): void {
     if (this.showsTaps) { this.tap!.remove(); return; }
     if (!this.selected) { toast('Tap a caption to select it first.'); return; }

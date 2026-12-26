@@ -6,7 +6,7 @@ import { Modal, button, choices, confirmBox, el, iconButton, notice, setText, to
 const LABEL: Record<Status, string> = { sending: 'Client is uploading', uploaded: 'Waits for Nano', captioning: 'Nano is listening', ready: 'Ready to edit', change: 'Change asked', failed: 'Nano failed', sent: 'Waits for the client', approved: 'Approved', erasing: 'Being deleted' };
 const VIEWS = { todo: ['change', 'ready', 'failed', 'captioning', 'uploaded', 'sending'], sent: ['sent'], done: ['approved', 'erasing'] } as const satisfies Record<string, readonly Status[]>;
 type View = keyof typeof VIEWS | 'people';
-const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
+const clock = (s: number): string => { const n = Math.round(s); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
 const day = (t: { toDate(): Date } | null): string => t?.toDate().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) ?? '';
 
 export function deskScreen(back: () => void, open: (project: string) => Promise<void>): { root: HTMLElement; stop: () => void } {
@@ -30,7 +30,7 @@ export function deskScreen(back: () => void, open: (project: string) => Promise<
     const acts = el('div.desk-acts');
     if (j.status === 'ready' || j.status === 'change' || j.status === 'sent') acts.append(button('Open in editor', () => void edit(j), j.status === 'sent' ? '' : 'primary'));
     if (j.status === 'failed') {
-      acts.append(button('Try again', () => act(move(j.id, 'uploaded')), 'primary'), button('Open without captions', () => void edit(j)));
+      acts.append(button('Try again', () => { problems.delete(j.id); act(move(j.id, 'uploaded')); }, 'primary'), button('Open without captions', () => void edit(j)));
       if (!problems.has(j.id)) { problems.set(j.id, ''); act(problem(j.id).then(t => { problems.set(j.id, t); draw(); })); }
     }
     if (j.status === 'sent') acts.append(button('Copy message', () => tell(j)));

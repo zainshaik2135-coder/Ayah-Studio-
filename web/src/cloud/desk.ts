@@ -90,7 +90,7 @@ export async function openJob(j: DeskJob, client: string, say: Say): Promise<str
     d.media.push(a);
     if (a.kind === MediaKind.Audio) d.audioClips.push(c);
     else { d.videoClips.push(c); layoutVideo(d); d.metadata.aspectRatio = detectAspect(a.pixelWidth, a.pixelHeight) ?? d.metadata.aspectRatio; }
-    if (heard) { d.manualCaptions = heardCaptions(heard, a.durationSeconds, look?.size ?? 1).map(x => ({ ...x, mediaId: a.id })); d.activeCaptionMediaId = a.id; }
+    if (heard) { d.manualCaptions = heardCaptions(heard, a.durationSeconds, look?.size ?? 1).map(x => ({ ...x, mediaId: c.id })); d.activeCaptionMediaId = c.id; } // captions belong to the clip, not to its file
     if (look) {
       say("Putting on the client's look");
       applyPreset(d, look.preset);

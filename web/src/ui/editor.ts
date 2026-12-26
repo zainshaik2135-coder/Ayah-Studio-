@@ -1,6 +1,6 @@
 // The editor of one project: preview, timeline, clip tools, import, the Others tool, the captions screen and export.
 import { LEVELS, Pace, type Level } from './pace.ts';
-import { Backdrop, CapKind, MediaKind, clipEnd, findMedia, newClip, type Caption, type EffectMask, type OverlayEffect, type Placement, type ProjectDocument, type ProjectElement, type TimelineClip } from '../model/document.ts';
+import { Backdrop, CapKind, MediaKind, clipEnd, findMedia, newClip, type Caption, type EffectMask, type OverlayEffect, type Placement, type ProjectDocument, type ProjectElement, type TapTake, type TimelineClip } from '../model/document.ts';
 import * as T from '../rules/timeline.ts';
 import { ClipMap, captionsOf, shownAt } from '../rules/captions.ts';
 import { look } from '../rules/style.ts';
@@ -49,7 +49,7 @@ export class Editor {
   thing: string | null = null;
   private readonly mainPane = el('div.main-pane');
   private readonly tools = el('nav.tools');
-  private readonly play = iconButton('Play', 'play', () => this.player.toggle(), 'round');
+  private readonly play = iconButton('Play', 'play', () => this.toggle(), 'round');
   private readonly undoB = iconButton('Undo', 'undo', () => this.undo());
   private readonly redoB = iconButton('Redo', 'redo', () => this.redo());
   private readonly time = el('span.time');
@@ -245,7 +245,9 @@ export class Editor {
 
   // ---------------------------------------------------------------- edits, undo, saving
   private snap(): string { return JSON.stringify({ ...this.doc, metadata: { aspectRatio: this.doc.metadata.aspectRatio } }); }
-  private remember(before: string): void { this.past.push(before); if (this.past.length > 60) this.past.shift(); this.future = []; }
+  private remember(before: string): void { this.past.push(before); if (this.past.length > 60) this.past.shift(); this.future = []; this.burst.key = ''; }
+  /** Undo can take away what is selected: Delete must not reach for it. */
+  dropGone(): void { if (this.thing && !this.things.things().some(t => t.id === this.thing)) this.thingHost.select(null); }
   /** One undo step per setting per gesture. */
   private edit(key: string, change: () => void): void {
     const now = performance.now();
@@ -270,6 +272,8 @@ export class Editor {
     Object.assign(this.doc, rest);
     this.doc.metadata.aspectRatio = metadata.aspectRatio;
     if (!T.findClip(this.doc, this.selected)) this.selected = null;
+    this.burst.key = ''; // what comes next is a step of its own
+    this.dropGone();
     look.touch();
     this.elements?.build();
     this.effects?.rebuild();
@@ -280,6 +284,7 @@ export class Editor {
   private redo(): void { this.travel(this.future, this.past); }
   /** Something worth saving changed. */
   touched(): void {
+    if (this.off.signal.aborted) return; // left while something was still arriving: a newer save must not be written over
     settleLayers(this.doc);
     this.dirty = true;
     this.stale = true;
@@ -311,6 +316,8 @@ export class Editor {
   scrubTo(t: number): void { this.player.seekTo(t); this.stale = true; }
   endScrub(): void { this.player.endScrub(); this.stale = true; }
   redraw(): void { this.stale = true; }
+  /** Play also while the timeline still glides. */
+  private toggle(): void { this.timeline.stop(); this.player.toggle(); }
 
   // ---------------------------------------------------------------- import
   private import(): void {
@@ -321,12 +328,16 @@ export class Editor {
   }
   private async addFiles(files: File[]): Promise<void> {
     if (this.importing || !files.length) return;
+    if (this.captions) { toast('Go back to the timeline to add files.', true); return; }
     this.importing = true;
     this.player.pause();
-    try {
-      for (const [n, f] of files.entries()) {
+    const bad: { title: string; message: string }[] = [];
+    for (const [n, f] of files.entries()) {
+      try {
         setText(this.status, files.length > 1 ? `Adding ${n + 1} of ${files.length}` : 'Adding ' + f.name);
-        const a = await this.lib.add(f), before = this.snap(), first = !this.doc.videoClips.some(c => findMedia(this.doc, c.mediaAssetId)?.pixelWidth);
+        const a = await this.lib.add(f);
+        if (this.off.signal.aborted) return;
+        const before = this.snap(), first = !this.doc.videoClips.some(c => findMedia(this.doc, c.mediaAssetId)?.pixelWidth);
         this.remember(before);
         this.doc.media.push(a);
         const c = newClip({ mediaAssetId: a.id, sourceOut: a.kind === MediaKind.Image ? 5 : a.durationSeconds });
@@ -343,10 +354,11 @@ export class Editor {
         }
         this.selected = null;
         this.clipsChanged();
-      }
-    } catch (e) {
-      if (e instanceof ImportError) notice(e.title, e.message); else notice('Import failed', (e as Error).message);
-    } finally { this.importing = false; this.touched(); }
+      } catch (e) { bad.push({ title: e instanceof ImportError ? e.title : 'Import failed', message: (e as Error).message }); } // the other files still come
+    }
+    this.importing = false;
+    this.touched();
+    if (bad.length && !this.off.signal.aborted) notice(bad.length > 1 ? `${bad.length} files were not added` : bad[0]!.title, bad.map(b => b.message).join('\n'));
   }
   private pickImage(accept: string, done: (mediaId: string) => void, kind: number): void {
     const i = el<'input'>('input');
@@ -356,6 +368,7 @@ export class Editor {
       if (!f) return;
       try {
         const a = await this.lib.add(f);
+        if (this.off.signal.aborted) return;
         if (a.kind !== kind) { notice('Another kind of file', kind === MediaKind.Image ? 'Choose an image (PNG keeps a see-through background).' : 'Choose a video.'); return; }
         this.doc.media.push(a);
         done(a.id);
@@ -413,11 +426,12 @@ export class Editor {
     m.onclose = () => { if (this.snap() !== before) { this.remember(before); this.touched(); } };
   }
   private background(): void {
-    const b = this.doc.captionBackdrop, m = new Modal('Background'), hex = '#' + [b.colour.r, b.colour.g, b.colour.b].map(v => v.toString(16).padStart(2, '0')).join(''), set = (kind: number, id = '') => { b.kind = kind; b.mediaAssetId = id; this.touched(); };
+    const b = this.doc.captionBackdrop, m = new Modal('Background'), before = this.snap(), hex = '#' + [b.colour.r, b.colour.g, b.colour.b].map(v => v.toString(16).padStart(2, '0')).join(''), set = (kind: number, id = '') => { b.kind = kind; b.mediaAssetId = id; this.touched(); };
     m.body.append(colourPicker(hex.toUpperCase(), h => { b.colour = { r: parseInt(h.slice(1, 3), 16), g: parseInt(h.slice(3, 5), 16), b: parseInt(h.slice(5, 7), 16) }; if (b.kind === Backdrop.None) b.kind = Backdrop.Colour; this.touched(); }),
       el('div.pills', button('Colour only', () => set(Backdrop.Colour)), button('Image', () => this.pickImage('image/*', id => set(Backdrop.Image, id), MediaKind.Image), '', 'image'), button('Video', () => this.pickImage('video/*', id => set(Backdrop.Video, id), MediaKind.Video), '', 'video')),
       row('Canvas', choices([3, 0, 1, 2].map(a => ({ value: a, label: T.ratioName(a as 0) })), () => this.doc.metadata.aspectRatio as number, a => { this.doc.metadata.aspectRatio = a as 0; this.relayout(); this.touched(); })));
     m.actions.append(button('Done', () => m.close(), 'primary'));
+    m.onclose = () => { if (this.captions && this.snap() !== before) this.captions.changed = true; }; // undone with the visit
   }
 
   // ---------------------------------------------------------------- captions
@@ -434,6 +448,7 @@ export class Editor {
     if (!m || !this.lib.has(m.id)) { notice('Media missing', "That clip's source file is missing, so it can't be captioned."); return; }
     if (m.kind === MediaKind.Image) { notice('Pick a recitation', 'Captions are timed against video or audio, not a still image.'); return; }
     this.setPicking(false);
+    this.timeline.stop();
     this.player.pause();
     this.opened = this.snap();
     this.doc.activeCaptionMediaId = c.id;
@@ -451,7 +466,8 @@ export class Editor {
     s.close();
     this.captions = null;
     this.player.solo = null;
-    if (s.changed) this.remember(this.opened); // the whole visit is one step for the timeline's undo
+    const tapped = (l: TapTake[]) => JSON.stringify(l.filter(t => t.taps.length || t.gaps.length).map(t => [t.mediaId, t.taps, t.gaps])); // tapped words too, or an older undo would lose them
+    if (s.changed || tapped(this.doc.tapTakes) !== tapped((JSON.parse(this.opened) as ProjectDocument).tapTakes)) this.remember(this.opened); // the whole visit is one step for the timeline's undo
     this.player.edited();
     this.stage.querySelector('.ask')?.remove();
     this.section('main');
@@ -678,7 +694,7 @@ export class Editor {
     if (ctrl && k === 'z') go(() => { if (caps) { if (e.shiftKey) caps.redo(); else caps.undo(); } else if (e.shiftKey) this.redo(); else this.undo(); });
     else if (ctrl && k === 'y') go(() => { if (caps) caps.redo(); else this.redo(); });
     else if (ctrl) return;
-    else if (k === ' ' && !e.repeat) { if (t.tagName === 'BUTTON') t.blur(); go(() => { if (caps) caps.space(); else this.player.toggle(); }); }
+    else if (k === ' ' && !e.repeat) { if (t.tagName === 'BUTTON') t.blur(); go(() => { if (caps) caps.space(); else this.toggle(); }); }
     else if (k === 'delete' || k === 'backspace') go(() => { if (this.thing) this.removeThing(); else if (caps) caps.delete(); else if (this.selected) { const id = this.selected; this.run("Can't delete", () => T.remove(this.doc, id)); } });
     else if ((k === 'arrowleft' || k === 'arrowright') && (t as HTMLInputElement).type !== 'range') go(() => { const by = (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1); if (caps) caps.seek(caps.now + by, false); else { this.player.pause(); this.player.seekTo(this.player.time + by); } });
     else if (k === '+' || k === '=' || k === '-') go(() => { const t = caps ? caps.timeline : this.timeline; t.zoom(t.pps * (k === '-' ? 1 / 1.4 : 1.4)); });

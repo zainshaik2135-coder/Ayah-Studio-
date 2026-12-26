@@ -16,7 +16,7 @@ b, h2, h3 { font-weight: 600; }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--head); outline-offset: 2px; }
-small, .muted { color: var(--soft); }
+small, .muted { color: var(--soft); } .modal-body > p { white-space: pre-line; }
 .center { text-align: center; padding: 18px 8px; }
 .grow { flex: 1 1 0; min-width: 0; }
 .icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

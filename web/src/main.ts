@@ -75,10 +75,13 @@ async function enter(): Promise<void> {
     if (u && who === u.uid) return;
     who = u?.uid ?? '';
     account = null;
-    if (!u) { void editor?.save(); stopDesk?.(); stopDesk = null; editor = null; signIn(); } else if (!u.emailVerified) app.replaceChildren(ui.confirmPage(u, () => void inside(u))); else void inside(u);
+    if (!u) { void editor?.save(); editor?.close(); stopDesk?.(); stopDesk = null; editor = null; signIn(); } else if (!u.emailVerified) app.replaceChildren(ui.confirmPage(u, () => void inside(u))); else void inside(u);
   });
 }
+let opening = false;
 async function openProject(id: string): Promise<void> {
+  if (opening) return; // a double click: one editor
+  opening = true;
   try {
     const doc = await store.open(id), lib = new Library(id);
     stopDesk?.();
@@ -88,7 +91,7 @@ async function openProject(id: string): Promise<void> {
     document.title = doc.metadata.name + ' - Ayah Studio';
     app.replaceChildren(editor.root);
     editor.relayout();
-  } catch (e) { console.error(e); notice("Couldn't open the project", (e as Error).message); }
+  } catch (e) { console.error(e); notice("Couldn't open the project", (e as Error).message); } finally { opening = false; }
 }
 Object.defineProperty(window, 'ayah', { get: () => editor }); // for the automated tests
 

@@ -221,6 +221,8 @@ export class TapPanel {
     }
     this.s.select(playing ? null : 'g' + at());
   }
+  undo(): void { if (this.showsWords) this.travel(() => this.timer.undo()); }
+  redo(): void { if (this.showsWords) this.travel(() => this.timer.redo()); }
   private travel(go: () => boolean): void { if (go()) { this.s.select(null); this.update(); } }
   private add(): void {
     if (this.s.playing()) this.s.play();

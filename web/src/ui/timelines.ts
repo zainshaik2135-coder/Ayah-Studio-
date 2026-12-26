@@ -190,7 +190,12 @@ abstract class TimeCanvas {
     const now = this.clock.time();
     if (now !== this.shownTime || this.dirty) { this.shownTime = now; this.draw(); }
   }
-  stop(): void { this.fling.stop(); this.fingers.clear(); clearTimeout(this.hold); this.stopDrag(false); this.mode = 'none'; }
+  /** Whatever moves the time ends here, and says so: the player would wait for ever. */
+  stop(): void {
+    const moving = this.mode === 'scrub' || this.mode === 'pinch' || this.fling.active || !!this.wheeling;
+    this.fling.stop(); this.fingers.clear(); clearTimeout(this.hold); clearTimeout(this.wheeling); this.wheeling = 0; this.stopDrag(false); this.mode = 'none';
+    if (moving) this.clock.done();
+  }
   private draw(): void {
     if (!(this.w > 0 && this.h > 0)) return;
     const now = performance.now();
