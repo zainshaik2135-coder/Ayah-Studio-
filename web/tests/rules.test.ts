@@ -406,3 +406,15 @@ test('undo in the captions screen takes a change of template back, with the look
   s.mark(); originalTemplate(doc, t('flower'), 20);
   assert.ok(s.undo()); assert.equal(JSON.stringify(doc), switched); assert.ok(s.undo()); assert.equal(JSON.stringify(doc), was); assert.ok(s.redo()); assert.equal(JSON.stringify(doc), switched);
 });
+
+test('words passed over share the time up to the voice\'s end, and are refused where there is no time for them', () => {
+  const t = new TapTimer(text);
+  t.pick(W(112, 0));
+  assert.ok(t.tap(W(112, 0), 2, 1, 0.3, 0, 10) && t.tap(W(112, 4), 6, 1, 0.3, 0, 10));
+  const s = t.segments(0.3, 10);
+  assert.equal(s.length, 5);
+  assert.ok(Math.abs(s[4]!.end - 5.7) < 1e-9 && s[4]!.end - s[4]!.start > 0.3, 'the last one is as long as the others');
+  const was = JSON.stringify(t.taps);
+  assert.equal(t.tap(W(112, 12), 6.1, 1, 0.3, 0, 10), false);
+  assert.equal(JSON.stringify(t.taps), was);
+});

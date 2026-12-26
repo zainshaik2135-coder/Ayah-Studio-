@@ -71,7 +71,7 @@ function about(u: User): HTMLElement {
   return el('section.card', el('h1', t('about')), form(act('save', async () => { if (!name.get()) { name.box.focus(); return; } await jobs.savePerson(u.uid, u.email ?? '', { name: name.get(), page: at.get(), lang }); }, 'primary'), name.row, at.row));
 }
 
-const minutes = (s: number): string => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
+const minutes = (s: number): string => { const n = Math.round(s); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
 function home(p: Person): HTMLElement[] {
   const list = mine ?? [], now = new Date(), sent = list.filter(j => j.status !== 'sending' && j.createdAt && j.createdAt.toDate().getMonth() === now.getMonth() && j.createdAt.toDate().getFullYear() === now.getFullYear()).reduce((n, j) => n + j.seconds, 0);
   const card = (j: Job) => {

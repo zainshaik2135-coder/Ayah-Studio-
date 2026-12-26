@@ -14,6 +14,7 @@ const gate = !!CONFIG.projectId && !local || new URLSearchParams(location.search
 let account: { admin: boolean; leave: () => void; email: string } | null = null, stopDesk: (() => void) | null = null;
 
 async function home(): Promise<void> {
+  release();
   stopDesk?.();
   stopDesk = null;
   editor = null;
@@ -75,11 +76,23 @@ async function enter(): Promise<void> {
     if (u && who === u.uid) return;
     who = u?.uid ?? '';
     account = null;
-    if (!u) { void editor?.save(); stopDesk?.(); stopDesk = null; editor = null; signIn(); } else if (!u.emailVerified) app.replaceChildren(ui.confirmPage(u, () => void inside(u))); else void inside(u);
+    if (!u) { void editor?.save(); editor?.close(); release(); stopDesk?.(); stopDesk = null; editor = null; signIn(); } else if (!u.emailVerified) app.replaceChildren(ui.confirmPage(u, () => void inside(u))); else void inside(u);
+  });
+}
+let opening = false, release = (): void => {};
+/** A project is open in one tab at a time: two would write over each other's changes. False = another tab has it. */
+async function claim(id: string): Promise<boolean> {
+  release();
+  if (!navigator.locks) return true;
+  return new Promise(ok => {
+    navigator.locks.request('ayah-project/' + id, { signal: AbortSignal.timeout(1500) }, () => new Promise<void>(done => { release = done; ok(true); })).catch(() => ok(false)); // a tab that was just closed or reloaded lets go within that time
   });
 }
 async function openProject(id: string): Promise<void> {
+  if (opening) return; // a double click: one editor
+  opening = true;
   try {
+    if (!(await claim(id))) { notice('Open in another tab', 'This project is open in another tab. Go on there, or close it there first: changes in one would overwrite the other.'); return; }
     const doc = await store.open(id), lib = new Library(id);
     stopDesk?.();
     stopDesk = null;
@@ -88,8 +101,10 @@ async function openProject(id: string): Promise<void> {
     document.title = doc.metadata.name + ' - Ayah Studio';
     app.replaceChildren(editor.root);
     editor.relayout();
-  } catch (e) { console.error(e); notice("Couldn't open the project", (e as Error).message); }
+  } catch (e) { console.error(e); notice("Couldn't open the project", (e as Error).message); release(); } finally { opening = false; }
 }
+// A file dropped beside the editor (the projects, a dialog): the browser would leave the app and open it.
+for (const k of ['dragover', 'drop'] as const) addEventListener(k, e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
 Object.defineProperty(window, 'ayah', { get: () => editor }); // for the automated tests
 
 quran.load().then(() => (gate ? enter() : home())).catch((e: Error) => {

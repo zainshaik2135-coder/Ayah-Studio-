@@ -67,7 +67,7 @@ export abstract class Panel {
   static scope: Scope = 'all';
   private readonly foot: HTMLElement;
   private readonly scopeBox: ReturnType<typeof choices<Scope>>;
-  private burst = { key: '', at: 0 };
+  private burst = { key: '', at: 0, look: -1 };
   private seen = '';
   constructor(host: PanelHost) {
     this.h = host;
@@ -99,12 +99,12 @@ export abstract class Panel {
   private key(): string { return [look.version, Panel.scope, this.h.current()?.id].join(); }
   /** Follows undo and the selection, but never takes the list away under a finger or while it is still gliding. */
   tick(): void { if (!this.touched && !hands.dragging && performance.now() - this.moved > 200 && this.key() !== this.seen) this.rebuild(); }
-  /** One undo step per burst: changes to the same setting within 1.5 s share it (a slider drag). */
+  /** One undo step per burst: changes to the same setting within 1.5 s share it (a slider drag), unless something else (undo) came between. */
   protected edit(key: string, change: () => void, rebuild = false): void {
     const now = performance.now();
-    if (key !== this.burst.key || now - this.burst.at > 1500) this.h.mark();
-    this.burst = { key, at: now };
+    if (key !== this.burst.key || now - this.burst.at > 1500 || this.burst.look !== look.version) this.h.mark();
     change();
+    this.burst = { key, at: now, look: look.version };
     this.h.edited();
     if (rebuild) this.rebuild(); else this.seen = this.key(); // keeps the control under the finger
   }
@@ -524,6 +524,9 @@ export class ElementsPanel {
     return e ? [e.start, e.end, e.x, e.y, e.size].join() : o ? JSON.stringify([o.start, o.end, o.values]) : '';
   }
   private seenValues = '';
+  /** What the controls write to. Undo puts another object in its place, with the same id. */
+  private built: object | undefined;
+  private subject(): object | undefined { return this.element ?? this.h.doc().overlays.find(o => effectKey(o) === this.frame); }
   private sync: (() => void)[] = [];
   /** An edit made here: nothing is built again, so the control stays under the finger; the others follow. */
   private mine(): void { this.seen = this.key(); this.seenValues = this.values(); this.sync.forEach(f => f()); }
@@ -531,7 +534,7 @@ export class ElementsPanel {
   /** Follows drags on the picture and the timeline; a control under the finger stays. */
   tick(): void {
     if (!hands.dragging) this.samples.tick();
-    if (this.key() !== this.seen) { if (!hands.dragging && !this.body.querySelector(':active')) this.build(); } else if (this.values() !== this.seenValues) this.mine();
+    if (this.key() !== this.seen || this.subject() !== this.built) { if (!hands.dragging && !this.body.querySelector(':active')) this.build(); } else if (this.values() !== this.seenValues) this.mine();
   }
   /** A picture for the part of the person: its background goes by itself, unless it has none. */
   private person(e: ProjectElement, placed: () => void): void {
@@ -550,6 +553,7 @@ export class ElementsPanel {
     this.sync = [];
     this.seen = this.key();
     this.seenValues = this.values();
+    this.built = this.subject();
     const frames = this.frames(), things = [...doc.elements.map(x => ({ value: x.id, label: elementName(x) })), ...frames.map(k => ({ value: FX_PART + k, label: effectLabel(doc, k) }))];
     if (things.length) this.body.append(choices(things, () => this.selected ?? '', id => this.select(id), 'chips'));
     if (this.frame) { this.frameSettings(this.frame); return; }

@@ -7,8 +7,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const part = process.argv[2] ?? 'editor', n = ['effects', 'editor', 'export', 'capture', 'gestures', 'export_old_safari', 'start', 'finder', 'together', 'ai', 'mask', 'drop', 'water', 'scroll', 'sharp', 'template', 'pace', 'same', 'parts', 'layers', 'movable', 'unreached', 'movable_finger', 'compact', 'compact_pc', 'clear', 'film', 'fades', 'fades_pc', 'fades_export', 'fades_file', 'light', 'copies', 'copies_export'].indexOf(part), web = fileURLToPath(new URL('..', import.meta.url));
-const temp = mkdtempSync(join(tmpdir(), 'ayah-web-')), out = process.env.AYAH_TEST_OUT ?? join(tmpdir(), 'ayah-web-shots'), port = 8800 + n, debug = 9330 + n;
+const part = process.argv[2] ?? 'editor', n = ['effects', 'editor', 'export', 'capture', 'gestures', 'export_old_safari', 'start', 'finder', 'together', 'ai', 'mask', 'drop', 'water', 'scroll', 'sharp', 'template', 'pace', 'same', 'parts', 'layers', 'movable', 'unreached', 'movable_finger', 'compact', 'compact_pc', 'clear', 'film', 'fades', 'fades_pc', 'fades_export', 'fades_file', 'light', 'copies', 'copies_export', 'steady', 'monkey'].indexOf(part), web = fileURLToPath(new URL('..', import.meta.url));
+const seed = Number(process.env.SEED ?? 0); // monkey: another run of it, also beside the first
+const temp = mkdtempSync(join(tmpdir(), 'ayah-web-')), out = process.env.AYAH_TEST_OUT ?? join(tmpdir(), 'ayah-web-shots'), port = 8800 + n + seed, debug = 9330 + n + seed;
 mkdirSync(out, { recursive: true });
 const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);
 // a.mp4: a bar that moves with time and a 440 Hz tone; b.mp4: another shape, 880 Hz; c.mp3: 5 s of bursts with silences
@@ -659,6 +660,126 @@ const PARTS = {
     console.table(line);
     for (const what of ['without sweep 2', 'without glitch 2']) assert.ok(line.some(x => x[what] > 40), what + ': it is drawn');
     for (const x of line) { assert.ok(x['preview / export'] <= 1, `the export draws something else at ${x.second} s`); assert.ok(x['file / preview'] < 20, `the file differs from the preview at ${x.second} s: ${x['file / preview']}`); }
+  },
+  // Undo, redo and moving in time never lose or double anything: each line was a bug once (found 2026-12-26).
+  async steady({ js, begin, add, caption, until, click, cdp, wait, size }) {
+    const bad = [], ok = (what, yes, more = '') => { console.log((yes ? 'ok   ' : 'WRONG ') + what, more); if (!yes) bad.push(what); };
+    const key = (k, more = '') => js(`document.activeElement?.blur(); document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'${k}',bubbles:true,cancelable:true${more}}))`), undo = () => key('z', ',ctrlKey:true'), redo = () => key('y', ',ctrlKey:true');
+    const slide = (name, v) => js(`const s=[...document.querySelectorAll('.slider')].find(x=>x.ariaLabel==='${name}'&&x.offsetParent); s.value=${v}; s.dispatchEvent(new Event('input',{bubbles:true}));`);
+    await size(1366, 768, false); await begin();
+    // a file that cannot be read does not keep the others out
+    await js(`const get=async n=>new File([await (await fetch('/'+n)).blob()],n,{type:n.endsWith('mp3')?'audio/mpeg':'video/mp4'}); await ayah.addFiles([await get('a.mp4'), new File(['no video'],'bad.mp4',{type:'video/mp4'}), new File([],'empty.png',{type:'image/png'}), await get('c.mp3')]);`);
+    ok('the files after a bad one are added too', (await js(`return ayah.doc.media.map(m=>m.fileName).join()`)) === 'a.mp4,c.mp3', await js(`return ayah.doc.media.map(m=>m.fileName).join()`));
+    const told = await js(`return [...document.querySelectorAll('dialog')].map(d=>d.textContent).join(' | ')`); ok('each bad file is named, in one message', /bad\.mp4/.test(told) && /empty\.png/.test(told) && (await js(`return document.querySelectorAll('dialog').length`)) === 1, told); await js(`document.querySelectorAll('dialog button.primary').forEach(b=>b.click())`);
+    await js(caption + 'ayah.touched(); ayah.player.seekTo(1);');
+    const own = `{id:'own',kind:'text',text:'Your text',arabic:'',surah:0,showArabic:true,showLatin:true,mediaAssetId:'',start:0,end:-1,x:.5,y:.25,size:1,opacity:1,color:'#FFFFFF',font:'Default',bold:false,shadow:true}`;
+    const e = () => js(`const e=ayah.doc.elements[0]; return e&&[Math.round(e.size*100),Math.round(e.opacity*100)]`), caps = async () => { await js(`if(ayah.captions) ayah.closeCaptions(); ayah.pickClip(ayah.doc.videoClips[0])`); await until('ayah.captions', 'captions'); await wait(200); };
+    const word = async () => { await until(`document.querySelector('.tap-words .word.now')`, 'the next word', 3000); await js(`const b=document.querySelector('.tap-words .word.now'); b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); b.click()`); }, taps = () => js(`return ayah.doc.tapTakes.at(-1).taps.length`);
+    const plays = async () => { await js(`if(ayah.player.playing) ayah.player.pause(); ayah.captions.toggle()`); await wait(200); const p = await js('return ayah.player.playing'); await js('ayah.player.pause()'); return p; };
+    const part1 = async f => { try { await f(); } catch (e) { ok('stopped: ' + String(e.message).split('\n')[0], false); } await js(`document.querySelectorAll('dialog button.primary').forEach(b=>b.click()); if(window.ayah&&!ayah.doc.elements.length){ ayah.doc.elements.push(${own}); ayah.touched(); }`); };
+    // the main editor: a slider, undo at once, the same slider again
+    await part1(async () => {
+      await click('Others'); await wait(150); await js(`[...document.querySelectorAll('.adds button')].find(b=>b.textContent==='Text').click()`); await wait(1600);
+      await slide('Size', 150); await undo(); await slide('Size', 200); await undo(); ok('main: a change right after undo is a step of its own', (await e())?.[0] === 100, await e());
+      await slide('Size', 170); await slide('Opacity', 50); await slide('Size', 180); await undo(); ok('main: settings changed in turn are steps of their own', (await e())?.join() === '170,50', await e());
+      while (await js(`return ayah.doc.elements.length`)) await undo();
+      await key('Delete'); await redo(); ok('main: Delete with nothing there keeps redo', (await js(`return ayah.doc.elements.length`)) === 1);
+      await js(`if(!ayah.doc.elements.length) ayah.doc.elements.push({id:'x',kind:'text',text:'Your text',arabic:'',surah:0,showArabic:true,showLatin:true,mediaAssetId:'',start:0,end:-1,x:.5,y:.25,size:1,opacity:1,color:'#FFFFFF',font:'Default',bold:false,shadow:true}); ayah.touched(); ayah.section('main')`);
+    });
+    // the captions page
+    await part1(async () => {
+      await caps(); await js(`ayah.captions.showWords(false); ayah.pickThing(ayah.doc.elements[0].id)`); await wait(300);
+      await js(`ayah.doc.elements[0].size=1`); await slide('Size', 150); await wait(50); await js(`ayah.captions.undo()`); await wait(400); await slide('Size', 220); ok('captions: a text can still be set after undo', (await e())[0] === 220, await e());
+      await js(`ayah.captions.undo()`); await wait(50); ok('captions: a change right after undo is a step of its own', (await e())[0] === 100, await e());
+      await js(`ayah.thingHost.select(null)`); await click('Text'); await click('Arabic'); await wait(100); const style = () => js(`return ayah.doc.captionLook.arabic.values.find(v=>v.key==='size')?.value??'100'`);
+      await wait(250); await slide('Size', 130); await undo(); await wait(300); await slide('Size', 160); await undo(); ok('captions: the same for the text settings', (await style()) === '100', await style());
+    });
+    // Play works after the playhead was moved, however the move ended
+    await part1(async () => {
+      await js(`ayah.captions.seek(1,false); const b=ayah.captions.bar; b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));`); ok('Play works after a press on the bar that did not move it', await plays()); await js('ayah.player.endScrub()');
+      const [x, y] = await js(`const r=document.querySelector('.cap-timeline canvas').getBoundingClientRect(); return [r.x+r.width/2,r.y+8]`), touch = (type, tx) => cdp('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: tx, y }] });
+      await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); await touch('touchStart', x); for (let i = 1; i <= 6; i++) await touch('touchMove', x - i * 14); await js(`ayah.captions.timeline.fling.velocity=600`); await touch('touchEnd'); await js(`ayah.player.beginScrub(); ayah.captions.timeline.fling.velocity=600`); ok('Play works while the timeline still glides', await plays()); await js('ayah.player.endScrub()'); await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
+    });
+    // the background of a sound and tapped words belong to the visit: undo on the timeline takes them back, nothing else does
+    await part1(async () => {
+      await js(`ayah.closeCaptions(); ayah.touched()`); await js(`ayah.pickClip(ayah.doc.audioClips[0])`); await until('ayah.captions', 'captions of the sound'); await wait(200); const past = await js('return ayah.past.length');
+      await click('Background behind the captions'); await js(`[...document.querySelectorAll('dialog .opt')].find(b=>b.textContent==='1:1').click()`); await click('Done'); await js('ayah.closeCaptions()'); ok('the canvas set at the background can be undone', (await js('return ayah.past.length')) === past + 1 && (await js('return ayah.doc.metadata.aspectRatio')) === 1); await undo(); ok('undo brings the shape back', (await js('return ayah.doc.metadata.aspectRatio')) === 0);
+      await js(`ayah.pickClip(ayah.doc.audioClips[0])`); await until('ayah.captions.tap', 'words'); await js(`ayah.captions.showWords(true); const p=ayah.captions.tap; p.stopFinding(); p.choose(1,1); p.showSetup(false); ayah.captions.seek(1,false);`); await wait(150);
+      await word(); await js('ayah.captions.seek(2,false)'); await wait(100); await word(); ok('two words tapped', (await taps()) === 2); await undo(); ok('Ctrl Z takes the last tapped word back', (await taps()) === 1, await taps()); await redo(); ok('Ctrl Y brings it again', (await taps()) === 2, await taps());
+      await js('ayah.closeCaptions()'); await undo(); await redo(); ok('undo and redo on the timeline keep the tapped words', (await taps()) === 2, await taps());
+    });
+    // a click that moves nothing keeps redo
+    await part1(async () => {
+      await caps(); await js(`ayah.captions.showWords(false); const s=ayah.captions.session; s.mark(); ayah.doc.elements[0].x=.3; s.undo(); const q=ayah.things.things().find(t=>t.id===ayah.doc.elements[0].id); ayah.moveThing(q.id,q.start,q.end,q.row,false);`); ok('something put back where it was keeps redo', await js('return ayah.captions.session.canRedo'));
+      await js('ayah.closeCaptions()');
+    });
+    // files dropped while captioning
+    await part1(async () => {
+      const clips = await js('return ayah.doc.audioClips.length'); await caps(); await js(`await ayah.addFiles([new File([await (await fetch('/c.mp3')).blob()],'c.mp3',{type:'audio/mpeg'})])`); ok('a file dropped on the captions page changes nothing unseen', (await js('return ayah.doc.audioClips.length')) === clips); await js('ayah.closeCaptions()');
+    });
+    // two clicks open one editor; leaving during an import never writes an old project over a newer one
+    await part1(async () => {
+      await js('ayah.save()'); await click('Back to projects'); await until(`document.querySelector('.project-open')`, 'projects'); await js(`window.frames0=0; const raf=requestAnimationFrame; window.requestAnimationFrame=f=>{window.frames0++; return raf(f)}; const b=document.querySelector('.project-open'); b.click(); b.click();`); await until('window.ayah', 'opened'); await wait(1200);
+      const loops = await js(`const n=()=>new Promise(r=>setTimeout(r,0)); window.frames0=0; const t=performance.now(); let own=0; await new Promise(r=>{const f=()=>{own++; performance.now()-t<600?requestAnimationFrame(f):r()}; requestAnimationFrame(f)}); return window.frames0/own`); ok('a double click opens one editor', loops < 2.5, loops);
+      await js(`window.old=ayah; window.late=ayah.addFiles([new File([await (await fetch('/b.mp4')).blob()],'b.mp4',{type:'video/mp4'})]); 0`); await click('Back to projects'); await until(`document.querySelector('.project-open')`, 'projects again'); await js(`document.querySelector('.project-open').click()`); await until('window.ayah&&window.ayah!==window.old', 'opened again'); await js(`ayah.doc.metadata.name='newer'; ayah.touched(); await ayah.save(); await window.late; await new Promise(r=>setTimeout(r,1200)); 0`);
+      ok('an import that ends after leaving writes nothing', (await js(`return new Promise(r=>{const q=indexedDB.open('ayah-studio'); q.onsuccess=()=>{const g=q.result.transaction('projects').objectStore('projects').get(ayah.doc.metadata.id); g.onsuccess=()=>{q.result.close(); r(g.result.doc.metadata.name)}}})`)) === 'newer');
+    });
+    // one tab at a time; and it is free again after leaving
+    await part1(async () => {
+      const id = await js('return ayah.doc.metadata.id'), held = () => js(`return (await navigator.locks.query()).held.filter(l=>l.name==='ayah-project/${id}').length`); ok('an open project is held', (await held()) === 1);
+      await click('Back to projects'); await until(`document.querySelector('.project-open')`, 'projects'); await wait(100); ok('and let go when it is left', (await held()) === 0);
+      await js(`await new Promise(r=>{ const f=document.createElement('iframe'); f.id='other'; f.src='brand/mark.svg'; f.onload=()=>{ f.contentWindow.navigator.locks.request('ayah-project/${id}',()=>new Promise(()=>{})); setTimeout(r,200) }; document.body.append(f) }); document.querySelector('.project-open').click()`); await until(`document.querySelector('dialog')`, 'an answer'); ok('a project open in another tab is not opened twice', /another tab/.test(await js(`return document.querySelector('dialog').textContent`)) && !(await js('return !!window.ayah')));
+      await js(`document.querySelector('dialog button.primary').click(); document.getElementById('other').remove()`); await wait(200); await js(`document.querySelector('.project-open').click()`); await until('window.ayah', 'opens once the other tab is closed');
+    });
+    // deleting a project leaves nothing of it
+    await part1(async () => {
+      await click('Back to projects'); await until(`document.querySelector('.project-open')`, 'projects'); await js(`document.querySelector('.project [title^="Delete"]').click()`); await click('Delete project'); await wait(500); ok('a deleted project leaves nothing behind', (await js(`return new Promise(r=>{const q=indexedDB.open('ayah-studio'); q.onsuccess=()=>{const t=q.result.transaction(['projects','media','peaks']), n={}; for(const s of ['projects','media','peaks']){const c=t.objectStore(s).count(); c.onsuccess=()=>{n[s]=c.result}} t.oncomplete=()=>{q.result.close(); r(Object.values(n).join())}}})`)) === '0,0,0');
+    });
+    assert.deepEqual(bad, []);
+  },
+  // Presses, slides, drags and types at random (the same for the same SEED; PHONE=1 = a phone, TAP=1 = begins with the words, EXPORT=1 = exports what came out). The project stays sound, undo and redo give back exactly what was there.
+  async monkey({ js, begin, add, caption, until, wait, size, cdp }) {
+    const phone = !!process.env.PHONE, steps = Number(process.env.STEPS ?? 120);
+    await size(...(phone ? [390, 844, true] : [1366, 768, false])); await begin(); await add(['a.mp4', 'b.mp4', 'c.mp3']); await js(caption + 'ayah.touched();');
+    await js(`let a=${seed * 7919 + 1}; const rnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}, one=l=>l[Math.floor(rnd()*l.length)];
+      const seen=e=>{const r=e.getBoundingClientRect(); return e.offsetParent&&r.width>0&&!e.disabled}, never=/^(Back to projects|Export|Find the ayah|AI captions|Add media|Picture|Change image|Choose the picture|Remove background|Image|Video|Delete preset|Shortcuts|Change|Choose)$/;
+      window.log=[]; window.text=()=>{const d=ayah.doc; return JSON.stringify({...d,metadata:d.metadata.aspectRatio})};
+      window.sound=()=>{ const d=ayah.doc, bad=[], num=(o,p)=>{ if(typeof o==='number'&&!Number.isFinite(o)) bad.push('not a number: '+p); else if(o&&typeof o==='object') for(const k in o) num(o[k],p+'.'+k) }; num(d,'doc');
+        for(const c of [...d.videoClips,...d.audioClips]) if(c.sourceOut-c.sourceIn<0.05||c.timelineStart<0||c.sourceIn<-1e-6) bad.push('clip '+JSON.stringify(c));
+        for(const a of d.audioClips) for(const b of d.audioClips) if(a.id<b.id&&a.layerIndex===b.layerIndex&&a.timelineStart<b.timelineStart+b.sourceOut-b.sourceIn-1e-3&&b.timelineStart<a.timelineStart+a.sourceOut-a.sourceIn-1e-3) bad.push('sounds overlap');
+        let at=0; for(const c of d.videoClips){ if(Math.abs(c.timelineStart-at)>1e-3) bad.push('hole between videos'); at+=c.sourceOut-c.sourceIn }
+        const ids=[...d.videoClips,...d.audioClips,...d.manualCaptions,...d.elements].map(x=>x.id); if(new Set(ids).size!==ids.length) bad.push('the same id twice');
+        for(const c of d.manualCaptions) if(!(c.end>c.start)) bad.push('caption '+c.start+'-'+c.end);
+        const by={}; for(const c of d.manualCaptions) (by[c.mediaId]??=[]).push(c); for(const l of Object.values(by)){ l.sort((x,y)=>x.start-y.start); for(let i=1;i<l.length;i++) if(l[i].start<l[i-1].end-1e-3) bad.push('captions overlap '+l[i-1].end+' '+l[i].start) }
+        if(ayah.player.time<0||ayah.player.time>ayah.player.end+1e-6) bad.push('playhead '+ayah.player.time); return [...new Set(bad)] };
+      const bump=(t,x,y,kind)=>t.dispatchEvent(new PointerEvent(kind,{bubbles:true,cancelable:true,pointerId:1,pointerType:rnd()<.5?'mouse':'touch',button:0,buttons:kind==='pointerup'?0:1,clientX:x,clientY:y}));
+      Element.prototype.setPointerCapture=()=>{};
+      window.step=async()=>{ const box=document.querySelector('dialog:last-of-type')??document, r=rnd(), key=(k,o={})=>{log.push('key '+k+(o.shiftKey?' shift':'')); (document.activeElement??document.body).dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true,...o}))};
+        if(r<.5){ const b=one([...box.querySelectorAll('button')].filter(b=>seen(b)&&!never.test(b.textContent.trim()||b.title)&&!never.test(b.title))); if(b){ const s=b.textContent.trim().slice(0,30)||b.title; log.push('press '+s); b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true})); b.click(); } }
+        else if(r<.64){ const s=one([...box.querySelectorAll('input[type=range]')].filter(seen)); if(s){ log.push('slide '+s.ariaLabel); s.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); for(let i=0;i<3;i++){ s.value=+s.min+rnd()*(s.max-s.min); s.dispatchEvent(new Event('input',{bubbles:true})) } s.dispatchEvent(new PointerEvent('pointerup',{bubbles:true})); s.dispatchEvent(new Event('change',{bubbles:true})); } }
+        else if(r<.70){ const s=one([...box.querySelectorAll('input[type=checkbox],textarea,input.field')].filter(seen)); if(s){ log.push('type '+(s.ariaLabel??s.type)); if(s.type==='checkbox') s.click(); else { s.value=one(['','Test 123','بسم الله','<b>x</b>','#12ab3F','-5','9'.repeat(40)]); s.dispatchEvent(new Event('input',{bubbles:true})); s.dispatchEvent(new Event('change',{bubbles:true})); } } }
+        else if(box===document&&r<.90){ const t=one([...document.querySelectorAll('.timeline canvas,.frame.on i,.frames,.divider,.splitter')].filter(seen)); if(t){ const q=t.getBoundingClientRect(), x=q.x+rnd()*q.width, y=q.y+rnd()*q.height, dx=(rnd()-.5)*300, dy=(rnd()-.5)*160, far=rnd(); log.push('drag '+(t.dataset.how??t.parentElement.className)+(far<.3?' (tap)':'')); bump(t,x,y,'pointerdown'); if(far>=.3){ if(rnd()<.5) await new Promise(r=>setTimeout(r,340)); for(let i=1;i<=4;i++){ bump(t,x+dx*i/4,y+dy*i/4,'pointermove'); await new Promise(r=>setTimeout(r,16)) } bump(t,x+dx,y+dy,rnd()<.1?'pointercancel':'pointerup') } else bump(t,x,y,'pointerup') } }
+        else if(rnd()<.5) key(one([' ','Delete','ArrowLeft','ArrowRight','s','+','-','Escape'])); else key(one(['z','z','y']),{ctrlKey:true});
+      };`);
+    const errors = [], empty = [];
+    if (process.env.TAP) { await js(`ayah.pickClip(ayah.doc.audioClips[0])`); await until('ayah.captions', 'captions'); await js(`ayah.captions.showWords(true); const p=ayah.captions.tap; p.stopFinding(); p.choose(112,1); p.showSetup(false);`); }
+    for (let i = 0; i < steps; i++) {
+      await js('await window.step()'); await wait(12);
+      const say = async what => { errors.push(what + '\n    after: ' + (await js('return window.log.slice(-9).join(" > ")'))); };
+      const bad = await js('return window.sound()'); if (bad.length) { await say(bad.join('; ').slice(0, 400)); break; }
+      if (i % 5 === 4) { // there and back
+        const r = await js(`if(document.querySelector('dialog')) return null; const c=ayah.captions, U=()=>c?c.undo():ayah.undo(), R=()=>c?c.redo():ayah.redo(); if(ayah.player.playing) ayah.player.pause(); (c?c.timeline:ayah.timeline).stop(); if(c?(c.tapping&&c.root.dataset.tab==='captions')||!c.session.canUndo:!ayah.past.length) return null; const a=window.text(); U(); const b=window.text(); R(); const z=window.text(); return a===z?(a===b?'an empty step':null):'redo gives another project: '+[...a].findIndex((x,i)=>x!==z[i])+' '+a.slice(Math.max(0,[...a].findIndex((x,i)=>x!==z[i])-60)).slice(0,160)+' <> '+z.slice(Math.max(0,[...a].findIndex((x,i)=>x!==z[i])-60)).slice(0,160)`);
+        if (r && r !== 'an empty step') { await say(r); break; } if (r) empty.push(await js('return window.log.slice(-6).join(" > ")'));
+      }
+    }
+    if (empty.length) console.log(empty.length + ' undo steps that change nothing, first after: ' + empty[0]);
+    await js(`document.querySelectorAll('dialog').forEach(d=>d.dispatchEvent(new Event('cancel',{cancelable:true}))); if(ayah.captions) ayah.closeCaptions(); await ayah.save()`); const was = await js('return window.text()');
+    await cdp('Page.reload'); await wait(500); for (let i = 0; i < 100 && !(await js(`return !!document.querySelector('.project-open')`).catch(() => false)); i++) await wait(100); await js(`document.querySelector('.project-open').click()`); for (let i = 0; i < 100 && !(await js('return !!window.ayah')); i++) await wait(100);
+    if (process.env.EXPORT && (await js('return ayah.player.end>0'))) { // whatever came out of it can be exported, all of it
+      await js(`window.film=null; ayah.testExport(720,25).then(r=>{const v=document.createElement('video'); v.onloadedmetadata=()=>{window.film={long:v.duration,want:ayah.player.end}}; v.onerror=()=>{window.film={error:'not playable'}}; v.src=URL.createObjectURL(r.blob)},e=>{window.film={error:e.stack||String(e)}})`); await until('window.film', 'export', 120000); const f = await js('return window.film'); console.log('exported', JSON.stringify(f)); if (f.error || Math.abs(f.long - f.want) > 0.1) errors.push('export: ' + JSON.stringify(f));
+    }
+    const back = await js(`const d=ayah.doc; return JSON.stringify({...d,metadata:d.metadata.aspectRatio})`); if (back !== was) errors.push('after a reload it is another project');
+    assert.deepEqual(errors, []);
   },
   // Moving things on the picture is never taken for dropping a file; real files still can be dropped.
   async drop({ js, begin, add, until, click, cdp, wait, size }) {

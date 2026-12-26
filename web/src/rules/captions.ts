@@ -350,9 +350,10 @@ export class CaptionSession {
     const { manualCaptions, captionPlacement, captionLook, overlays, templateId, templateLooks, captionScript, elements } = this.doc;
     return clone({ manualCaptions, captionPlacement, captionLook, overlays, templateId, templateLooks, captionScript, elements });
   }
-  mark(): void { this.past.push(this.snap()); if (this.past.length > 100) this.past.shift(); this.future = []; }
-  /** Nothing changed after all. */
-  unmark(): void { this.past.pop(); }
+  private undone: Snap[] = [];
+  mark(): void { this.past.push(this.snap()); if (this.past.length > 100) this.past.shift(); this.undone = this.future; this.future = []; }
+  /** Nothing changed after all: redo stays too. */
+  unmark(): void { this.past.pop(); this.future = this.undone; }
   undo(): boolean { return this.travel(this.past, this.future); }
   redo(): boolean { return this.travel(this.future, this.past); }
   private travel(from: Snap[], to: Snap[]): boolean {
