@@ -61,3 +61,25 @@ object Gone {
         System.out.flush()
     }
 }
+
+/** Experiment: the border between two words, Nano's against MFA's. Lines "<audio.f32> \t <result.json>". */
+object Edge {
+    @JvmStatic fun main(a: Array<String>) {
+        val mfa = MfaAligner(File(a[1]))
+        while (true) {
+            val f = (readLine() ?: return).split('\t'); val b = ByteBuffer.wrap(File(f[0]).readBytes()).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
+            val wave = Cleaner.clean(FloatArray(b.remaining()).also { b.get(it) }) { }; val (mf, nT) = mfa.mfcc(wave); val cm = mfa.cmvnMean(mf, nT); val level = Level(wave)
+            val r = JSONObject(File(f[1]).readText()); val w = r.getJSONArray("words").let { j -> List(j.length()) { j.getJSONObject(it) } }; val n = r.getJSONArray("nanoWords").let { j -> List(j.length()) { j.getJSONObject(it) } }.associateBy { Math.round(it.getDouble("start") * 100) }
+            for ((p, q) in w.zipWithNext()) {
+                val x = n[Math.round(p.getDouble("start") * 100)] ?: continue; val y = n[Math.round(q.getDouble("start") * 100)] ?: continue
+                if (p.getInt("ayah") < 1 || p.getInt("ayah") != q.getInt("ayah") || p.getInt("word") + 1 != q.getInt("word") || p.has("why") || q.has("why")) continue
+                val (mw, wm) = mfa.ayahs[p.getInt("surah") * 1000 + p.getInt("ayah")] ?: continue; val k = p.getInt("word") - 1; if (k + 1 !in wm.indices || wm[k + 1] != wm[k] + 1) continue
+                val f0 = (p.getDouble("start") * 100).toInt(); val f1 = minOf(nT, (q.getDouble("end") * 100).toInt()); if (f1 - f0 !in 20..1200) continue
+                val e = mfa.align(mf, f0, f1, cm, listOf(mw[wm[k]], mw[wm[k + 1]])) ?: continue; val s = e.segs.firstOrNull { it.word == 1 } ?: continue; val z = e.segs.last { it.word == 0 }
+                val quiet = level.quietMs((x.getDouble("end") * 1000).toLong(), (y.getDouble("start") * 1000).toLong())
+                println("${File(f[1]).name.take(12)}\t${p.getString("text")} | ${q.getString("text")}\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t$quiet".format(java.util.Locale.ROOT, x.getDouble("start"), x.getDouble("end"), y.getDouble("start"), y.getDouble("end"), (f0 + z.end) / 100.0, (f0 + s.start) / 100.0))
+            }
+            System.out.flush()
+        }
+    }
+}

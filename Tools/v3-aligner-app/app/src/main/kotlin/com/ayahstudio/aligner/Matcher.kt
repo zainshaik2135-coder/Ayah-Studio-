@@ -6,6 +6,8 @@ package com.ayahstudio.aligner
  * alif after waw al-jama'a) starts with the letter after it, so it lights together with its neighbour.
  */
 class Occurrence(val word: Int, var startMs: Long, var endMs: Long, val estimated: Boolean) {
+    /** Where the hearing model ended the word, before a held voice was added to it. */
+    var heardEndMs = endMs
     var letters: LongArray = LongArray(0)
     /** Set by MfaRefine: phones the MFA acoustic model placed in this word, and its madds measured. */
     var phones: List<Triple<String, Long, Long>> = emptyList()

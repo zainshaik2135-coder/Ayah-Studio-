@@ -70,18 +70,23 @@ class WordMatcher {
             .map { o -> o to o.map { NAMES[it] }.joinToString("") }
         private val BEFORE = setOf("لرحيم", "لرجيم")  // the end of Bismillah and A'udhu
 
+        private const val NEAR_LETTERS = 0.2
+
         /** Letter names at the beginning of a surah -> the one word that stands in the Quran, over the same time. */
         fun joinLetters(words: List<NanoWord>): List<NanoWord> {
             val out = ArrayList<NanoWord>(words.size); var i = 0; var opening = true
             val s = words.map { w -> skeleton(w.text).filter { it.isLetter() && it != 'ء' } }
             while (i < words.size) {
-                var hit: Pair<String, Int>? = null; var said = ""
+                var hit: Pair<String, Int>? = null; var said = ""; var near: Pair<String, Int>? = null; var least = NEAR_LETTERS
                 for (n in 1..5) {
                     if (i + n > words.size) break
                     said += s[i + n - 1]
-                    val o = OPENING.firstOrNull { it.second == said } ?: continue
-                    if (opening || n >= 3) hit = o.first to n
+                    val o = OPENING.firstOrNull { it.second == said }
+                    if (o != null) { if (opening || n >= 3) hit = o.first to n; continue }
+                    // a letter of a long opening misheard: كافايا عين صاد (19:1)
+                    if (n >= 2) for (x in OPENING) if (x.second.length >= 7) { val d = distance(said, x.second); if (d < least) { least = d; near = x.first to n } }
                 }
+                if (hit == null) hit = near
                 if (hit != null) { out.add(NanoWord(hit.first, words[i].startMs, words[i + hit.second - 1].endMs)); i += hit.second; opening = true }
                 else { out.add(words[i]); opening = s[i] in BEFORE; i++ }
             }
@@ -207,6 +212,7 @@ class WordMatcher {
                     row[q].startMs = from + gap * done / all; done += len[q - k]; row[q].endMs = from + gap * done / all
                 }
             }
+            for (o in row) o.heardEndMs = o.endMs
             // ۞ and ۩ stand as words of their own but nobody recites them: no time, else the next word lit up late
             for (k in row.indices.reversed()) if (skeleton(ref.words[row[k].word].text).isEmpty() && k + 1 < row.size) {
                 row[k].startMs = row[k + 1].startMs; row[k].endMs = row[k].startMs

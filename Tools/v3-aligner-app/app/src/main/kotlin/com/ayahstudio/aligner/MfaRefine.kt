@@ -12,6 +12,9 @@ object MfaRefine {
     private const val MARGIN_MS = 300L
     private const val MIN_LL = -80.0       // per-frame log-likelihood below this = MFA did not fit (noise, wrong words)
     private const val MIN_FRAMES = 3
+    private const val GAP_MS = 600L
+    /** The word itself ends in a madd (إِلَّآ أَن): what is held is its own. */
+    private fun heldEnd(t: String) = t.lastIndexOfAny(charArrayOf('ٓ', 'آ')).let { it >= 0 && it >= t.length - 4 }
     private const val SHORT = "َُِ"
     // QPC letter -> MFA phone bases it may sound as
     private val SOUNDS = mapOf(
@@ -61,6 +64,15 @@ object MfaRefine {
             for (s in res.segs) if (s.sym in SHORT && s.end - s.start > MIN_FRAMES) shortFrames.add(s.end - s.start)
             // MFA may widen a word, never shrink it: a held madd and the matcher's start (Nano) outlast MFA's
             // phones (Tahrim: جنات cut at 39.9 s, held to 43; عنكم started 1.4 s late). A word ends where the next starts.
+            // The voice runs on between two words: the first one got it all, for Nano marks a held word late and short (27:32 أفتوني فيٓ: في 0.07 s).
+            // MFA knows the border (within 0.05 s of Nano's where that is sure), and gives a madd or ghunna to the word that has it.
+            for (k in r.first until r.last) {
+                val x = occ[k]; val y = occ[k + 1]; val gap = y.startMs - x.heardEndMs
+                if (x.estimated || y.estimated || gap < GAP_MS || x.endMs < y.startMs - 20 || heldEnd(ref.words[x.word].text)) continue
+                val s = ms(res.segs.firstOrNull { it.word == wm[ref.words[y.word].word] - mLo }?.start ?: continue)
+                if (wm[ref.words[y.word].word] == wm[ref.words[x.word].word] || s > x.heardEndMs + gap / 2 || s < x.heardEndMs - GAP_MS / 2) continue
+                y.startMs = s; x.endMs = s
+            }
             val before = r.map { occ[it].startMs to occ[it].endMs }
             for (k in r) {
                 val o = occ[k]; val w = ref.words[o.word]
