@@ -611,11 +611,14 @@ export class CaptionTimeline extends TimeCanvas {
           g.fillStyle = i === host.word() ? C.cellOn : C.cell;
           g.fillRect(ka, L.top, kb - ka - 1, L.h);
           if (runs[i]) this.text(g, [runs[i]!], ka, kb - ka, L.top, L.h, size);
-          const l = c.letters?.[k.cut]; // where each letter of the word starts
-          if (l && kb - ka > 18) { g.fillStyle = C.head; for (let n = 2; n < l.length; n += 2) if (l[n + 1]! > 0 && l[n + 1]! < 1) g.fillRect(ka + l[n + 1]! * (kb - ka), L.top + L.h - 9, 1.5, 9); }
         });
       } else if (runs.length) this.text(g, runs, a, w, L.top, L.h, size);
       else if (w > 34) { g.fillStyle = C.muted; g.font = `10px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(w > 46 ? 'Silence' : '...', a + w / 2, L.top + L.h / 2); }
+      if (c.letters && !host.compact()) { // where each letter of every word starts (Nano's MFA)
+        const e = wordEdges(c), ends = wordEnds(c, e);
+        g.fillStyle = C.head;
+        c.letters.forEach((l, i) => { const ka = this.x(e[i]!), long = this.x(ends[i]!) - ka; if (long > 18) for (let n = 2; n < l.length; n += 2) if (l[n + 1]! > 0 && l[n + 1]! < 1) g.fillRect(ka + l[n + 1]! * long, L.top + L.h - 9, 1.5, 9); });
+      }
       if (c.doubts?.length && !host.compact()) { g.fillStyle = C.check; g.beginPath(); g.arc(a + Math.min(9, w / 2), L.top + 9, 4, 0, 7); g.fill(); }
       g.restore();
       if (on) {

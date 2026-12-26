@@ -185,6 +185,7 @@ textarea.field { min-height: 48px; height: 48px; resize: vertical; }
 .cap-row { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 8px; border-radius: 10px; cursor: pointer; }
 .cap-row.on { background: var(--fill); }
 .cap-row.doubt::after { content: ""; width: 8px; height: 8px; border-radius: 4px; background: #e6b450; flex: none; }
+.groups > .nav { flex-wrap: wrap; } .groups > .nav .btn { flex-shrink: 0; }
 .cap-row.again .cap-words { color: #e6c47a; }
 .cap-row.left .cap-words { color: var(--muted); font: 14px "inter-regular"; direction: rtl; }
 .cap-note { padding: 2px 10px 8px 52px; } .cap-note p { margin: 0 0 2px; font-size: 12px; color: var(--soft); }
