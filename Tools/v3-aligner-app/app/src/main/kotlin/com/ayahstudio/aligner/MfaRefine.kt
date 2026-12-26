@@ -74,7 +74,8 @@ object MfaRefine {
                 // it takes MFA's own times. Keeping the estimate's start lit the word while the reciter was still on the stop word.
                 if (o.estimated) {
                     o.startMs = ms(ps.first().start)
-                    o.endMs = maxOf(o.startMs, minOf(ms(ps.last().end), nextPre))
+                    val heard = (k + 1..r.last).firstOrNull { !occ[it].estimated }?.let { before[it - r.first].first } ?: Long.MAX_VALUE  // the next word's own estimate is no limit
+                    o.endMs = maxOf(o.startMs, minOf(ms(ps.last().end), heard))
                 } else {
                     // never earlier than the previous word's end in this stretch (Tanzila started inside Malaika's held lam)
                     val floor = if (k > r.first) occ[k - 1].endMs else 0L

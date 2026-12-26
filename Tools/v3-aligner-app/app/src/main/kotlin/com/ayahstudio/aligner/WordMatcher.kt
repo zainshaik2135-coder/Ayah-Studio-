@@ -183,10 +183,15 @@ class WordMatcher {
             }
             val lo = times.keys.min(); val hi = times.keys.max()
             val row = (lo..hi).map { k -> times[k]?.let { Occurrence(k, it[0], it[1], false) } ?: Occurrence(k, -1, -1, true) }
-            for (k in row.indices) if (row[k].startMs < 0) {
-                val prevEnd = row[k - 1].endMs
-                val next = row.subList(k + 1, row.size).first { it.startMs >= 0 }.startMs
-                row[k].startMs = prevEnd; row[k].endMs = maxOf(prevEnd, next)
+            for (k in row.indices) if (row[k].startMs < 0) {  // words left out in a row share the gap by their letters
+                val from = row[k - 1].endMs
+                var z = k; while (row[z].startMs < 0) z++
+                val len = (k until z).map { skeleton(ref.words[row[it].word].text).length }
+                val gap = maxOf(0L, row[z].startMs - from); val all = maxOf(1, len.sum())
+                var done = 0
+                for (q in k until z) {
+                    row[q].startMs = from + gap * done / all; done += len[q - k]; row[q].endMs = from + gap * done / all
+                }
             }
             // ۞ and ۩ stand as words of their own but nobody recites them: no time, else the next word lit up late
             for (k in row.indices.reversed()) if (skeleton(ref.words[row[k].word].text).isEmpty() && k + 1 < row.size) {
