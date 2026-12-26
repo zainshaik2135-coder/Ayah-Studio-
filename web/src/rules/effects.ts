@@ -358,7 +358,7 @@ export const TEMPLATES: readonly Template[] = [
     ],
     elements: () => [],
     effects: [
-      ['fxDim', { layer: VIDEO_ONLY, shape: 'Even', amount: '38' }],
+      ['fxDim', { layer: VIDEO_ONLY, shape: 'Even', amount: '45' }],
       ['transition', { in: 'Fade', inTime: '0.5', out: 'Fade', outTime: '0.4', ...BOTH }],
     ],
   },
