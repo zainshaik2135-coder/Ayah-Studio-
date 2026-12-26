@@ -1,6 +1,6 @@
 """Prepares what the website serves from the app's own files: Quran data as it is, fonts as WOFF2 (same glyphs, about half the
 size). Goes to %LOCALAPPDATA%/AyahStudio/web-assets (outside OneDrive); files already there are kept.  python web/tools/assets.py"""
-import os, shutil, sys
+import json, os, shutil, sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -26,7 +26,10 @@ def copy(src, dst):
 def main():
     copy(RES / 'quran-uthmani.json', OUT / 'data/quran-uthmani.json')
     for f in (RES / 'scripts').glob('*.json'): copy(f, OUT / 'data/scripts' / f.name)
-    for f in (ROOT / 'AssetSources/quran-scripts').glob('dk-*.json'): copy(f, OUT / 'data/scripts' / f.name)  # Tools/build-digital-khatt.py
+    for f in (ROOT / 'AssetSources/quran-scripts').glob('*.json'): copy(f, OUT / 'data/scripts' / f.name)  # Tools/build-digital-khatt.py, build-riwayat.py
+    # The first ayah of every script, for the list to choose from: nobody loads all scripts for that.
+    first = {f.stem: json.loads(f.read_text(encoding='utf-8'))['ayahs'][0] for f in sorted((OUT / 'data/scripts').glob('*.json')) if f.stem != 'samples'}
+    (OUT / 'data/scripts/samples.json').write_text(json.dumps(first, ensure_ascii=False), encoding='utf-8')
     copy(RES / 'translations/index.json', OUT / 'data/translations/index.json')
     for f in (RES / 'translations').glob('*.bytes'): copy(f, OUT / 'data/translations' / (f.stem + '.gz.bin'))  # never a name a server would unpack
     for f in (ROOT / 'Assets/StreamingAssets/licenses').glob('*.txt'): copy(f, OUT / 'licenses' / f.name)
@@ -44,6 +47,7 @@ def main():
     jobs = [(s, OUT / f'fonts/{n}.woff2') for s, n in fonts]
     jobs += [(f, OUT / 'fonts/translation' / (f.stem + '.woff2')) for f in (RES / 'fonts/translation').glob('*.ttf')]
     jobs += [(f, OUT / f'fonts/{f.stem}.woff2') for f in (ROOT / 'AssetSources/fonts/digital-khatt').glob('*.otf')]
+    jobs += [(f, OUT / f'fonts/{f.stem}.woff2') for f in (ROOT / 'AssetSources/fonts/riwayat').glob('*.ttf')]
     for f in (ROOT / 'AssetSources/fonts/surah-names').glob('*.woff2'): copy(f, OUT / 'fonts' / f.name)
     copy(ROOT / 'AssetSources/fonts/digital-khatt/OFL.txt', OUT / 'licenses/DigitalKhatt-OFL.txt')
     jobs += [(ROOT / f'AssetSources/fonts/copper/{f}.ttf', OUT / f'fonts/translation/copper-{w}.woff2') for f, w in (('AyahCopper-Light', 'Regular'), ('CopperplateCC-Bold', 'Bold'))]

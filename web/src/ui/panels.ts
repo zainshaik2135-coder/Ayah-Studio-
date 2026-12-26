@@ -10,7 +10,7 @@ import { poseOf, type Part } from '../rules/motion.ts';
 import { clock } from '../rules/timeline.ts';
 import type { Layout } from '../render/captionDraw.ts';
 import { Compositor, type FrameInput } from '../render/compositor.ts';
-import { HAFS, NAME_STYLES, SCRIPTS, fontReady, gapEm, quran, scriptOf } from '../quran/quran.ts';
+import { type ScriptId, HAFS, NAME_STYLES, SCRIPTS, fontReady, gapEm, isRiwayah, needFonts, quran, scriptOf } from '../quran/quran.ts';
 import { store } from '../media/store.ts';
 import { Modal, button, choices, colourRow, confirmBox, el, fieldRow, hands, icon, iconButton, notice, numberRow, pickList, row, setText, show, textRow, toggle, toast } from './kit.ts';
 import { Samples, type SampleHost } from './samples.ts';
@@ -179,10 +179,14 @@ export class StylePanel extends Panel {
   private setTranslation(id: number): void { this.edit('translation', () => { this.h.doc().captionLook.translationId = id; look.touch(); }, true); }
   private pickScript(): void {
     const doc = this.h.doc();
-    void Promise.all(SCRIPTS.map(s => quran.loadScript(s.id))).then(() => {
-      const one = { kind: CapKind.Words, surah: 1, ayah: 1, startWord: 0, endWord: 3, phraseKey: '', phraseWords: 0 } as Caption;
-      const sample = (id: number) => { quran.fontsFor(one, id).forEach(fontReady); const s = el('span.script-sample'); const fill = () => s.replaceChildren(...quran.runs(one, id).filter(r => !r.marker).map(r => { const w = el('i', r.text); w.style.fontFamily = `"${r.font}"`; w.style.marginInlineEnd = gapEm(id) + 'em'; return w; })); fill(); setTimeout(fill, 900); return s; };
-      pickList('Quran script', SCRIPTS.map(s => ({ value: s.id as number, title: s.name, extra: sample(s.id) })), scriptOf(doc.captionScript), id => this.edit('script', () => { doc.captionScript = id; look.touch(); }, true));
+    void quran.loadSamples('').then(() => {
+      const sample = (id: ScriptId) => {
+        const s = el('span.script-sample'), fill = () => s.replaceChildren(...quran.sample(id).map(r => { const w = el('i', r.text); w.style.fontFamily = `"${r.font}"`; w.style.marginInlineEnd = gapEm(id) + 'em'; return w; }));
+        void needFonts([quran.sampleFont(id)]).then(fill, () => {});
+        return s;
+      };
+      pickList('Quran script', SCRIPTS.map(s => ({ value: s.id as ScriptId, title: s.name, head: isRiwayah(s.id) ? 'Other riwayat' : 'Hafs', extra: sample(s.id) })), scriptOf(doc.captionScript), id =>
+        void quran.loadScript(id).then(() => { if (this.body.isConnected) this.edit('script', () => { this.h.doc().captionScript = id; look.touch(); }, true); }, (e: Error) => notice('Script unavailable', e.message)));
     }, (e: Error) => notice('Script unavailable', e.message));
   }
   protected reset(): void { resetStyle(this.h.doc(), this.target, this.side, null); }

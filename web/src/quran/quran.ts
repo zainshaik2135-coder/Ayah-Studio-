@@ -5,19 +5,22 @@ import { TapText, wordCount, writtenWords, type Written } from '../rules/caption
 
 const AYAHS = 6236;
 export interface Surah { number: number; nameArabic: string; transliteration: string; nameEnglish: string; ayahCount: number; ayahs: { ayah: number; text: string; wordCount: number }[] }
-interface ScriptAyah { s: number; a: number; w: string[]; p?: number[]; c?: number[]; m: string; mp: number }
+interface ScriptAyah { s: number; a: number; w: string[]; p?: number[]; c?: number[]; m: string; mp: number; /** Riwayat: an ayah of their own ends after word k. */ e?: [number, string][] }
 export interface TranslationInfo { id: number; name: string; author: string; language: string; rtl: boolean; font: string; wbw: string }
 
-/** 4 to 7 are web only: the app shows such a project in QPC V2. 7 draws the verified text itself, the others have a data file. */
+/** From 4 on web only: the app shows such a project in QPC V2. 7 draws the verified text itself, the others have a data file. */
 export const SCRIPTS = [
   { id: 3, name: 'QPC V2 (1421)' }, { id: 2, name: 'QPC V1 (1405)' }, { id: 7, name: 'Uthmanic Hafs' }, { id: 4, name: 'Digital Khatt, new Madinah' },
   { id: 5, name: 'Digital Khatt, old Madinah' }, { id: 1, name: 'IndoPak Nastaleeq' }, { id: 6, name: 'Digital Khatt, IndoPak' },
+  { id: 11, name: 'Warsh' }, { id: 12, name: 'Qalun' }, { id: 13, name: 'Ad-Duri' }, { id: 14, name: 'As-Susi' }, { id: 15, name: "Shu'bah" }, { id: 16, name: 'Al-Bazzi' }, { id: 17, name: 'Qunbul' },
 ] as const;
+/** Another reading than Hafs: its own words and its own ayah numbers (Tools/build-riwayat.py), never drawn in Hafs's place or font. */
+export const isRiwayah = (script: number): boolean => script > 10;
 export type ScriptId = (typeof SCRIPTS)[number]['id'];
 export const scriptOf = (stored: number): ScriptId => SCRIPTS.find(s => s.id === stored)?.id ?? 3;
-const SCRIPT_FILE = { 1: 'indopak', 2: 'qpc-v1', 3: 'qpc-v2', 4: 'dk-v2', 5: 'dk-v1', 6: 'dk-indopak', 7: '' } as const;
+const SCRIPT_FILE = { 1: 'indopak', 2: 'qpc-v1', 3: 'qpc-v2', 4: 'dk-v2', 5: 'dk-v1', 6: 'dk-indopak', 7: '', 11: 'rw-warsh', 12: 'rw-qalun', 13: 'rw-duri', 14: 'rw-susi', 15: 'rw-shubah', 16: 'rw-bazzi', 17: 'rw-qunbul' } as const;
 /** Scripts of one font. The others have a font for every mushaf page. */
-const ONE_FONT: Partial<Record<number, string>> = { 1: 'indopak', 4: 'dk-v2', 5: 'dk-v1', 6: 'dk-indopak', 7: 'hafs' };
+const ONE_FONT: Partial<Record<number, string>> = { ...SCRIPT_FILE, 2: undefined, 3: undefined, 7: 'hafs' };
 /** Space between words in em: IndoPak's own space; page fonts have almost none, 0.1 reads like a printed line. */
 export const gapEm = (script: number): number => (script === 1 ? 0.295 : ONE_FONT[script] ? 0.25 : 0.1);
 
@@ -40,7 +43,7 @@ function recut(d: ScriptAyah): ScriptAyah {
 }
 
 /** One drawn word: its text and the font family that draws it. */
-export interface Run { text: string; font: string; marker: boolean; basmala?: boolean }
+export interface Run { text: string; font: string; marker: boolean; basmala?: boolean; /** The number a marker shows. */ n?: number }
 
 async function json<T>(path: string): Promise<T> {
   const r = await fetch(path);
@@ -176,6 +179,16 @@ class Quran {
   starts(c: Caption): boolean { return c.kind === CapKind.Words && c.startWord <= (this.written(c.surah, c.ayah)[0]?.index ?? 0); }
   private ends(s: number, a: number, to: number): boolean { return to >= (writtenWords(this.hafs(s, a)).at(-1)?.index ?? 0); }
 
+  /** The basmala in every script, without loading the scripts (one small file, made by tools/assets.py). */
+  readonly loadSamples = once(async (_: ''): Promise<void> => { this.samples = await json<Record<string, ScriptAyah>>('data/scripts/samples.json'); });
+  private samples: Record<string, ScriptAyah> = {};
+  sampleFont(id: ScriptId): string { return this.family(id, this.samples[SCRIPT_FILE[id]]?.p?.[0] ?? 0); }
+  /** Nothing until its own font is here. */
+  sample(id: ScriptId): Run[] {
+    const font = this.sampleFont(id), w = SCRIPT_FILE[id] ? this.samples[SCRIPT_FILE[id]]?.w : this.hafs(1, 1);
+    return w && fontReady(font) ? w.map(text => ({ text, font, marker: false })) : [];
+  }
+
   /** Which canonical words each written word covers (an IndoPak word may cover two). */
   private tiles(script: number, s: number, a: number): [number, number][] {
     const d = this.ayah(script, s, a);
@@ -203,7 +216,15 @@ class Quran {
       const words = c.kind === CapKind.Phrase ? phraseByKey(c.phraseKey)?.hafs.split(' ') ?? [] : [];
       return (c.phraseWords ? words.slice(c.startWord, c.startWord + c.phraseWords) : words).map(text => ({ text, font: HAFS, marker: false }));
     }
-    const out = this.tiles(script, r.s, r.a).flatMap(([from, to], k) => (to < r.from || from > r.to ? [] : [this.wordRun(script, r.s, r.a, k)]));
+    const own = isRiwayah(script) ? this.ayah(script, r.s, r.a) : undefined;
+    if (isRiwayah(script) && !(own && fontReady(this.family(script, 0)))) return []; // Hafs would be other words: nothing until it is here
+    const mark = (text: string): Run => ({ text, font: this.family(script, 0), marker: true, n: Number(text.replace('\u06dd', '').replace(/[٠-٩]/g, x => String(x.charCodeAt(0) - 0x660))) });
+    const out = this.tiles(script, r.s, r.a).flatMap(([from, to], k) => {
+      if (to < r.from || from > r.to) return [];
+      const stop = c.kind === CapKind.Words && to <= r.to ? own?.e?.find(x => x[0] === k) : undefined;
+      return [this.wordRun(script, r.s, r.a, k), ...(stop ? [mark(stop[1])] : [])];
+    });
+    if (own) { if (own.m && c.kind === CapKind.Words && this.ends(r.s, r.a, r.to)) out.push(mark(own.m)); return out; }
     if (c.kind === CapKind.Words && this.ends(r.s, r.a, r.to)) {
       const d = this.ayah(script, r.s, r.a), font = this.family(script, d?.mp ?? 0);
       out.push(d && fontReady(font) ? { text: d.m, font, marker: true }

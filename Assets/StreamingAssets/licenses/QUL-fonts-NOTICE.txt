@@ -15,3 +15,7 @@ UthmanicHafs_V22 and the QPC V1 / V2 page fonts: King Fahd Glorious Quran Printi
 
 Digital Khatt fonts: Amine Anane / DigitalKhatt contributors and Tarteel Inc., SIL Open Font License 1.1 (DigitalKhatt-OFL.txt).
 Their Quran text, word by word: DigitalKhatt (MIT), https://github.com/DigitalKhatt/digitalkhatt.org
+
+Riwayat (Warsh, Qalun, ad-Duri, as-Susi, Shu'bah, al-Bazzi, Qunbul; website only): fonts and text by the King Fahd Glorious Quran
+Printing Complex, fonts used unchanged apart from the web file format. Words linked across riwayat: quran-text by quran-ws,
+https://github.com/quran-ws/quran-text, CC BY 4.0.

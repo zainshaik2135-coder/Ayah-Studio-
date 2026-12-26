@@ -74,8 +74,10 @@ export function layoutCaption(doc: ProjectDocument, c: Caption, W: number, H: nu
   const size = side * 0.1 * p.scale * Math.min(1, Math.max(0.62, 1 - 0.035 * (runs.length - 5))) * (ar.num('size') / 100);
   if (c.kind === CapKind.Phrase && c.phraseKey === 'bismillah' && !c.phraseWords && ar.raw('basmalaStyle') === BASMALA[1] && fontReady(COMMON))
     runs = [{ text: '\uFDFD', font: COMMON, marker: false, basmala: true }];
-  const own = ayahNumber(ar.raw('ayahSign'), ar.raw('digits'), c.ayah);
-  if (own !== null) runs = runs.flatMap(r => (!r.marker ? [r] : own && fontReady(NUMBERS) ? [{ text: own, font: NUMBERS, marker: true }] : []));
+  runs = runs.flatMap(r => {
+    const own = r.marker ? ayahNumber(ar.raw('ayahSign'), ar.raw('digits'), r.n ?? c.ayah) : null;
+    return own === null ? [r] : own && fontReady(NUMBERS) ? [{ text: own, font: NUMBERS, marker: true }] : [];
+  });
 
   const box = (s: Values, x: number, y: number) => { const b = s.on('textBox') ? s.num('textBoxPadding') * u : 0; return { x: x * u + b, y: y * u + b }; };
   const build = (items: Item[], s: Values, width: number, pad: { x: number; y: number }, rtl: boolean, spacing: number, base: number): Block => {
@@ -193,14 +195,16 @@ function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion
       for (const [x0, x1, base] of rows.values()) if (x1 - x0 + more * 2 > 0) { ctx.beginPath(); ctx.roundRect(x0 - more, base - b.size * (0.2 + s.num('barPlace') / 100) - high / 2, x1 - x0 + more * 2, high, Math.min(s.num('barRadius') * u, high / 2)); ctx.fill(); }
     }
     const n = side?.poses.length ?? 0;
-    b.pieces.forEach((q, i) => {
-      const sign = q.marker && n > 0, at = Math.min(i, n - 1), p = !n ? null : sign ? m!.sign : side!.poses[at]!;
+    let word = -1; // a riwayah may end an ayah between two words: that number goes with the word before it
+    b.pieces.forEach((q, piece) => {
+      if (!q.marker) word++;
+      const i = q.marker ? Math.max(0, word) : word, sign = q.marker && n > 0 && word >= n - 1, at = Math.min(i, n - 1), p = !n ? null : sign ? m!.sign : side!.poses[at]!;
       const mark = !n ? 0 : sign ? m!.signMark : side!.marks[at] ?? 0, colour = !n ? '' : sign ? m!.signColour : side!.colours[at]!, kind = m?.highlight;
       ctx.save();
       if (!p || pose(ctx, p, b.size, q.x + q.w / 2, q.y + q.h / 2)) {
         if (mark > 0 && (kind === 'Box' || kind === 'Underline')) {
           // One mark runs on into the neighbour that means the same recited word (or the ayah number).
-          const next = b.pieces[i + 1], prev = b.pieces[i - 1];
+          const next = b.pieces[piece + 1], prev = b.pieces[piece - 1];
           const on = !!next && next.line === q.line && (side!.joined[i] || (next.marker && m!.signMark > 0)), from = !!prev && prev.line === q.line && (side!.joined[i - 1] || (q.marker && mark > 0));
           const [left, right] = b.rtl ? [on, from] : [from, on], x0 = q.x - (left ? q.gapL : 0), x1 = q.x + q.w + (right ? q.gapR : 0);
           if (kind === 'Box') {

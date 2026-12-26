@@ -8,7 +8,7 @@ import { Grouping, shape, wordEdges, type Segment } from '../src/rules/captions.
 import { HAFS, needFonts, quran, type Run } from '../src/quran/quran.ts';
 
 const DATA = new URL('../../Assets/AyahStudio/Quran/Resources/', import.meta.url);
-const read = (path: string): Buffer => readFileSync(path.includes('/dk-') ? new URL('../../AssetSources/quran-scripts/' + path.split('/').at(-1), import.meta.url) : new URL(path.replace(/^data\//, '').replace('.gz.bin', '.bytes'), DATA));
+const read = (path: string): Buffer => readFileSync(/\/(dk|rw)-/.test(path) ? new URL('../../AssetSources/quran-scripts/' + path.split('/').at(-1), import.meta.url) : new URL(path.replace(/^data\//, '').replace('.gz.bin', '.bytes'), DATA));
 // The browser's fetch and fonts, from the disk.
 Object.assign(globalThis, {
   fetch: async (path: string) => new Response(new Uint8Array(read(path))),
@@ -19,7 +19,8 @@ const ENGLISH = 20, SCRIPTS = { 1: 'indopak', 2: 'qpc-v1', 3: 'qpc-v2', 4: 'dk-v
 type Row = { s: number; a: number; w: string[]; c?: number[]; m: string };
 const rows = Object.fromEntries(Object.entries(SCRIPTS).map(([id, f]) => [id, JSON.parse(read(`scripts/${f}.json`).toString()).ayahs])) as Record<string, Row[]>;
 await quran.load();
-await Promise.all([...IDS, 7].map(s => quran.loadScript(s)));
+const RIWAYAT = { 11: ['warsh', 6214], 12: ['qalun', 6214], 13: ['duri', 6217], 14: ['susi', 6218], 15: ['shubah', 6236], 16: ['bazzi', 6220], 17: ['qunbul', 6220] } as const;
+await Promise.all([...IDS, 7, ...Object.keys(RIWAYAT).map(Number)].map(s => quran.loadScript(s)));
 await quran.loadTranslation(ENGLISH);
 
 const SIGN = /^[۞۩]$/;
@@ -108,6 +109,41 @@ test('Digital Khatt letters are those of the plain text, word by word', () => {
     }
     assert.deepEqual(other, id === 6 ? ['72:16'] : [], String(id));
   }
+});
+
+test('riwayat: nothing in place of a font that is not here', () => {
+  assert.deepEqual(quran.runs(caption(1, 4, 0, 2), 11), []);
+});
+
+test('riwayat: every word of their own text once, their own ayah numbers in order, word by word too', async () => {
+  await needFonts(Object.values(RIWAYAT).map(([f]) => 'rw-' + f));
+  for (const [key, [file, count]] of Object.entries(RIWAYAT)) {
+    const id = Number(key), data = JSON.parse(read(`scripts/rw-${file}.json`).toString()).ayahs as (Row & { e?: [number, string][] })[];
+    let ends = 0, last = 0, surah = 0;
+    for (const { i, s, a, at, pieces } of ayahs()) {
+      const d = data[i]!, whole = caption(s, a, 0, pieces.length - 1), all = quran.runs(whole, id), units = quran.units(whole, id);
+      if (s !== surah) { surah = s; last = 0; }
+      assert.deepEqual(texts(all), d.w, `${at} ${file}`);
+      assert.equal(units.length, d.w.length, `${at} ${file}`);
+      assert.ok(all.every(r => r.font === 'rw-' + file), at);
+      for (const r of all) if (r.marker) { ends++; assert.equal(r.n, ++last, `${at} ${file}: the next number`); }
+      // One caption per printed word: the same words and numbers in the same order.
+      const signs: number[] = [], lastWord = pieces.findLastIndex(p => !SIGN.test(p));
+      let one: string[] = [];
+      units.forEach(([, y], u) => { const from = units[u]![0], to = u === units.length - 1 ? lastWord : y, r = quran.runs(caption(s, a, from, to), id); one = one.concat(texts(r)); for (const m of r) if (m.marker) signs.push(m.n!); });
+      assert.deepEqual(one, d.w, `${at} ${file} one by one`);
+      assert.deepEqual(signs, all.filter(r => r.marker).map(r => r.n), `${at} ${file} numbers one by one`);
+    }
+    assert.equal(ends, count, file);
+  }
+});
+
+test('riwayat: what makes them known', () => {
+  const words = (id: number, s: number, a: number) => texts(quran.runs(caption(s, a, 0, quran.hafs(s, a).length - 1), id)).map(w => w.normalize('NFC'));
+  assert.ok(!words(11, 1, 4)[0]!.includes('\u0670')); // maliki, not maaliki
+  assert.ok(words(15, 1, 4)[0]!.includes('\u0670')); // Shu'bah reads maaliki as Hafs
+  assert.equal(words(11, 57, 24).length, quran.runs(caption(57, 24, 0, quran.hafs(57, 24).length - 1), 7).filter(r => !r.marker).length - 1); // no huwa
+  assert.ok(words(16, 9, 100).some(w => w.startsWith('مِن ')) && !words(15, 9, 100).some(w => w.startsWith('مِن '))); // min tahtiha
 });
 
 test('IndoPak letters are those of the plain text, word by word', () => {
