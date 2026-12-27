@@ -84,7 +84,10 @@ export interface OverlayEffect {
   mask?: EffectMask | undefined; start?: number; end?: number;
   /** Web only: the row on the timeline, 0 = the top one = in front (rules/layers.ts). */
   layer?: number;
+  /** Web only, the camera: its keyframes. */ path?: CameraKey[];
 }
+/** Web only: a view of the camera at a second of the video: its middle, how close, turned (rules/camera.ts). */
+export interface CameraKey { t: number; x: number; y: number; zoom: number; angle: number }
 /** Web only: a place the user gave a thing at a moment. t = seconds since the thing's start. */
 export interface MovePoint { t: number; x: number; y: number; size: number; angle: number }
 /** Web only (rules/moves.ts): how it comes, what it does while it is there, how it goes, and the points of its own way. */
@@ -123,6 +126,20 @@ export interface ClipLook {
 export interface Hand { at?: number; gone?: true; clip?: string; look?: ClipLook; locked?: true }
 /** Web only: stock clips behind the text. every = ayahs per clip, 0 = every caption, -1 = every `seconds`, -2 = never. */
 export interface Footage { set: string; every: number; seconds: number; /** Another number = another order of the clips. */ seed: number; look: ClipLook; hand: Record<string, Hand>; /** Media ids. */ own: string[]; /** The template that brought it. */ made?: string }
+/** The camera before 2026-12-27 went from one view to another in its time: now these are two keyframes, and it looks the same. */
+export function openCameras(overlays: OverlayEffect[], videoEnd: number): void {
+  for (const o of overlays) {
+    if (o.type !== 'fxCamera' || o.path) continue;
+    const old = (k: string, usual: number) => { const v = Number(getOv(o.values, k)); return getOv(o.values, k) !== undefined && Number.isFinite(v) ? v : usual; }, view = (side: string) => ({ x: old(side + 'X', 50) / 100, y: old(side + 'Y', 50) / 100, zoom: old(side + 'Zoom', 100) / 100, angle: old(side + 'Turn', 0) });
+    const from = o.start ?? 0, whole = (o.end ?? -1) < 0, to = Math.max(from + 0.5, whole ? videoEnd || 10 : o.end!), back = !whole && getOv(o.values, 'back') !== 'Off' ? Math.min(0.8, (to - from) / 3) : 0; // 0 in a time of its own = it ended at once
+    o.path = [{ t: from, ...view('from') }, { t: to - back, ...view('to') }];
+    for (const side of ['from', 'to']) for (const k of ['X', 'Y', 'Zoom', 'Turn']) removeOv(o.values, side + k);
+    setOv(o.values, 'come', 'Off'); // it began at once
+    setOv(o.values, 'back', whole ? 'Off' : 'On');
+    if (!whole) setOv(o.values, 'backTime', String(back));
+    o.end = whole ? -1 : to;
+  }
+}
 /** The first form of it (2026-12-26): `soft`, `picks`, `cuts`. */
 export function openFootage(raw: unknown): Footage | null {
   const f = raw as (Footage & { soft?: boolean; picks?: Record<string, string>; cuts?: { at: number; clip: string }[] | null }) | null | undefined;
@@ -223,7 +240,9 @@ export function openDocument(raw: unknown): ProjectDocument {
   doc.tapTakes = doc.tapTakes.map(t => ({ ...newTake(t.mediaId), ...t }));
   if (doc.schemaVersion < 4 && !(doc.captionScript > 0)) doc.captionScript = DEFAULT_SCRIPT;
   doc.footage = openFootage(doc.footage);
-  for (const l of doc.templateLooks) if (l.footage) l.footage = openFootage(l.footage);
+  const end = [...doc.videoClips, ...doc.audioClips].reduce((n, c) => Math.max(n, clipEnd(c)), 0);
+  openCameras(doc.overlays, end);
+  for (const l of doc.templateLooks) { openCameras(l.overlays ?? [], end); if (l.footage) l.footage = openFootage(l.footage); }
   doc.schemaVersion = SCHEMA_VERSION;
   return doc;
 }

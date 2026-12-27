@@ -1,9 +1,9 @@
-// The user's own movement (web only): texts and pictures that come, float and go, points the user set on the picture, and
-// the camera. Everything is worked out from the time alone, so preview and export give the same picture.
-import type { EffectMask, MovePoint, ProjectDocument, ProjectElement } from '../model/document.ts';
-import { CAMERA, FEELS, NONE, addEffect, effectKeys, newMask, resetEffect, resolveEffect, writeEffect, type Effect, type Feel } from './effects.ts';
+// The user's own movement (web only): texts and pictures that come, float and go, and keyframes the user set on the picture
+// (the camera: rules/camera.ts). Everything is worked out from the time alone, so preview and export give the same picture.
+import type { MovePoint, ProjectElement } from '../model/document.ts';
+import { FEELS, NONE, type Feel } from './effects.ts';
 import { poseOf } from './motion.ts';
-import { clamp, ratioOf } from './timeline.ts';
+import { clamp } from './timeline.ts';
 
 /** How it goes from one point to the next, t = 0..1. Bouncy goes a little too far and comes back. */
 export function ease(feel: string, t: number): number {
@@ -19,7 +19,7 @@ export function ease(feel: string, t: number): number {
 export const LOOPS = [NONE, 'Float', 'Pulse', 'Swing', 'Circle', 'Shake', 'Turn round'] as const;
 const TAU = Math.PI * 2;
 /** Small and never quite the same: the sum of a few waves, -1..1. */
-const tremble = (t: number, n: number): number => (Math.sin(t * 23.1 + n * 7) + Math.sin(t * 37.7 + n * 3.1) + Math.sin(t * 51.3 + n * 11)) / 3;
+export const tremble = (t: number, n: number): number => (Math.sin(t * 23.1 + n * 7) + Math.sin(t * 37.7 + n * 3.1) + Math.sin(t * 51.3 + n * 11)) / 3;
 /** Moves in short sides of the canvas. power 1 = usual, every = seconds a round takes. */
 export function loopOf(kind: string, t: number, every: number, power: number): { dx: number; dy: number; k: number; angle: number } {
   const s = Math.sin((t / Math.max(0.1, every)) * TAU), out = { dx: 0, dy: 0, k: 1, angle: 0 };
@@ -99,58 +99,4 @@ export function keepPoints(e: { start?: number; move?: ProjectElement['move'] },
   e.move.path = (path ?? e.move.path).map(m => ({ ...m, t: m.t - by }));
 }
 
-// ---------------------------------------------------------------- the camera
-export interface Shot { x: number; y: number; zoom: number; angle: number }
-export type Side = 'from' | 'to';
-const REST: Shot = { x: 0.5, y: 0.5, zoom: 1, angle: 0 };
-export const shotOf = (e: Effect, side: Side): Shot => ({ x: e.num(side + 'X') / 100, y: e.num(side + 'Y') / 100, zoom: e.num(side + 'Zoom') / 100, angle: e.num(side + 'Turn') });
-/** From one shot to another: the size grows evenly to the eye and one spot of the picture stays still on the way. */
-function between(a: Shot, b: Shot, k: number): Shot {
-  const zoom = a.zoom * (b.zoom / a.zoom) ** k, turn = 1 / b.zoom - 1 / a.zoom, w = Math.abs(turn) > 1e-3 ? (1 / zoom - 1 / a.zoom) / turn : k;
-  return { x: a.x + (b.x - a.x) * w, y: a.y + (b.y - a.y) * w, zoom, angle: a.angle + (b.angle - a.angle) * k };
-}
-/** What the camera sees at a time: the middle and the size of the picture it looks at. */
-export function cameraAt(e: Effect, t: number, videoEnd: number): Shot {
-  const whole = e.end < 0, end = whole ? videoEnd : e.end, len = Math.max(0.01, end - e.start), at = t - e.start, back = !whole && e.raw('back') === 'On' ? Math.min(0.8, len / 3) : 0;
-  let s = between(shotOf(e, 'from'), shotOf(e, 'to'), ease(e.raw('feel'), at / Math.max(0.01, len - back)));
-  if (back && at > len - back) s = between(s, REST, ease('Smooth', (at - len + back) / back));
-  const shake = e.num('shake') / 100;
-  if (shake) {
-    const u = at * (e.num('speed') / 100) * 0.35, calm = Math.min(1, at / 0.3, whole ? 1 : (end - t) / 0.3), p = shake * Math.max(0, calm);
-    s = { x: s.x + (0.02 * p * tremble(u, 1)) / s.zoom, y: s.y + (0.02 * p * tremble(u, 2)) / s.zoom, zoom: s.zoom * (1 + 0.05 * p), angle: s.angle + 1.2 * p * tremble(u, 3) };
-  }
-  return s;
-}
-/** Canvas in short sides. */
-const sides = (doc: ProjectDocument): [number, number] => { const a = ratioOf(doc.metadata.aspectRatio); return [Math.max(a, 1), Math.max(1 / a, 1)]; };
-export function cameraBox(doc: ProjectDocument, key: string, side: Side): EffectMask {
-  const s = shotOf(resolveEffect(doc, key), side), [w, h] = sides(doc);
-  return { ...newMask('rect'), x: s.x, y: s.y, w: w / s.zoom, h: h / s.zoom, angle: s.angle, feather: 0 };
-}
-export const MOST = 6;
-export function shapeCamera(doc: ProjectDocument, key: string, side: Side, m: EffectMask): void {
-  const [w] = sides(doc), zoom = clamp(w / m.w, 1, MOST), room = 0.5 / zoom, put = (k: string, v: number) => writeEffect(doc, key, side + k, String(Math.round(v * 100) / 100));
-  put('Zoom', zoom * 100); put('X', clamp(m.x, room, 1 - room) * 100); put('Y', clamp(m.y, room, 1 - room) * 100); put('Turn', m.angle);
-}
-const shot = (from: Partial<Shot>, to: Partial<Shot>, more: Record<string, string> = {}): Record<string, string> => {
-  const of = (side: Side, p: Partial<Shot>) => { const s = { ...REST, ...p }; return { [side + 'X']: String(s.x * 100), [side + 'Y']: String(s.y * 100), [side + 'Zoom']: String(s.zoom * 100), [side + 'Turn']: String(s.angle) }; };
-  return { ...of('from', from), ...of('to', to), shake: '0', ...more };
-};
-/** One tap each. */
-export const CAMERAS: Record<string, Record<string, string>> = {
-  'Zoom in': shot({}, { zoom: 1.35 }), 'Zoom out': shot({ zoom: 1.35 }, {}), 'To a spot': shot({}, { zoom: 2 }),
-  'Go right': shot({ zoom: 1.3, x: 0.39 }, { zoom: 1.3, x: 0.61 }), 'Go left': shot({ zoom: 1.3, x: 0.61 }, { zoom: 1.3, x: 0.39 }),
-  'Go up': shot({ zoom: 1.3, y: 0.61 }, { zoom: 1.3, y: 0.39 }), 'Go down': shot({ zoom: 1.3, y: 0.39 }, { zoom: 1.3, y: 0.61 }),
-  Tilt: shot({ zoom: 1.25, angle: -4 }, { zoom: 1.25, angle: 4 }), Shake: shot({}, {}, { shake: '50' }),
-};
-export const chooseCamera = (doc: ProjectDocument, key: string, name: string): void => { for (const [k, v] of Object.entries(CAMERAS[name]!)) writeEffect(doc, key, k, v); };
-export const cameraName = (doc: ProjectDocument, key: string): string => { const e = resolveEffect(doc, key); return Object.keys(CAMERAS).find(n => Object.entries(CAMERAS[n]!).every(([k, v]) => Math.abs(e.num(k) - Number(v)) < 0.01)) ?? ''; };
-/** A new camera move: over the whole video, or beside the ones there are 4 s from now. Gives its key. */
-export function addCamera(doc: ProjectDocument, now: number): string {
-  const more = effectKeys(doc, CAMERA).length > 0, key = addEffect(doc, CAMERA);
-  resetEffect(doc, key);
-  chooseCamera(doc, key, 'Zoom in');
-  if (more) { const o = doc.overlays.find(x => (x.copy ? x.type + '~' + x.copy : x.type) === key)!; o.start = now; o.end = now + 4; }
-  return key;
-}
 export { FEELS, type Feel };

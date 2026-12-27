@@ -340,3 +340,6 @@ textarea.field { min-height: 48px; height: 48px; resize: vertical; }
 .panel-body .panel-body { padding: 0; overflow: visible; flex: none; } .cut-at { flex: 1; text-align: center; }
 @font-face { font-family: "ayah-brackets-ui"; src: url("fonts/ayah-brackets.woff2"); font-display: block; }
 .brackets { max-height: none; } .brackets .tile { padding: 6px 2px 4px; } .brackets i { font: normal 30px/1.25 "ayah-brackets-ui"; color: var(--text); display: flex; justify-content: center; align-items: center; gap: 2px; } .brackets em { font: normal 15px/1 system-ui; }
+.lens-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; } .lens-row:has(> .lens-box[hidden]) { grid-template-columns: 1fr; }
+.lens-box { display: grid; gap: 3px; justify-items: center; font-size: 11px; } .lens { height: 104px; width: auto; max-width: 150px; object-fit: contain; border-radius: 8px; background: #000; display: block; } .lens-box[hidden] { display: none; }
+.pills.cam-keys { flex-wrap: nowrap; } .cam-keys .btn:not(.ico) { flex: 1; } .cam-keys .ico { flex: none; width: 34px; }

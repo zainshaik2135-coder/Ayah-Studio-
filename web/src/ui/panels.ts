@@ -9,14 +9,15 @@ import {
   TEXT_ONLY, TOGETHER, VIDEO_ONLY, REPLACED, addFrame, closeFrame, frameIn, isFrame, newMask, resolveEffect, setEffect, setLayer, surahOf, inOthers, isCamera, usesColour, writeEffect, type Effect, type EffectDef, type Preset,
 } from '../rules/effects.ts';
 import { poseOf, type Part } from '../rules/motion.ts';
-import { CAMERAS, EVERY, FEELS, IN_TIME, LOOPS, addCamera, addPoint, cameraName, chooseCamera, keepPoints, loopOf, movePoint, placeOf, pointAt, putThing, removePoint, standsStill, stopPath, type Side } from '../rules/moves.ts';
-import { clock } from '../rules/timeline.ts';
+import { addCamera, cameraName, cameraStands, chooseCamera, fitCamera, keyAt, keysOf, moveKey, removeKey, setView, viewOf, windowOf } from '../rules/camera.ts';
+import { EVERY, FEELS, IN_TIME, LOOPS, addPoint, keepPoints, loopOf, movePoint, placeOf, pointAt, putThing, removePoint, standsStill, stopPath } from '../rules/moves.ts';
+import { clock, ratioOf } from '../rules/timeline.ts';
 import type { Layout } from '../render/captionDraw.ts';
 import { Compositor, type FrameInput } from '../render/compositor.ts';
 import { type ScriptId, BRACKET_FONT, HAFS, NAME_STYLES, SCRIPTS, fontReady, gapEm, isRiwayah, needFonts, quran, scriptOf } from '../quran/quran.ts';
 import { store } from '../media/store.ts';
 import { Modal, button, choices, colourRow, confirmBox, el, fieldRow, hands, icon, iconButton, notice, numberRow, pickList, row, setText, show, textRow, toggle, toast } from './kit.ts';
-import { CameraTiles, Samples, type SampleHost } from './samples.ts';
+import { CameraTiles, Samples, drawView, type SampleHost } from './samples.ts';
 
 export interface PanelHost {
   doc(): ProjectDocument;
@@ -541,8 +542,8 @@ export class TemplatePanel {
 export interface ElementHost extends SampleHost { doc(): ProjectDocument; edit(key: string, change: () => void): void; time(): number; seek(t: number): void; /** Plays this stretch once. */ watch(from: number, to: number): void; playing(): boolean; /** The video's end. */ end(): number; pickLogo(done: (mediaId: string) => void): void; pickVideo(done: (mediaId: string) => void): void;
   /** The person of a picture alone, as a new picture. `quiet`: says nothing when it is see-through already. */ cutOut(mediaId: string, quiet: boolean, done: (mediaId: string) => void): void; selected(): string | null; select(id: string | null): void }
 export const elementName = (e: ProjectElement): string => (e.kind === 'text' || e.kind === 'reciter') && e.text.trim() ? e.text.trim().slice(0, 24) : e.part === 'person' || e.mediaAssetId === PERSON ? 'Person' : STICKERS.find(s => s.id === e.mediaAssetId)?.name ?? ELEMENT_LABEL[e.kind];
-/** Which end of the camera move is chosen: its box stands on the picture. */
-export const cameraView: { side: Side } = { side: 'to' };
+type CameraPage = 'keys' | 'ready' | 'window' | 'more';
+let cameraPage: CameraPage = 'keys';
 type ThingPage = 'look' | 'path' | 'in' | 'loop' | 'out';
 let page: ThingPage = 'look';
 export const tenths = (t: number): string => `${Math.floor((Math.max(0, t) + 0.05) / 60)}:${(((Math.floor((Math.max(0, t) + 0.05) * 10) / 10) % 60).toFixed(1)).padStart(4, '0')}`;
@@ -557,7 +558,7 @@ export class ElementsPanel {
   private readonly shots: CameraTiles;
   private readonly only: 'surah' | 'reciter' | null;
   /** `only`: the section of the surah's name or the reciter, with nothing else in it. */
-  constructor(h: ElementHost, body = el('div.panel-body'), only: 'surah' | 'reciter' | null = null) { this.only = only; this.h = h; this.shots = new CameraTiles(h, Object.keys(CAMERAS), n => { const k = this.camera; if (!k) return; h.edit(k + 'shot', () => chooseCamera(h.doc(), k, n)); cameraView.side = 'to'; this.build(); if (n !== 'To a spot') this.watchCamera(k); }); this.samples = new Samples(h, { camera: () => { let k = ''; h.edit('camera' + Date.now(), () => { k = addCamera(h.doc(), h.time()); }); cameraView.side = 'to'; this.select(FX_PART + k); }, thing: (kind, s) => this.add(kind, s), frame: () => { let k = ''; h.edit('frame' + Date.now(), () => { k = addFrame(h.doc()); }); this.select(FX_PART + k); } }); this.body = body; this.root.append(this.body); this.build(); }
+  constructor(h: ElementHost, body = el('div.panel-body'), only: 'surah' | 'reciter' | null = null) { this.only = only; this.h = h; this.shots = new CameraTiles(h, n => { const k = this.camera; if (!k) return; h.edit(k + 'shot' + Date.now(), () => chooseCamera(h.doc(), k, n, h.time())); this.build(); this.watchCamera(k); }); this.samples = new Samples(h, { camera: () => { let k = ''; h.edit('camera' + Date.now(), () => { k = addCamera(h.doc(), h.time()); }); cameraPage = 'keys'; this.select(FX_PART + k); }, thing: (kind, s) => this.add(kind, s), frame: () => { let k = ''; h.edit('frame' + Date.now(), () => { k = addFrame(h.doc()); }); this.select(FX_PART + k); } }); this.body = body; this.root.append(this.body); this.build(); }
   get selected(): string | null { return this.h.selected(); }
   get element(): ProjectElement | undefined { return this.h.doc().elements.find(e => e.id === this.selected); }
   /** The frame that is selected: its key. */
@@ -567,18 +568,19 @@ export class ElementsPanel {
   private frames(): string[] { return activeEffects(this.h.doc()).filter(inOthers); }
   /** What the panel is made of; when it changes it is built again. */
   private key(): string {
-    const doc = this.h.doc(), of = (o: (typeof doc.overlays)[number]) => { const e = resolveEffect(doc, effectKey(o)); return [effectKey(o), o.enabled, e.raw('form'), e.raw('border'), e.raw('layer')].join(); };
-    return [doc.metadata.aspectRatio, ...doc.overlays.filter(o => inOthers(o.type)).map(of), ...doc.elements.map(e => [e.id, e.move?.path.length, e.move?.in, e.move?.out, e.move?.loop, e.move?.feel].join()), page, page === 'path' && this.element && !this.h.playing() ? pointAt(this.element, this.h.time())?.t : '', this.selected].join('|');
+    const doc = this.h.doc(), of = (o: (typeof doc.overlays)[number]) => { const e = resolveEffect(doc, effectKey(o)); return [effectKey(o), o.enabled, e.raw('form'), e.raw('border'), e.raw('layer'), o.path?.length, ['window', 'behind', 'come', 'back', 'feel'].map(k => e.raw(k)).join()].join(); }, cam = this.camera;
+    return [doc.metadata.aspectRatio, ...doc.overlays.filter(o => inOthers(o.type)).map(of), ...doc.elements.map(e => [e.id, e.move?.path.length, e.move?.in, e.move?.out, e.move?.loop, e.move?.feel].join()), page, page === 'path' && this.element && !this.h.playing() ? pointAt(this.element, this.h.time())?.t : '', cam && !this.h.playing() ? [cameraPage, keyAt(doc, cam, this.h.time())?.t, keysOf(doc, cam).filter(k => k.t < this.h.time()).length].join() : '', this.selected].join('|');
   }
   /** Numbers that also change on the picture and the timeline: their sliders follow where they are. */
   private values(): string {
-    const doc = this.h.doc(), e = this.element, k = this.frame, o = k && doc.overlays.find(x => effectKey(x) === k);
+    const doc = this.h.doc(), e = this.element, k = this.frame, o = k && doc.overlays.find(x => effectKey(x) === k), c = this.camera;
+    if (c) return JSON.stringify([keysOf(doc, c), viewOf(doc, c, this.h.time())]);
     return e ? [e.start, e.end, JSON.stringify(placeOf(e, this.h.time()))].join() : o ? JSON.stringify([o.start, o.end, o.values]) : '';
   }
   private seenValues = '';
   /** What the controls write to. Undo puts another object in its place, with the same id. */
   private built: object | undefined;
-  private subject(): object | undefined { return this.element ?? this.h.doc().overlays.find(o => effectKey(o) === this.frame); }
+  private subject(): object | undefined { return this.element ?? this.h.doc().overlays.find(o => effectKey(o) === (this.frame ?? this.camera)); }
   private sync: (() => void)[] = [];
   /** An edit made here: nothing is built again, so the control stays under the finger; the others follow. */
   private mine(): void { this.seen = this.key(); this.seenValues = this.values(); this.sync.forEach(f => f()); }
@@ -589,7 +591,7 @@ export class ElementsPanel {
   tick(): void {
     if (!hands.dragging) this.samples.tick();
     const still = this.h.playing() || hands.dragging;
-    this.comes.tick(still); this.loops.tick(still); this.shots.tick(still);
+    this.comes.tick(still); this.loops.tick(still); this.shots.tick(still); this.lensTick();
     if (this.key() !== this.seen || this.subject() !== this.built) { if (!hands.dragging && !this.body.querySelector(':active')) this.build(); } else if (this.values() !== this.seenValues) this.mine();
   }
   /** A picture for the part of the person: its background goes by itself, unless it has none. */
@@ -684,27 +686,63 @@ export class ElementsPanel {
       }, 'primary'))), g));
       return;
     }
-    g.append(el('p.muted', standsStill(e) ? 'All points are at the same place, so it does not move. Tap a point below, then drag it on the video or use the sliders under Look.' : path.length === 1 ? 'Point 1 is set. Go to another moment, then drag, resize or turn it on the video.' : 'Move it at any moment to add or change a point.'));
-    g.append(row('Points', choices(path.map(q => ({ value: q, label: tenths(e.start + q.t) })), () => here ?? null!, q => { this.h.seek(e.start + q.t); this.build(); }, 'pills')));
-    g.append(el('div.pills', here ? button('Delete point', () => edit('less', () => removePoint(e, here), true)) : button('Add point here', () => edit('more', () => { addPoint(e, now()); }, true)), ...(path.length > 1 ? [watch('path')] : []), button('Remove movement', () => edit('none', () => stopPath(e, now()), true))));
+    g.append(el('p.muted', standsStill(e) ? 'All keyframes are at the same place, so it does not move. Tap one below, then drag it on the video or use the sliders under Look.' : path.length === 1 ? 'Keyframe 1 is set. Go to another moment, then drag, resize or turn it on the video.' : 'Move it at any moment to add or change a keyframe.'));
+    g.append(row('Keyframes', choices(path.map(q => ({ value: q, label: tenths(e.start + q.t) })), () => here ?? null!, q => { this.h.seek(e.start + q.t); this.build(); }, 'pills')));
+    g.append(el('div.pills', here ? button('Delete keyframe', () => edit('less', () => removePoint(e, here), true)) : button('Set keyframe', () => edit('more', () => { addPoint(e, now()); }, true)), ...(path.length > 1 ? [watch('path')] : []), button('Remove movement', () => edit('none', () => stopPath(e, now()), true))));
     if (here && path.length > 1) g.append(live(numberRow('Moment', 0, Math.max(1, (e.end < 0 ? this.h.end() : e.end) - e.start), 0.05, () => here.t, v => { edit('when', () => movePoint(e, here, v)); this.h.seek(e.start + here.t); this.mine(); }, v => tenths(e.start + v))));
     if (path.length > 1) g.append(choices(FEELS.map(f => ({ value: f as string, label: f })), () => m!.feel ?? FEELS[0], v => { edit('feel', () => { m!.feel = v; }); this.show(e, 'path'); }));
     this.body.append(g);
   }
-  private watchCamera(key: string): void {
-    const o = this.h.doc().overlays.find(x => effectKey(x) === key), from = o?.start ?? 0, end = (o?.end ?? -1) < 0 ? this.h.end() : Math.min(o!.end!, this.h.end());
-    if (end > from) this.h.watch(from, end);
+  /** From a little before the first keyframe until it is back. */
+  private watchCamera(key: string): void { const p = keysOf(this.h.doc(), key), o = this.overlay(key); if (p.length) this.h.watch(Math.max(0, Math.min(o?.start ?? 0, p[0]!.t) - 0.3), Math.min(this.h.end(), (o?.end ?? -1) < 0 ? p.at(-1)!.t + 1 : o!.end! + 0.3)); }
+  private overlay(key: string) { return this.h.doc().overlays.find(x => effectKey(x) === key); }
+  /** What the camera sees now, small, while the box on the video is being moved. */
+  private readonly lens = el<'canvas'>('canvas.lens');
+  private lensAt = 0;
+  private lensTick(): void {
+    const k = this.camera, now = performance.now(), doc = this.h.doc(), box = this.lens.parentElement;
+    if (!k || !this.lens.isConnected || !box) return;
+    show(box, !this.h.playing()); // while it plays the video itself shows it
+    if (this.h.playing() || now - this.lensAt < 45) return;
+    this.lensAt = now;
+    const a = ratioOf(doc.metadata.aspectRatio), hi = 220, w = Math.round(hi * a), g = this.lens.getContext('2d')!, e = resolveEffect(doc, k);
+    if (this.lens.width !== w) { this.lens.width = w; this.lens.height = hi; this.pane.width = w; this.pane.height = hi; }
+    const q = this.pane.getContext('2d')!;
+    q.fillStyle = '#000'; q.fillRect(0, 0, w, hi);
+    const pic = this.h.picture(), [pw, ph] = pic?.pictureSize ?? [1, 1], z = Math.min(w / pw, hi / ph); // whole, as on the video
+    if (pic?.picture) try { q.drawImage(pic.picture as CanvasImageSource, (w - pw * z) / 2, (hi - ph * z) / 2, pw * z, ph * z); } catch { /* not there yet */ }
+    drawView(g, this.pane, { ...viewOf(doc, k, this.h.time()), window: windowOf(e, a) }, e.raw('behind'), e.raw('around'));
   }
+  private readonly pane = document.createElement('canvas');
   private cameraSettings(key: string): void {
-    const doc = this.h.doc(), e = resolveEffect(doc, key), o = doc.overlays.find(x => effectKey(x) === key)!, name = effectLabel(doc, key), g = el('section.group');
-    const edit = (what: string, change: () => void, again = false) => { this.h.edit(key + what, change); if (again) this.build(); else { this.mine(); this.shots.set(cameraName(doc, key)); } };
-    const live = (label: string, k: string, unit = '%') => { const f = e.def.fields.find(x => x.key === k)! as Field & { min: number; max: number }, r = numberRow(label, f.min, f.max, 1, () => Math.round(resolveEffect(doc, key).num(k)), v => edit(k, () => writeEffect(doc, key, k, String(v))), v => v + unit); this.sync.push(() => r.refresh()); return r; };
-    this.shots.set(cameraName(doc, key));
-    g.append(choices<Side>([{ value: 'from', label: 'Start view' }, { value: 'to', label: 'End view' }], () => cameraView.side, s => { cameraView.side = s; this.build(); }, 'tabs'), el('p.muted', 'Drag and resize the box on the video: that is what the camera sees.'),
-      live('Zoom', cameraView.side + 'Zoom'), live('Rotation', cameraView.side + 'Turn', '°'), choices(FEELS.map(f => ({ value: f as string, label: f })), () => e.raw('feel'), v => edit('feel', () => writeEffect(doc, key, 'feel', v), true)),
-      live('Shake', 'shake'), ...(e.num('shake') ? [live('Shake speed', 'speed')] : []), layerRow(e.raw('layer'), [VIDEO_ONLY, TOGETHER], v => edit('layer', () => setLayer(doc, key, v), true)),
-      ...((o.end ?? -1) >= 0 ? [toggle('Come back at the end', e.raw('back') === 'On', on => edit('back', () => writeEffect(doc, key, 'back', on ? 'On' : 'Off')))] : []), this.shows(FX_PART + key, o));
-    this.body.append(el('div.part-head', el('h3', name), button('Watch', () => this.watchCamera(key), '', 'play'), iconButton('Delete ' + name, 'trash', () => { this.h.edit('delete' + key, () => removeEffect(doc, key)); this.select(null); }, 'sq red')), this.shots.root, g);
+    const doc = this.h.doc(), e = resolveEffect(doc, key), name = effectLabel(doc, key), g = el('section.group'), path = keysOf(doc, key), now = () => this.h.time(), here = keyAt(doc, key, now()), i = here ? path.indexOf(here) : -1;
+    const edit = (what: string, change: () => void, again = false) => { this.h.edit(key + what, () => { change(); fitCamera(doc, key); look.touch(); }); if (again) this.build(); else { this.mine(); this.shots.set(cameraName(doc, key)); } };
+    const field = (k: string, again = false) => { const f = e.def.fields.find(x => x.key === k)! as Field & { min: number; max: number; step: number }, r = numberRow(f.label, f.min, f.max, f.step, () => resolveEffect(doc, key).num(k), v => edit(k, () => writeEffect(doc, key, k, String(v)), again), v => `${Math.round(v * 10) / 10}${f.unit}`); this.sync.push(() => r.refresh()); return r; };
+    const on = (k: string, label: string) => toggle(label, e.raw(k) === 'On', x => edit(k, () => writeEffect(doc, key, k, x ? 'On' : 'Off'), true));
+    const part = (label: string, k: 'zoom' | 'x' | 'y' | 'angle', min: number, max: number, by: number, unit: string) => { const r = numberRow(label, min, max, 1, () => Math.round(viewOf(doc, key, now())[k] * by), v => edit('view' + k, () => setView(doc, key, now(), { [k]: v / by })), v => v + unit); this.sync.push(() => r.refresh()); return r; };
+    this.body.append(el('div.part-head', el('h3', name), button('Watch', () => this.watchCamera(key), '', 'play'), iconButton('Delete ' + name, 'trash', () => { this.h.edit('delete' + key, () => removeEffect(doc, key)); this.select(null); }, 'sq red')),
+      choices<CameraPage>([{ value: 'keys', label: 'Keyframes' }, { value: 'ready', label: 'Ready moves' }, { value: 'window', label: 'Window' + (e.raw('window') === 'None' ? '' : ' \u2022') }, { value: 'more', label: 'More' }], () => cameraPage, p => { cameraPage = p; this.build(); }, 'chips'));
+    if (cameraPage === 'ready') { this.shots.set(cameraName(doc, key)); this.body.append(el('p.muted', path.length > 1 ? 'One tap replaces your keyframes, between the first and the last one.' : 'One tap sets two keyframes from here on. Change them afterwards as you like.'), this.shots.root); return; }
+    if (cameraPage === 'keys') {
+      const stop = (t: number) => { this.h.seek(t); this.build(); }, before = [...path].reverse().find(k => k.t < now() - 0.05), after = path.find(k => k.t > now() + 0.05), back = iconButton('Keyframe before', 'arrowleft', () => before && stop(before.t), 'sq'), next = iconButton('Next keyframe', 'arrow', () => after && stop(after.t), 'sq');
+      const less = here && button('Delete keyframe', () => edit('less', () => removeKey(doc, key, here), true), '', 'trash');
+      back.disabled = !before; next.disabled = !after;
+      if (less) less.disabled = path.length < 2;
+      const says = cameraStands(doc, key) ? 'All keyframes show the same, so the camera does not move. Choose one, then change the box.' : path.length < 2 ? 'Keyframe 1 is set. Go to another moment on the timeline, then move or resize the box on the video.' : 'The box is what the camera sees. Change it at any moment: that sets a keyframe there.';
+      this.body.append(el('div.lens-row', el('div.lens-box', this.lens, el('span.muted', 'Camera sees')), el('p.muted', says)));
+      g.append(el('div.pills.cam-keys', back, less || button('Set keyframe', () => edit('more', () => setView(doc, key, now()), true), 'primary', 'plus'), next),
+        choices(path.map((k, n) => ({ value: n, label: tenths(k.t) })), () => i, n => stop(path[n]!.t)),
+        part('Zoom', 'zoom', 100, 600, 100, '%'), part('Left, right', 'x', 0, 100, 100, '%'), part('Up, down', 'y', 0, 100, 100, '%'), part('Rotation', 'angle', -180, 180, 1, '\u00b0'));
+      if (here && path.length > 1) { const r = numberRow('Moment', 0, Math.max(1, this.h.end()), 0.05, () => keysOf(doc, key)[i]?.t ?? 0, v => { edit('when' + i, () => moveKey(doc, key, i, v)); this.h.seek(keysOf(doc, key)[i]!.t); this.mine(); }, v => tenths(v)); this.sync.push(() => r.refresh()); g.append(r); }
+      if (path.length > 1) g.append(row('Between them', choices(FEELS.map(f => ({ value: f as string, label: f })), () => e.raw('feel'), v => { edit('feel', () => writeEffect(doc, key, 'feel', v), true); this.watchCamera(key); })));
+    } else if (cameraPage === 'window') {
+      const kind = e.raw('window'), pick = (k: string) => choices(e.def.fields.find(x => x.key === k)!.options.map(v => ({ value: v, label: v })), () => e.raw(k), v => edit(k, () => writeEffect(doc, key, k, v), true));
+      this.body.append(el('div.lens-row', el('div.lens-box', this.lens, el('span.muted', 'Camera sees')), el('p.muted', 'The video shows inside this shape while the camera works.')));
+      g.append(row('Shape', pick('window')), ...(kind === 'None' ? [] : [field('winSize'), ...(kind === 'Rounded' ? [field('winRound')] : []), field('winSoft'), row('Around it', pick('behind')), ...(e.raw('behind') === 'Colour' ? [colourRow('Colour', e.raw('around'), hex => edit('around', () => writeEffect(doc, key, 'around', hex)))] : [])]));
+    } else {
+      g.append(on('back', 'Go back to normal after the last keyframe'), on('come', 'Glide in before the first keyframe'), ...(e.raw('back') === 'On' || e.raw('come') === 'On' ? [field('backTime')] : []), toggle('Text moves with the camera', e.raw('layer') === TOGETHER, x => edit('layer', () => setLayer(doc, key, x ? TOGETHER : VIDEO_ONLY), true)), field('shake'), ...(e.num('shake') ? [field('speed')] : []));
+    }
+    this.body.append(g);
   }
   /** When it shows. */
   private shows(id: string, x: { start?: number; end?: number }): HTMLElement {

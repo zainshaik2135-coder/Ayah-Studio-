@@ -16,10 +16,11 @@ const FONT = '"inter-regular", system-ui, sans-serif';
 export interface Drag { move(time: number, y: number, x: number): void; end(commit: boolean): void; scroll?: boolean }
 /** The surah name, reciter, own texts, logos and effects: blocks in layers of their own (row 0 = the top one = in
  *  front), on both timelines. end -1 = to the end. */
-export interface Thing { id: string; start: number; end: number; name: string; icon: IconName; effect: boolean; row: number; /** The moments of its own points. */ marks?: readonly number[]; /** A stock clip: these lie without holes and change places. */ clip?: boolean; poster?: string; /** The template brought it. */ made?: boolean }
+export interface Thing { id: string; start: number; end: number; name: string; icon: IconName; effect: boolean; row: number; /** The moments of its own points. */ marks?: readonly number[]; /** A stock clip: these lie without holes and change places. */ clip?: boolean; /** No grips: its keyframes are its ends (the camera). */ bare?: boolean; poster?: string; /** The template brought it. */ made?: boolean }
 export interface Things {
   things(): readonly Thing[]; /** The project's end. */ last(): number;
   thing(): string | null; pickThing(id: string | null): void; trimThing(id: string, edge: Edge): Drag | null;
+  /** One of its keyframes: gone to, or moved to another moment. */ tapMark(id: string, i: number): void; dragMark(id: string, i: number): Drag | null;
   /** It was taken (it is selected, nothing plays on), and where it was let go: fresh = in a new row before `row`. */
   holdThing(id: string): void; moveThing(id: string, start: number, end: number, row: number, fresh: boolean): void;
 }
@@ -258,7 +259,7 @@ abstract class TimeCanvas {
         for (const m of e.marks) { const x = this.x((ghost ? m - (held?.start ?? 0) + e.start : m) + shift) + dx, y0 = top + tall / 2; if (x < a - 1 || x > a + w + 1) continue; g.save(); g.translate(x, y0); g.rotate(Math.PI / 4); g.fillStyle = C.head; g.strokeStyle = '#101012'; g.lineWidth = 1.5; g.fillRect(-d, -d, d * 2, d * 2); g.strokeRect(-d, -d, d * 2, d * 2); g.restore(); }
         g.beginPath(); g.roundRect(a, top, w, tall, Math.min(6, tall / 3));
       }
-      if (lit) { g.strokeStyle = C.text; g.lineWidth = 2; g.stroke(); if (!q) this.grips(g, a, a + w, top, tall); }
+      if (lit) { g.strokeStyle = C.text; g.lineWidth = 2; g.stroke(); if (!q && !e.bare) this.grips(g, a, a + w, top, tall); }
       g.restore();
     }
   }
@@ -310,7 +311,11 @@ abstract class TimeCanvas {
   protected hitThings(h: Things, x: number, y: number, top0: () => number, shift: number, height = THING): Hit | null {
     const list = h.things(), t = this.t(x) - shift, rowAt = (v: number) => (v - top0()) / height, row = Math.floor(rowAt(y)), end = (e: Thing) => (e.end < 0 ? Math.max(h.last(), e.start + 0.5) : e.end);
     const on = list.find(e => e.id === h.thing());
-    if (on && on.row === row) {
+    for (const e of on ? [on, ...list] : list) if (e.row === row && e.marks?.length) {
+      const d = e.marks.map(m => Math.abs(this.x(m + shift) - x)), i = d.indexOf(Math.min(...d));
+      if (d[i]! <= 8) return { tap: () => h.tapMark(e.id, i), drag: () => h.dragMark(e.id, i) };
+    }
+    if (on && on.row === row && !on.bare) {
       const a = this.x(on.start + shift), b = this.x(end(on) + shift);
       if (x >= a - 28 && x <= a + 2) return { edge: on.start + shift, grip: () => h.trimThing(on.id, 'start') };
       if (x >= b - 2 && x <= b + 28) return { edge: end(on) + shift, grip: () => h.trimThing(on.id, 'end') };

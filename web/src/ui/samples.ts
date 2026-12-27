@@ -1,7 +1,7 @@
 // The boxes that add something in the Others section: each shows what it adds, drawn as it is drawn on the video.
 import type { ProjectDocument, ProjectElement } from '../model/document.ts';
 import { CAMERA, Effect, STICKERS, effectDef, newElement, sampleEffect, surahOf } from '../rules/effects.ts';
-import { CAMERAS, cameraAt } from '../rules/moves.ts';
+import { CAMERAS, cameraAt, type View } from '../rules/camera.ts';
 import { drawElement } from '../render/captionDraw.ts';
 import type { FrameInput } from '../render/compositor.ts';
 import { el } from './kit.ts';
@@ -86,22 +86,33 @@ export class Samples {
   }
 }
 
-/** The camera moves, each played on the user's own picture. */
+/** What the camera sees, drawn as it is on the video: the view in its window. */
+export function drawView(g: Ctx, pic: CanvasImageSource, c: View, behind: string, colour: string): void {
+  const { width: w, height: h } = g.canvas, look = (k: number) => { g.save(); g.translate(w / 2, h / 2); g.scale(c.zoom * k, c.zoom * k); g.rotate((-c.angle * Math.PI) / 180); g.drawImage(pic, -c.x * w, -c.y * h, w, h); g.restore(); }, q = c.window;
+  g.reset();
+  if (!q) { look(1); return; }
+  if (behind === 'Blurred video') { g.filter = `blur(${h * 0.05}px)`; look(1); g.filter = 'none'; g.fillStyle = 'rgba(0,0,0,.45)'; } else g.fillStyle = behind === 'Black' ? '#000' : colour;
+  g.fillRect(0, 0, w, h);
+  g.beginPath(); g.roundRect(w / 2 - q.hx * h, h / 2 - q.hy * h, q.hx * h * 2, q.hy * h * 2, q.r * h); g.clip();
+  look(Math.min(1, Math.max((q.hx * 2 * h) / w, q.hy * 2)));
+}
+/** The ready camera moves, each played on the user's own picture. */
 export class CameraTiles {
   readonly root = el('div.tiles');
   private readonly boxes: { name: string; g: Ctx; b: HTMLElement; e: Effect }[];
   private readonly h: SampleHost;
   private readonly pic = document.createElement('canvas');
   private last = 0;
-  constructor(h: SampleHost, names: readonly string[], pick: (name: string) => void) {
+  constructor(h: SampleHost, pick: (name: string) => void) {
     this.h = h;
     Object.assign(this.pic, { width: W, height: H });
-    this.boxes = names.map(name => {
-      const canvas = el<'canvas'>('canvas'), b = el<'button'>('button.tile', canvas, el('span', name)), d = effectDef(CAMERA)!;
+    this.boxes = Object.entries(CAMERAS).map(([name, m]) => {
+      const canvas = el<'canvas'>('canvas'), b = el<'button'>('button.tile', canvas, el('span', name)), d = effectDef(CAMERA)!, e = new Effect(d, true, { ...sampleEffect(d).map, shake: String(m.shake) });
+      e.path = [{ t: 0, ...m.from }, { t: 2.4, ...m.to }];
       Object.assign(canvas, { width: W, height: H });
       b.type = 'button';
       b.onclick = () => pick(name);
-      return { name, g: canvas.getContext('2d')!, b, e: new Effect(d, true, { ...sampleEffect(d).map, ...CAMERAS[name] }) };
+      return { name, g: canvas.getContext('2d')!, b, e };
     });
     this.root.append(...this.boxes.map(x => x.b));
   }
@@ -110,15 +121,11 @@ export class CameraTiles {
     const now = performance.now();
     if (still || now - this.last < 40 || !this.root.isConnected) return;
     this.last = now;
-    const view = this.root.getBoundingClientRect(), g0 = this.pic.getContext('2d')!, t = (now / 1000) % 3;
-    backdrop(g0, this.h.picture(), 0, 0, W, H);
+    const view = this.root.getBoundingClientRect(), t = (now / 1000) % 3;
+    backdrop(this.pic.getContext('2d')!, this.h.picture(), 0, 0, W, H);
     for (const { g, b, e } of this.boxes) {
       const r = b.getBoundingClientRect();
-      if (r.bottom < view.top || r.top > view.bottom) continue;
-      const c = cameraAt(e, Math.min(2.4, t), 2.4);
-      g.reset();
-      g.translate(W / 2, H / 2); g.scale(c.zoom, c.zoom); g.rotate((-c.angle * Math.PI) / 180);
-      g.drawImage(this.pic, -c.x * W, -c.y * H);
+      if (r.bottom >= view.top && r.top <= view.bottom) drawView(g, this.pic, cameraAt(e, Math.min(2.39, t), W / H), '', '');
     }
   }
 }

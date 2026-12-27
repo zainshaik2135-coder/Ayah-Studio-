@@ -1,6 +1,7 @@
 // The layers of the texts, logos and effects: rows on the timeline, row 0 = the top one = in front. The same rules as the
 // app's SubLayers: free in time and across rows, nothing snaps, a drop on something else opens a new row there (behind it when pulled down, in front when pulled up).
 import type { OverlayEffect, ProjectDocument, ProjectElement } from '../model/document.ts';
+import { fitCamera, shiftKeys } from './camera.ts';
 import { TOGETHER, VIDEO_ONLY, effectDef, effectKey, effectShows, elementShows, isFrame, placedEffects, resolveEffect } from './effects.ts';
 
 /** Effects among the texts and logos: this and their key. */
@@ -63,6 +64,7 @@ export function moveThing(doc: ProjectDocument, id: string, start: number, end: 
   const rows = rowsOf(doc), from = rows.findIndex(r => r.some(i => i.id === id)), it = rows[from]?.find(i => i.id === id);
   if (!it) return false;
   const say = (r: Item[][]) => r.filter(x => x.length).map(x => x.map(i => i.id).sort().join()).join('|'), was = say(rows), moved = Math.abs(start - it.start) > 0.001 || (last(end) !== it.end && !(Math.abs(last(end) - it.end) < 0.001));
+  const was0 = it.start;
   rows[from]!.splice(rows[from]!.indexOf(it), 1);
   if (moved) { it.start = start; it.end = last(end); }
   if (row < 0) rows.unshift([it]);
@@ -71,7 +73,7 @@ export function moveThing(doc: ProjectDocument, id: string, start: number, end: 
   else if (free(rows[row]!, it)) rows[row]!.push(it);
   else rows.splice(row > from ? row + 1 : row, 0, [it]); // pulled down onto something: behind it; pulled up: in front of it
   if (!moved && say(rows) === was) return false;
-  if (moved) { it.of.start = start; it.of.end = end; }
+  if (moved) { const o = it.of as OverlayEffect; if (o.path) { shiftKeys(o, start - was0); fitCamera(doc, id.slice(FX.length)); } else { it.of.start = start; it.of.end = end; } }
   keep(rows);
   return true;
 }

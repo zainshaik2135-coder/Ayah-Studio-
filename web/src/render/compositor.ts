@@ -10,7 +10,8 @@ import { HEAD, NATURE as GROWN, SHEET, noisePixels, rainSheet } from './natureFx
 import { LOOKS } from './lookFx.ts';
 import { FILMS } from './filmFx.ts';
 import { CAMERAS_FX } from './cameraFx.ts';
-import { cameraAt, isMoved, thingPose } from '../rules/moves.ts';
+import { cameraAt } from '../rules/camera.ts';
+import { isMoved, thingPose } from '../rules/moves.ts';
 import { DUST } from './dustFx.ts';
 import { glowLevels, GLOWS } from './glowFx.ts';
 import { CRACK_H, CRACK_W, cracks, frost, FROST_H, FROST_W, ICE, ice, lightWater, SHAPES3, WATERS } from './waterFx.ts';
@@ -595,7 +596,7 @@ export class Compositor {
       const g = this.grain(), k = 1080 / Math.min(w, h), now = t['_T'] ?? 0, more: Record<string, V> = {}, used: Target[] = [];
       let key = e.def.type;
       if (e.def.type === 'nvGlow') { const l = this.light(src, v, w * k, h * k); used.push(l.light); Object.assign(more, { _Light: l.light.tex, _Texel: l.texel, _Spread: l.spread, ...(l.flat ? { _Flat: l.flat, _HasFlat: src.flat ? 2 : 1 } : {}) }); if (!this.slowWay) key = 'nvGlowFast'; }
-      else if (e.def.type === CAMERA) { const c = cameraAt(e, now, now + (t['_UntilEnd'] ?? 0)), a = (c.angle * Math.PI) / 180; more['_Cam'] = [c.x, c.y, c.zoom, 0]; more['_Tilt'] = [Math.cos(a), Math.sin(a), 0, 0]; }
+      else if (e.def.type === CAMERA) { const c = cameraAt(e, now, w / h), a = (c.angle * Math.PI) / 180, q = c.window, rgb = e.raw('around'); more['_Cam'] = [c.x, c.y, c.zoom, q ? 1 : 0]; more['_Win'] = q ? [q.hx, q.hy, q.r, q.soft] : [9, 9, 0, 0]; more['_Around'] = e.raw('behind') === 'Blurred video' ? [0, 0, 0, 1] : e.raw('behind') === 'Black' ? [0, 0, 0, 0] : [...[1, 3, 5].map(i => parseInt(rgb.slice(i, i + 2), 16) / 255), 0]; more['_Tilt'] = [Math.cos(a), Math.sin(a), 0, 0]; }
       else if (e.def.type === 'nvFrost2') { this.frost ??= { ice: this.image(ICE, ICE, ice(), true), grown: this.image(FROST_W, FROST_H, frost(), false) }; more['_IceTex'] = this.frost.ice; more['_FrostTex'] = this.frost.grown; }
       else if (e.def.type === 'nvCrackedGlass') more['_CrackTex'] = this.crack ??= this.image(CRACK_W, CRACK_H, cracks(), false);
       else if (e.def.type === 'nvRandomRipples') more['_Pond'] = this.pond(v, w, h, now);

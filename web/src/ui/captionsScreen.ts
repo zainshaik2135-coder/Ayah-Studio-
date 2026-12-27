@@ -92,7 +92,7 @@ export class CaptionsScreen {
       peaks: () => { const m = ed.doc.media.find(x => x.id === clip.mediaAssetId); return m ? ed.lib.peaks(m) : null; },
       growing: () => this.grow, compact: () => tab !== 'captions', reached: c => Panel.scope === 'all' || c.id === this.current()?.id,
       shift: () => this.map.toMedia(0), things: ed.things.things, last: () => ed.player.end, thing: () => ed.thing, pickThing: id => ed.pickThing(id),
-      trimThing: (id, edge) => { const d = ed.things.trimThing(id, edge), by = this.map.toMedia(0); return d && { ...d, move: (t, y, x) => d.move(t - by, y, x) }; }, holdThing: ed.things.holdThing, moveThing: ed.things.moveThing,
+      trimThing: (id, edge) => { const d = ed.things.trimThing(id, edge), by = this.map.toMedia(0); return d && { ...d, move: (t, y, x) => d.move(t - by, y, x) }; }, tapMark: ed.things.tapMark, dragMark: (id, i) => { const d = ed.things.dragMark(id, i), by = this.map.toMedia(0); return d && { ...d, move: (t, y, x) => d.move(t - by, y, x) }; }, holdThing: ed.things.holdThing, moveThing: ed.things.moveThing,
       selected: () => this.selected, word: () => this.word, select: (id, w) => this.select(id, w),
       trim: (id, cut, side) => this.trim(id, cut, side),
     });

@@ -4,7 +4,7 @@
 import { OWN, SETS, newFootage } from './footage.ts';
 import {
   CapKind, clone, getOv, newId, overrides, removeOv, setOv,
-  openFootage, type Caption, type ClipLook, type EffectMask, type Footage, type OverlayEffect, type Placement, type TemplateLook, type ProjectDocument, type ProjectElement,
+  openCameras, openFootage, type CameraKey, type Caption, type ClipLook, type EffectMask, type Footage, type OverlayEffect, type Placement, type TemplateLook, type ProjectDocument, type ProjectElement,
 } from '../model/document.ts';
 import { cho, col, look, normalize, num, styleFrom, Values, type Field } from './style.ts';
 import { placeAll } from './captions.ts';
@@ -32,7 +32,6 @@ export const FRAME = 'fxFilmFrame', CAMERA = 'fxCamera';
 /** How something goes from one place to the next. */
 export const FEELS = ['Smooth', 'Steady', 'Fast', 'Bouncy'] as const;
 export type Feel = (typeof FEELS)[number];
-const shotFields = (side: 'from' | 'to', word: string): Field[] => [pct(side + 'X', word + ': left / right', 50), pct(side + 'Y', word + ': up / down', 50), pct(side + 'Zoom', word + ': zoom', 100, 100, 600), num(side + 'Turn', word + ': rotation', '', 0, -180, 180, 1, '°')];
 const LIST: readonly EffectDef[] = [
   video('fxDim', 'Dim layer', 'Basics', 6500, 15, false, { shape: 'Bottom' }, pct('amount', 'Strength', 50), colour('#000000'),
     cho('shape', 'Shape', M, ['Even', 'Bottom', 'Top', 'Middle', 'Left', 'Right'], 0), pct('size', 'Reach', 75, 5), pct('softness', 'Softness', 100)),
@@ -72,8 +71,9 @@ const LIST: readonly EffectDef[] = [
   // The frames of the Text section: they close the video from all sides. Never a box in Effects.
   video(FRAME, 'Frame', 'Frames', 5600, -1, true, {}, cho('form', 'Shape', M, ['Rectangle', 'Oval'], 0), pct('wide', 'Width', 98, 5), pct('high', 'Height', 88, 5), pct('x', 'Left / right', 0, -50, 50), pct('y', 'Up / down', 0, -50, 50), num('tilt', 'Rotation', M, 0, -180, 180, 1, '°'),
     pct('round', 'Corners', 50), pct('soft', 'Softness', 50, 0, 400), pct('strength', 'Opacity', 100), pct('shake', 'Shake', 50), colour('#030303', 'Colour', 'border')),
-  // Camera moves (rules/moves.ts), also a thing of the Others section.
-  video(CAMERA, 'Camera', 'Camera moves', 5400, -1, true, {}, ...shotFields('from', 'Start'), ...shotFields('to', 'End'), cho('feel', 'Feel', M, FEELS, 0), pct('shake', 'Shake', 0), pct('speed', 'Shake speed', 100, 20, 300), cho('back', 'Come back at the end', M, OFF_ON, 1)),
+  // The camera (rules/camera.ts), also a thing of the Others section.
+  video(CAMERA, 'Camera', 'Camera moves', 5400, -1, true, {}, cho('feel', 'Feel', M, FEELS, 0), pct('shake', 'Shake', 0), pct('speed', 'Shake speed', 100, 20, 300), cho('come', 'Glide in before the first keyframe', M, OFF_ON, 1), cho('back', 'Go back after the last keyframe', M, OFF_ON, 1), num('backTime', 'Takes', M, 0.8, 0, 4, 0.1, ' s'),
+    cho('window', 'Window', M, ['None', 'Rounded', 'Square', 'Circle'], 0), pct('winSize', 'Window size', 85, 20), pct('winRound', 'Corners', 15), pct('winSoft', 'Soft edge', 0), cho('behind', 'Around it', M, ['Blurred video', 'Black', 'Colour'], 0), colour('#101012', 'Colour', 'around')),
   video('fxFaded', 'Faded colours', 'Colour correction', 2200, -1, false, {}, pct('fade', 'Strength', 100), colour('#2D2824', 'Black becomes', 'black'), colour('#A39681', 'White becomes', 'white')),
   video('fxGlitch', 'Glitch', 'Glitch', 6000, 5, true, { often: '100', strength: '100' }, pct('strength', 'Strength', 50), pct('often', 'How often', 60), pct('split', 'Colour split', 50)),
   // Node smears these two on purpose; the switch is ours.
@@ -116,7 +116,7 @@ export const picksTarget = (d: EffectDef): boolean => d.section === 'video' && d
 // ---------------------------------------------------------------- rules
 export class Effect extends Values {
   readonly def: EffectDef; readonly enabled: boolean;
-  readonly mask: EffectMask | undefined; readonly start: number; readonly end: number; readonly key: string;
+  readonly mask: EffectMask | undefined; readonly start: number; readonly end: number; readonly key: string; path: readonly CameraKey[] | undefined;
   constructor(def: EffectDef, enabled: boolean, map: Record<string, string>, mask?: EffectMask, start = 0, key = def.type, end = -1) { super(map); this.key = key; this.end = end; this.def = def; this.enabled = enabled; this.mask = mask; this.start = start; }
   get onArabic(): boolean { return this.enabled && this.map['arabic'] !== 'Off'; }
   get onTranslation(): boolean { return this.enabled && this.map['translation'] !== 'Off'; }
@@ -134,7 +134,9 @@ export function resolveEffect(doc: ProjectDocument, type: string, c: Caption | n
   }
   if (targeted(def.fields) && getOv(o?.values, 'layer') === undefined) map['layer'] = map['video'] === 'Off' ? TEXT_ONLY : map['arabic'] === 'Off' && map['translation'] === 'Off' ? VIDEO_ONLY : TOGETHER; // set in the phone app
   const own = getOv(c?.overlayStyle, captionKey(type, 'on'));
-  return new Effect(def, own !== undefined ? own === '1' : !!o?.enabled, map, o?.mask, o?.start, type, o?.end);
+  const e = new Effect(def, own !== undefined ? own === '1' : !!o?.enabled, map, o?.mask, o?.start, type, o?.end);
+  e.path = o?.path;
+  return e;
 }
 export function sampleEffect(def: EffectDef): Effect {
   return new Effect(def, true, { ...Object.fromEntries(def.fields.map(f => [f.key, f.def])), ...def.sample });
@@ -475,6 +477,7 @@ export const capturePreset = (doc: ProjectDocument, name: string): Preset => clo
 export function applyPreset(doc: ProjectDocument, preset: Preset): void {
   leaveTemplate(doc);
   const p = clone(preset);
+  openCameras(p.overlays, [...doc.videoClips, ...doc.audioClips].reduce((n, c) => Math.max(n, clipEnd(c)), 0) || 10);
   if (p.footage) doc.footage = { ...openFootage(p.footage)!, own: doc.footage?.own ?? [] }; else if (doc.footage?.made) doc.footage = null;
   doc.captionLook = p.captionLook;
   doc.captionScript = p.captionScript;
