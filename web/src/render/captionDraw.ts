@@ -3,7 +3,7 @@
 // CaptionOverlay, WordLooks and ElementsView.
 import { CapKind, type Caption, type Placement, type ProjectDocument, type ProjectElement } from '../model/document.ts';
 import { effectivePlacement, timed, wordCount, wordEdges, wordEnds } from '../rules/captions.ts';
-import { lookAt, planOf, type Look, type Plan } from '../rules/follow.ts';
+import { FOLLOW_MOVE, filmOf, lookAt, planOf, type Look, type Plan } from '../rules/follow.ts';
 import { ALIGN, AY_PLACE, AY_WHEN, BASMALA, BRACKETS, CAPS, NUM_PLACE, POSITION, SIGN, ayahNumber, fontKey, look, resolveStyle, trNumber, type Values } from '../rules/style.ts';
 import { isMoved, placeOf, thingPose } from '../rules/moves.ts';
 import { projectEnd } from '../rules/timeline.ts';
@@ -119,8 +119,13 @@ export function layoutCaption(doc: ProjectDocument, c: Caption, W: number, H: nu
     if (opens) put(plain[0]!, '', ayR);
     if (closes) put(plain.at(-1)!, ayL, plain.length === 1 && opens ? ayR : '');
   }
-  const A = build(items, ar,
-    Math.max(20 * u, p.width * W), box(ar, 10, 6), true, 0, size);
+  const w = motions.words, film = filmOn(doc, c, w), line1 = film && w.raw('followLine') === 'On';
+  const A = build(items, ar, line1 ? 1e6 : Math.max(20 * u, p.width * W), box(ar, 10, 6), true, 0, size);
+  if (line1) { // one long line: it reaches past the picture, the camera goes along it
+    const pad = box(ar, 10, 6).x, x0 = Math.min(...A.pieces.map(q => q.x)) - pad, x1 = Math.max(...A.pieces.map(q => q.x + q.w)) + pad;
+    for (const q of A.pieces) { q.x -= x0; q.tx -= x0; for (const n of q.orns) n.x -= x0; }
+    A.rect.w = x1 - x0;
+  }
 
   // The translation.
   const info = quran.translation(doc.captionLook.translationId), line = info && tr.on('show') ? quran.line(c, info.id) : null;
@@ -172,10 +177,17 @@ export function layoutCaption(doc: ProjectDocument, c: Caption, W: number, H: nu
     b.reach = r;
   }
   // The follow camera goes by real word times only: evenly shared ones would show the wrong word.
-  const w = motions.words, plain = A.pieces.filter(q => !q.marker), follow = w.raw('follow') === 'On' && (timed(c) || wordCount(c) < 2) && plain.length > 0 && plain.length === starts.length
-    ? planOf(plain.map((q, i) => ({ x: A.rect.x + q.x, y: A.rect.y + q.y + q.base - q.size * 0.95, w: q.w, h: q.size * 1.45, line: q.line, start: starts[i]! })), c.end - c.start, W, H, w) : null;
+  const plain = A.pieces.filter(q => !q.marker), seen = plain.map((q, i) => ({ x: A.rect.x + q.x, y: A.rect.y + q.y + q.base - q.size * 0.95, w: q.w, h: q.size * 1.45, line: q.line, start: starts[i]! })), length = c.end - c.start;
+  let follow: Plan | null = null;
+  if (w.raw('follow') === 'On' && (timed(c) || wordCount(c) < 2) && plain.length > 0 && plain.length === starts.length) {
+    if (!film) follow = planOf(seen, length, W, H, w);
+    else {
+      const all = spoken(doc, c.mediaId), n = all.indexOf(c), before = all[n - 1], after = all[n + 1], x0 = Math.min(...A.pieces.map(q => q.x)), x1 = Math.max(...A.pieces.map(q => q.x + q.w)), too = (x?: Caption) => !!x && filmOn(doc, x);
+      follow = { stops: [], length, first: 0, last: 0, move: w.raw('followMove'), film: filmOf(seen, { x: A.rect.x + x0, w: x1 - x0 }, length, W, H, w, { before: too(before) && c.start - before!.end < JOIN, after: too(after) && after!.start - c.end < JOIN, turn: Math.max(0, n) }) };
+    }
+  }
   let says: (Block | null)[] = [];
-  if (follow && info && T && w.raw('followTr') === 'Meaning of the word' && line?.meanings) {
+  if (follow?.stops.length && info && T && w.raw('followTr') === 'Meaning of the word' && line?.meanings) {
     const units = quran.units(c, script), base = side * 0.06 * (tr.num('size') / 100), family = T.pieces.find(q => !q.marker)!.font;
     probe.font = fontOf(family, base, tr.on('italic'));
     const space = probe.measureText(' ').width / 2;
@@ -190,6 +202,13 @@ export function layoutCaption(doc: ProjectDocument, c: Caption, W: number, H: nu
   }
   return { ar: A, tr: T, canvas: [W, H], placement: p, starts, trStarts, motions, caption: c, follow, says };
 }
+/** The film camera moves through this caption (it needs its word times): then a paused preview shows its picture too. */
+export function filmOn(doc: ProjectDocument, c: Caption, w = new Motions(doc, c).words): boolean { return w.raw('follow') === 'On' && w.raw('followMove') === FOLLOW_MOVE[3] && c.kind !== CapKind.Silence && (timed(c) || wordCount(c) < 2); }
+/** Captions this close follow on each other without a break. */
+const JOIN = 0.12;
+export const spoken = (doc: ProjectDocument, mediaId: string): Caption[] => doc.manualCaptions.filter(x => x.mediaId === mediaId && x.kind !== CapKind.Silence).sort((a, b) => a.start - b.start);
+/** The caption the camera is still flying out of while this one already comes. */
+export function flownFrom(doc: ProjectDocument, l: Layout): Caption | null { return l.follow?.film?.joined[0] && l.follow.film.fly ? spoken(doc, l.caption.mediaId).findLast(x => x.start < l.caption.start - 1e-6) ?? null : null; }
 /** Where the translation stands while the camera is close, in heights of the canvas. */
 const LOW = 0.84;
 const at0 = (b: Block, cx: number, cy: number): void => { b.rect.x = cx - b.rect.w / 2; b.rect.y = cy - b.rect.h / 2; };
@@ -330,14 +349,14 @@ function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion
 export function motionOf(l: Layout, local: number | null): Motion | null {
   if (local === null || !(l.motions.any || l.follow)) return null;
   const m = l.motions.at(local, l.caption.end - l.caption.start, l.starts, l.trStarts), look = l.follow && lookAt(l.follow, local, l.starts.length);
-  if (look) m.follow = look;
+  if (look) m.follow = l.follow!.film || l.motions.words.raw('followOthers') !== 'Come when recited' ? look : { ...look, lit: look.lit.map((v, i) => (i < l.follow!.stops[look.stop]!.from ? 1 : v)) };
   return m;
 }
 export const motionKey = (m: Motion | null): string => (m ? JSON.stringify(m, (_, v) => (typeof v === 'number' ? Math.round(v * 500) / 500 : v)) : 'rest');
 export function drawArabic(ctx: Ctx, l: Layout, m: Motion | null): void {
   const f = m?.follow, [W, H] = l.canvas;
   ctx.save();
-  if (f) { ctx.translate(W / 2, H / 2); ctx.scale(f.shot.zoom, f.shot.zoom); ctx.translate(-f.shot.x * W, -f.shot.y * H); } // written anew at its size: always sharp
+  if (f) { ctx.translate(W / 2, H / 2); ctx.scale(f.shot.zoom, f.shot.zoom); ctx.translate(-f.shot.x * W, -f.shot.y * H); ctx.globalAlpha *= f.alpha ?? 1; } // written anew at its size: always sharp
   drawBlock(ctx, l.ar, m?.arabic ?? REST_POSE, m?.ar ?? null, m, l.canvas, f ?? null, l.motions.words.raw('followOthers'), !!l.tr && l.motions.words.raw('followTr') !== 'Hidden');
   ctx.restore();
 }

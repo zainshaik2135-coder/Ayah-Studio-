@@ -106,9 +106,9 @@ export const WORDS = setting('words', 'Word by word', cho('appear', 'Appear', M,
   cho('leave', 'Disappear', M, TRANSITIONS, 0), secs('leaveTime', 0.3), cho('leaveWhen', 'Timing', M, ['After each word', 'One by one'], 0),
   onAr, cho('translation', 'Translation', M, OFF_ON, 0), cho('number', 'Ayah number', M, OFF_ON, 1),
   // Follow camera (rules/follow.ts)
-  cho('follow', 'Follow camera', M, OFF_ON, 0), pct('followZoom', 'Zoom', 220, 110, 600), cho('followBy', 'Goes to', M, ['Every word', '2 words', '3 words', 'Line by line'], 1), cho('followMove', 'Movement', M, ['Smooth', 'Quick', 'Always moving'], 0),
-  num('followStart', 'Whole ayah first', M, 1, 0, 4, 0.1, ' s'), num('followEnd', 'Whole ayah at the end', M, 1, 0, 4, 0.1, ' s'), cho('followOthers', 'Other words', M, ['Normal', 'Dimmed', 'Blurred', 'Hidden'], 1),
-  cho('followBack', 'Background', M, ['Still', 'A little depth'], 0), cho('followTr', 'Translation', M, ['At the bottom', 'Hidden', 'Meaning of the word'], 0));
+  cho('follow', 'Follow camera', M, OFF_ON, 0), pct('followZoom', 'Zoom', 220, 110, 600), cho('followBy', 'Goes to', M, ['Every word', '2 words', '3 words', 'Line by line'], 1), cho('followMove', 'Movement', M, ['Smooth', 'Quick', 'Always moving', 'Film camera'], 0),
+  num('followStart', 'Whole ayah first', M, 1, 0, 4, 0.1, ' s'), num('followEnd', 'Whole ayah at the end', M, 1, 0, 4, 0.1, ' s'), cho('followOthers', 'Other words', M, ['Normal', 'Dimmed', 'Blurred', 'Hidden', 'Come when recited'], 1),
+  cho('followBack', 'Background', M, ['Still', 'A little depth', 'Moves with the text'], 0), pct('followDepth', 'How far it goes along', 80, 10, 100), cho('followLine', 'Ayah on one line', M, OFF_ON, 0), cho('followNext', 'Into the next caption', M, ['Fade', 'Fly through'], 0), pct('followBlur', 'Motion blur', 60), cho('followTr', 'Translation', M, ['At the bottom', 'Hidden', 'Meaning of the word'], 0));
 
 const BY_TYPE = new Map([...EFFECTS, TRANSITION, WORDS].map(d => [d.type, d]));
 /** What an effect is called everywhere: its type, and for another one of the same its copy too ("nvGlow~ab12"). Whatever takes a type takes this. */
@@ -268,6 +268,7 @@ export interface Template {
   /** first = when the first caption starts, null = there is none yet. */
   elements(p: TemplatePlace, first?: number | null): Partial<ProjectElement>[];
   /** Stock clips behind the text: the group they come from and how they all look. */ footage?: { set: string; look: ClipLook };
+  /** The video goes on and off like an old television. */ tv?: boolean;
   /** The rows of its effects, 0 = in front; its elements bring their own. */ rows?: Record<string, number>;
 }
 /** Text: centre, width, size; translation: centre height, width. */
@@ -367,6 +368,21 @@ export const TEMPLATES: readonly Template[] = [
       ['transition', { in: 'Fade', inTime: '0.5', out: 'Fade', outTime: '0.4', ...BOTH }],
     ],
   },
+  {
+    // From the user's three reference videos (@f_ahmy2, 2026-12-27): a camera that flies along the ayah, the words coming as they are recited.
+    id: 'cinema', name: 'Moving camera', wantsTranslation: true, footage: { set: 'Nature', look: { dark: 38, contrast: 22, colour: -10, change: 'black', length: 0.6 } }, tv: true,
+    arabic: { shadowOn: '1', shadowColor: '#FFFFFF', shadowBlur: '9', shadowDistance: '0', ayahSign: "Script's sign" }, translation: { maxLines: '3' },
+    places: [
+      { x: 0.5, y: 0.5, w: 0.9, size: 1, trY: 0, trW: 0.7, together: true }, { x: 0.5, y: 0.5, w: 0.9, size: 1, trY: 0, trW: 0.82, together: true },
+      { x: 0.5, y: 0.5, w: 0.9, size: 1, trY: 0, trW: 0.82, together: true }, { x: 0.5, y: 0.5, w: 0.9, size: 1, trY: 0, trW: 0.84, together: true },
+    ],
+    elements: () => [],
+    effects: [
+      ['fxFilm', { layer: TOGETHER, strength: '45', amount: '35', grain: '25' }],
+      ['fxVignette', { layer: VIDEO_ONLY, amount: '70' }],
+      ['words', { follow: 'On', followZoom: '600', followMove: 'Film camera', followLine: 'On', followOthers: 'Come when recited', followBack: 'Moves with the text', followDepth: '80', followNext: 'Fly through', followBlur: '60', followEnd: '1', followTr: 'Hidden' }],
+    ],
+  },
 ];
 /** Height of a picture for its width. */
 const tall = (doc: ProjectDocument, id: string): number => { const m = findMedia(doc, id); return m?.pixelWidth ? m.pixelHeight / m.pixelWidth : 1; };
@@ -398,6 +414,11 @@ const madeOwn = (e: ProjectElement): boolean => (e.kind === 'logo' ? !builtIn(e.
 const dropOwnLooks = (doc: ProjectDocument): void => {
   for (const c of doc.manualCaptions) { c.arabicStyle = overrides(); c.translationStyle = overrides(); c.overlayStyle = overrides(); }
 };
+/** The television at both ends comes and goes with the template that has it; fades the user set stay. */
+function televise(doc: ProjectDocument, t: Template, before: Template | undefined): void {
+  if (t.tv && !doc.ends.fadeIn && !doc.ends.fadeOut) doc.ends = { ...doc.ends, fadeIn: 0.8, fadeOut: 0.6, tv: true };
+  else if (!t.tv && before?.tv && doc.ends.tv) { const { tv: _, ...ends } = doc.ends; doc.ends = { ...ends, fadeIn: 0, fadeOut: 0 }; }
+}
 /** Replaces the whole look for every caption. The caller makes it one undo step. */
 export function applyTemplate(doc: ProjectDocument, t: Template, english: number): void {
   const p = t.places[doc.metadata.aspectRatio] ?? t.places[0]!, things = t.elements(p, firstCaption(doc)), before = TEMPLATES.find(x => x.id === doc.templateId);
@@ -426,6 +447,7 @@ export function applyTemplate(doc: ProjectDocument, t: Template, english: number
   doc.elements = [...doc.elements.filter(e => !(names && e.kind === 'surah') && !(e.mediaAssetId === FLOWER && !e.part) && !(e.part && (!madeOwn(e) || things.some(x => x.part === e.part)))), ...made];
   // Footage somebody added themself stays; what a template brought goes with it. Put on again, the set and the own clips stay chosen.
   if (t.footage) doc.footage = { ...newFootage(doc.footage?.set ?? t.footage.set, t.id, t.footage.look), own: doc.footage?.own ?? [] }; else if (doc.footage?.made) doc.footage = null;
+  televise(doc, t, before);
   doc.templateId = t.id;
   look.touch();
 }
@@ -461,6 +483,7 @@ export function chooseTemplate(doc: ProjectDocument, t: Template, english: numbe
   for (const e of was.elements) { const now = parts.find(q => q.part === e.part); if (now && !madeOwn(e)) { if (e.part === 'person') { doc.elements = [...mine, ...was.elements]; changePicture(doc, e, now.mediaAssetId); if (now.cutFrom) e.cutFrom = now.cutFrom; } else Object.assign(e, { text: now.text, mediaAssetId: now.mediaAssetId }); } }
   doc.elements = [...mine, ...was.elements];
   if (was.footage || doc.footage?.made) doc.footage = was.footage ?? null;
+  televise(doc, t, TEMPLATES.find(x => x.id === doc.templateId));
   doc.templateId = t.id;
   look.touch();
 }

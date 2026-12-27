@@ -6,7 +6,7 @@ import { look, resolveStyle } from '../rules/style.ts';
 import { Motions, demo, framePose, type Part, type Pose } from '../rules/motion.ts';
 import { clock } from '../rules/timeline.ts';
 import { quran, scriptOf } from '../quran/quran.ts';
-import type { Layout } from '../render/captionDraw.ts';
+import { filmOn, type Layout } from '../render/captionDraw.ts';
 import type { Editor } from './editor.ts';
 import { button, choices, confirmBox, el, iconButton, notice, pickList, setIcon, setSlider, setText, show, sizeBox, slider, toast, type IconName } from './kit.ts';
 import { EffectsPanel, Panel, StylePanel, TemplatePanel, TransitionPanel, WordPanel, type PanelHost } from './panels.ts';
@@ -133,7 +133,7 @@ export class CaptionsScreen {
     const t = this.now;
     if (this.playing) return { c: this.playing.c, local: Math.min(this.playing.to, this.playing.from + (performance.now() - this.playing.at) / 1000) };
     const c = this.showsTaps ? this.tap!.shownAt(t) : shownAt(this.session.captions, t, this.ed.player.playing);
-    return { c, local: c && this.ed.player.playing && !this.showsTaps ? t - c.start : null };
+    return { c, local: c && !this.showsTaps && (this.ed.player.playing || filmOn(this.ed.doc, c)) ? t - c.start : null };
   }
   /** How the whole frame stands while caption transitions move the video and the text as one. */
   pose(): Pose | null {

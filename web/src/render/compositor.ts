@@ -10,14 +10,16 @@ import { HEAD, NATURE as GROWN, SHEET, noisePixels, rainSheet } from './natureFx
 import { LOOKS } from './lookFx.ts';
 import { FILMS } from './filmFx.ts';
 import { CAMERAS_FX } from './cameraFx.ts';
-import { cameraAt } from '../rules/camera.ts';
+import { between, cameraAt, type Shot as CamShot } from '../rules/camera.ts';
+import { FLIGHT, behind } from '../rules/follow.ts';
 import { isMoved, thingPose } from '../rules/moves.ts';
 import { DUST } from './dustFx.ts';
 import { glowLevels, GLOWS } from './glowFx.ts';
 import { CRACK_H, CRACK_W, cracks, frost, FROST_H, FROST_W, ICE, ice, lightWater, SHAPES3, WATERS } from './waterFx.ts';
-import { FADE_COLOUR, endsAt, projectEnd, shotAt, transitionAt } from '../rules/timeline.ts';
+import { FADE_COLOUR, captionClipAt, endsAt, projectEnd, shotAt, transitionAt } from '../rules/timeline.ts';
 import { fonts } from '../quran/quran.ts';
-import { drawArabic, drawElement, drawTranslation, elementsKey, inColour, layoutCaption, layoutKey, motionKey, motionOf, thingTile, type Layout, type Pictures, type Rect, turned } from './captionDraw.ts';
+import { flownFrom, drawArabic, drawElement, drawTranslation, elementsKey, inColour, layoutCaption, layoutKey, motionKey, motionOf, thingTile, type Layout, type Pictures, type Rect, turned } from './captionDraw.ts';
+import { filmOn, spoken } from './captionDraw.ts';
 import type { Placement } from '../model/document.ts';
 import type { Pose } from '../rules/motion.ts';
 
@@ -77,7 +79,11 @@ void main() { float t = 6.0 / _Size.y, a = 0.0; vec2 m = s2.xy;
 }
 NATURE['fxFilmLook'] = FILMS['fxOldFilm']!; // the same step: what it has no setting for is 0 = off
 NATURE['fxFaded'] = 'uniform float _fade; uniform vec4 _black, _white; void main() { vec4 c = texture(_MainTex, uv); o = vec4(mix(c.rgb, mix(_black.rgb, _white.rgb, c.rgb), _fade), c.a); }';
+// The way the picture went while the shutter was open: _Smear = right, up (parts of the picture) and ln of how much larger.
+NATURE['smear'] = 'uniform vec4 _Smear; void main() { vec4 c = vec4(0.0); for (int i = 0; i < 20; i++) { float s = (float(i) + 0.5) / 20.0 - 0.5; vec2 p = (uv - 0.5 - _Smear.xy * s) * exp(-_Smear.z * s) + 0.5; c += texture(_MainTex, _Smear.w > 0.5 ? clamp(p, 0.0, 1.0) : p) * (_Smear.w > 0.5 || (p.x >= 0.0 && p.y >= 0.0 && p.x <= 1.0 && p.y <= 1.0) ? 1.0 : 0.0); } o = c / 20.0; }';
 NATURE['fadeTo'] = 'uniform float _Left; uniform vec4 _To; void main() { vec4 c = texture(_MainTex, uv); o = vec4(mix(_To.rgb, c.rgb, _Left), c.a); }';
+// An old television that goes on or off: a bright line that opens to the whole picture, its edges bent.
+NATURE['tv'] = 'uniform float _Left; uniform vec4 _To; void main() { float x = (uv.x - 0.5) * 2.0, w = smoothstep(0.0, 0.25, _Left), h = 0.004 + 1.02 * pow(smoothstep(0.18, 1.0, _Left), 1.8), far = h * 0.5 * (1.0 + 0.28 * (1.0 - min(1.0, h)) * x * x), y = abs(uv.y - 0.5); float on = (1.0 - smoothstep(far - 0.002, far + 0.002, y)) * step(abs(x), w); vec4 c = texture(_MainTex, uv); o = vec4(mix(_To.rgb, c.rgb * (1.0 + 0.7 * (1.0 - min(1.0, h))), on), c.a); }';
 NATURE['faint'] ='uniform float _Faint; void main() { o = texture(_MainTex, uv) * _Faint; }';
 // A second gold (and more) over letters that are gold already: the same metal as the app's own pass, on text in linear light.
 NATURE['goldAgain'] = `uniform vec4 _ArBox, _TrBox, _Which, _Gold, _GoldLight, _GoldDark;
@@ -167,7 +173,7 @@ export class Compositor {
   private readonly black: WebGLTexture;
   private readonly source: WebGLTexture;
   private sourceKey: unknown = null;
-  private readonly text: Record<'ar' | 'tr', Sheet>;
+  private readonly text: Record<'ar' | 'tr' | /** The caption the film camera flies out of. */ 'old', Sheet>;
   /** Texts and logos that lie right on each other share a sheet; a new one wherever an effect or a turning picture lies between. */
   private readonly things: { sheet: Sheet; at: Rect | null }[] = [];
   private readonly newSheet: () => Sheet;
@@ -190,7 +196,7 @@ export class Compositor {
     this.source = this.texture();
     const sheet = () => ({ tex: this.texture(), ctx: new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: false })!, key: '', any: false });
     this.newSheet = sheet;
-    this.text = { ar: sheet(), tr: sheet() };
+    this.text = { ar: sheet(), tr: sheet(), old: sheet() };
   }
 
   // ---------------------------------------------------------------- GL
@@ -654,6 +660,43 @@ export class Compositor {
     if (lk !== this.keys.layout) { this.layout = layoutCaption(doc, c, w, h, placement); this.keys.layout = lk; }
     return this.layout;
   }
+  private rested: { key: string; from: Layout | null; to: Layout | null; end: number; next: number } | null = null;
+  /** Between two captions (the reciter breathes) the background goes on from where the camera left it to where it starts again. */
+  private pauseShot(doc: ProjectDocument, input: FrameInput, w: number, h: number): CamShot | null {
+    const clip = captionClipAt(doc, input.time);
+    if (!clip) return null;
+    const t = input.time - clip.timelineStart + clip.sourceIn, key = [clip.id, look.version, w, h].join();
+    if (!this.rested || this.rested.key !== key || t < this.rested.end || t > this.rested.next) {
+      const all = doc.manualCaptions.some(c => c.mediaId === clip.id) ? spoken(doc, clip.id) : [], a = all.findLast(c => c.end <= t + 1e-6), b = all.find(c => c.start > t), lay = (c?: Caption) => { const l = c && filmOn(doc, c) ? layoutCaption(doc, c, w, h) : null; return l?.follow?.film && l.follow.film.depth > 0 ? l : null; };
+      this.rested = { key, from: lay(a), to: lay(b), end: a?.end ?? -Infinity, next: b?.start ?? Infinity };
+    }
+    const { from, to, end, next } = this.rested, a = from ? behind(from.follow!.film!, this.filmShot(from, from.follow!.length)) : null, b = to ? behind(to.follow!.film!, this.filmShot(to, 0)) : null;
+    if (!a && !b) return null;
+    const long = Math.min(2, next - end), k = !Number.isFinite(long) || long <= 0 ? 1 : Math.min(1, Math.max(0, (t - end) / long));
+    if (!a) return b;
+    return b ? between(a, b, k * k * (3 - 2 * k)) : a;
+  }
+  private readonly gone: { key: string; l: Layout | null } = { key: '', l: null };
+  /** The caption the film camera still flies out of, laid out once. */
+  private left(doc: ProjectDocument, l: Layout, w: number, h: number): Layout | null {
+    const c = flownFrom(doc, l), key = c ? layoutKey(doc, c, w, h) : '';
+    if (key !== this.gone.key) { this.gone.key = key; this.gone.l = c ? layoutCaption(doc, c, w, h) : null; }
+    return this.gone.l;
+  }
+  /** What the camera does between two moments, as the shutter sees it; null = too little to blur. */
+  private smear(a: CamShot, b: CamShot, edge: boolean): number[] | null {
+    const ln = Math.log(b.zoom / a.zoom), z = Math.sqrt(a.zoom * b.zoom), x = -(b.x - a.x) * z, y = (b.y - a.y) * z;
+    return Math.abs(x) + Math.abs(y) + Math.abs(ln) * 0.5 < 0.0025 ? null : [x, y, ln, edge ? 1 : 0];
+  }
+  private smeared(tex: WebGLTexture, s: number[] | null, w: number, h: number): Target | null { if (!s) return null; const t = this.take(w, h); this.pass('smear', t, { _MainTex: tex, _Smear: s }); return t; }
+  /** The film camera at a moment of the caption, on the text and on what lies behind it. */
+  private filmShot(l: Layout, at: number): CamShot { return motionOf(l, at)!.follow!.shot; }
+  private backShot(doc: ProjectDocument, l: Layout, at: number, w: number, h: number): CamShot {
+    const f = l.follow!.film!, own = behind(f, this.filmShot(l, at)), was = at < FLIGHT * 1.4 ? this.left(doc, l, w, h) : null;
+    if (!was?.follow?.film) return own;
+    const long = was.follow.length, k = Math.min(1, Math.max(0, at / (FLIGHT * 1.4)));
+    return between(behind(was.follow.film, this.filmShot(was, long + Math.min(at, FLIGHT))), own, k * k * (3 - 2 * k)); // one background, one movement: no jump from phrase to phrase
+  }
   private captions(base: Target, input: FrameInput): Target {
     const { doc, caption: c } = input, { w, h } = base;
     const l = this.laid(input, w, h), lk = this.keys.layout;
@@ -673,7 +716,21 @@ export class Compositor {
     shared.sort((a, b) => at(b) - at(a));
     if (!shared.length && !Object.values(fx).some(e => e.enabled)) {
       const near = (b: { reach: Rect; size: number }): Rect | null => (m ? null : { x: b.reach.x - b.size - h * 0.12, y: b.reach.y - b.size - h * 0.12, w: b.reach.w + b.size * 2 + h * 0.24, h: b.reach.h + b.size * 2 + h * 0.24 }); // shadow, line and overhanging marks
-      this.over(ar.tex, base, fades ? real.arabic.alpha : 1, l.ar.style.num('barLength') > 60 ? null : near(l.ar));
+      const film = l.follow?.film, local = input.local, open = (film?.blur ?? 0) / 40; // how long the shutter is open
+      if (film && local !== null) {
+        const was = local < FLIGHT ? this.left(doc, l, w, h) : null, long = was?.follow?.length ?? 0;
+        if (was?.follow?.film) {
+          const wm = motionOf(was, long + local);
+          this.sheet(this.text.old, 'old' + this.gone.key + motionKey(wm), w, h, ctx => { drawArabic(ctx, was, wm); return true; });
+          const b = this.smeared(this.text.old.tex, open > 0 ? this.smear(this.filmShot(was, long + Math.max(0, local - open / 2)), this.filmShot(was, long + local + open / 2), false) : null, w, h);
+          this.over(b?.tex ?? this.text.old.tex, base);
+          this.free(b);
+        }
+        const b = this.smeared(ar.tex, open > 0 ? this.smear(this.filmShot(l, Math.max(0, local - open / 2)), this.filmShot(l, local + open / 2), false) : null, w, h);
+        this.over(b?.tex ?? ar.tex, base);
+        this.free(b);
+      } else
+        this.over(ar.tex, base, fades ? real.arabic.alpha : 1, l.ar.style.num('barLength') > 60 ? null : near(l.ar));
       if (tr.any && l.tr) this.over(tr.tex, base, fades ? real.translation.alpha : 1, l.tr.style.num('barLength') > 60 ? null : near(l.tr));
       return base;
     }
@@ -811,7 +868,7 @@ export class Compositor {
     if (cover >= 0) { frame = this.take(w, h); const gl = this.gl, c = gamma(under[cover]!.raw('fill_color2')); gl.bindFramebuffer(gl.FRAMEBUFFER, frame.fb); gl.clearColor(c[0]!, c[1]!, c[2]!, 1); gl.clear(gl.COLOR_BUFFER_BIT); } // a full colour hides whatever is below it
     else frame = this.fit(input, w, h);
     const s = shotAt(doc, time), t = { _T: time, _Shot: s.sinceShot, _SinceCut: far(s.sinceCut), _UntilCut: far(s.untilCut), _SinceScene: far(s.sinceScene), _UntilScene: far(s.untilScene), _UntilEnd: far(s.untilEnd), _ShotIndex: s.index, _SinceCap: far(s.sinceCaption), _UntilCap: far(s.untilCaption) };
-    const ends = endsAt(doc, time), fade = (left: number, colour: string) => { const next = this.take(w, h), k = left * left * (3 - 2 * left); this.pass('fadeTo', next, { _MainTex: frame.tex, _Left: k, _To: gamma(colour) }); this.free(frame); frame = next; };
+    const ends = endsAt(doc, time), fade = (left: number, colour: string) => { const next = this.take(w, h), k = ends?.tv && ends.colour === colour && ends.left === left ? left : left * left * (3 - 2 * left); this.pass(ends?.tv && ends.left === left ? 'tv' : 'fadeTo', next, { _MainTex: frame.tex, _Left: k, _To: gamma(colour) }); this.free(frame); frame = next; };
     const cut = transitionAt(doc, time), cross = (apart: boolean) => {
       if (!cut || cut.apart !== apart) return;
       if (cut.kind === FADE_COLOUR) { fade(Math.min(1, Math.min(cut.since, cut.until) / (cut.length / 2)), cut.colour); return; }
@@ -821,9 +878,20 @@ export class Compositor {
       frame = next;
     };
     frame = this.chain(under.slice(cover + 1), frame, t);
-    { // a little depth: the video goes a small way along with the camera that follows the words
-      const l = this.laid(input, w, h), f = l?.follow && l.motions.words.raw('followBack') !== 'Still' ? motionOf(l, input.local)?.follow : null;
-      if (f && f.on > 0) { const next = this.take(w, h), by = (v: number) => 0.5 + Math.max(-0.035, Math.min(0.035, (v - 0.5) * 0.12)); this.pass('fxCamera', next, { _MainTex: frame.tex, _Aspect: w / h, _Cam: [by(f.shot.x), by(f.shot.y), 1 + 0.08 * f.on, 0], _Tilt: [1, 0, 0, 0], _Win: [9, 9, 0, 0], _Around: [0, 0, 0, 0] }); this.free(frame); frame = next; }
+    { // the video goes along with the camera that follows the words: a little, or as in a film
+      const l = this.laid(input, w, h), film = l?.follow?.film, move = (c: CamShot) => { const next = this.take(w, h); this.pass('fxCamera', next, { _MainTex: frame.tex, _Aspect: w / h, _Cam: [c.x, c.y, c.zoom, 0], _Tilt: [1, 0, 0, 0], _Win: [9, 9, 0, 0], _Around: [0, 0, 0, 0] }); this.free(frame); frame = next; };
+      if (film && l && input.local !== null) {
+        const t = input.local, open = film.blur / 40;
+        if (film.depth > 0) {
+          move(this.backShot(doc, l, t, w, h));
+          const b = open > 0 ? this.smeared(frame.tex, this.smear(this.backShot(doc, l, Math.max(0, t - open / 2), w, h), this.backShot(doc, l, t + open / 2, w, h), true), w, h) : null;
+          if (b) { this.free(frame); frame = b; }
+          this.rested = null;
+        }
+      } else if (l?.follow && !film && l.motions.words.raw('followBack') !== 'Still') {
+        const f = motionOf(l, input.local)?.follow, by = (v: number) => 0.5 + Math.max(-0.035, Math.min(0.035, (v - 0.5) * 0.12));
+        if (f && f.on > 0) move({ x: by(f.shot.x), y: by(f.shot.y), zoom: 1 + 0.08 * f.on, angle: 0 });
+      } else if (!input.caption) { const c = this.pauseShot(doc, input, w, h); if (c) move(c); }
     }
     cross(true);
     if (ends?.apart) fade(ends.left, ends.colour);

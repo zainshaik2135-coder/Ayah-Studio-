@@ -138,7 +138,7 @@ export class TransitionsPanel {
   /** How the whole video begins and ends. */
   private ends(): void {
     const doc = this.doc, e = doc.ends, time = (v: number) => (v ? v.toFixed(1) + ' s' : 'Off'), more = el('div'), see = () => show(more, e.fadeIn > 0 || e.fadeOut > 0);
-    more.append(colourRow('Fade colour', e.colour, hex => this.edit('endcolour', () => { e.colour = hex; })), toggle('Leave the text out', e.textApart, v => this.edit('endapart', () => { e.textApart = v; })));
+    more.append(row('How', choices([{ value: false, label: 'Fade' }, { value: true, label: 'Old TV' }], () => !!e.tv, v => { this.edit('tv', () => { if (v) e.tv = true; else delete e.tv; }, true); this.h.seek(Math.max(0.05, e.fadeIn * 0.5)); })), colourRow('Fade colour', e.colour, hex => this.edit('endcolour', () => { e.colour = hex; })), toggle('Leave the text out', e.textApart, v => this.edit('endapart', () => { e.textApart = v; })));
     see();
     this.body.append(el('section.group', el('h3', 'Start and end of the video'),
       numberRow('Fade in', 0, 3, 0.1, () => e.fadeIn, v => { this.edit('in', () => { e.fadeIn = v; }); see(); this.h.seek(v / 2); }, time), numberRow('Fade out', 0, 3, 0.1, () => e.fadeOut, v => { this.edit('out', () => { e.fadeOut = v; }); see(); this.h.seek(pictureEnd(doc) - v / 2); }, time), more));

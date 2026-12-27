@@ -8,7 +8,7 @@ import { EFFECTS, TEMPLATES, addedBy, brought, applyTemplate, coversAll, frameSh
 import { FX, drawOrder, moveThing, roomFor, settleLayers, thingLayers } from '../rules/layers.ts';
 import { cameraBox, keysOf, moveKey, shapeCamera } from '../rules/camera.ts';
 import { keepPoints, movePoint, placeOf, putThing, type Place } from '../rules/moves.ts';
-import { elementFonts, layoutCaption, thingRect, type Layout, type Rect } from '../render/captionDraw.ts';
+import { elementFonts, filmOn, layoutCaption, thingRect, type Layout, type Rect } from '../render/captionDraw.ts';
 import { Compositor, type FrameInput } from '../render/compositor.ts';
 import { fontReady, fonts, quran, scriptOf } from '../quran/quran.ts';
 import { ImportError, type Library } from '../media/library.ts';
@@ -554,7 +554,7 @@ export class Editor {
     const t = this.player.time, chosen = T.findClip(this.doc, this.doc.activeCaptionMediaId)?.clip, clip = T.captionClipAt(this.doc, t) ?? (chosen && Math.abs(t - clipEnd(chosen)) < 0.02 ? chosen : null);
     if (!clip) return { c: null, local: null };
     const m = new ClipMap(clip).toMedia(t), c = shownAt(captionsOf(this.doc, clip.id), m, this.player.playing);
-    return { c: c?.kind === CapKind.Silence ? null : c, local: c && this.player.playing ? m - c.start : null };
+    return { c: c?.kind === CapKind.Silence ? null : c, local: c && c.kind !== CapKind.Silence && (this.player.playing || filmOn(this.doc, c)) ? m - c.start : null };
   }
   private pose(): Pose | null {
     if (this.captions) return this.captions.pose();
@@ -764,7 +764,7 @@ export class Editor {
   private get aspect(): number { return T.ratioOf(this.doc.metadata.aspectRatio); }
   /** Everything that can be held on the picture now, the front one first. An effect without a mask covers the whole picture. */
   held(): Held[] {
-    const { width: W, height: H } = this.canvas, side = Math.min(W, H), o = drawOrder(this.doc, this.player.time), l = this.captions ? this.layout : null, out: Held[] = [];
+    const { width: W, height: H } = this.canvas, side = Math.min(W, H), o = drawOrder(this.doc, this.player.time), l = this.captions && !this.layout?.follow?.film /* the camera places it */ ? this.layout : null, out: Held[] = [];
     const effect = (e: OverlayEffect) => { if (effectDef(e.type)!.section === 'text') return; /* lies on the captions: they are held themselves */ if (isCamera(e.type)) { const k = effectKey(e); if (this.view === k) { const m = cameraBox(this.doc, k, this.player.time); out.push({ id: FX + k, mask: m, whole: false, corners: true, rect: { x: m.x * W - (m.w * side) / 2, y: m.y * H - (m.h * side) / 2, w: m.w * side, h: m.h * side } }); } return; } const frame = isFrame(e.type), m = frame ? frameShape(this.doc, effectKey(e)) : e.mask ?? wholeMask(this.aspect); out.push({ id: FX + effectKey(e), mask: m, whole: frame || !e.mask || m.invert, rect: { x: m.x * W - (m.w * side) / 2, y: m.y * H - (m.h * side) / 2, w: m.w * side, h: m.h * side } }); };
     const steps = (list: typeof o.below) => { for (const s of [...list].reverse()) if (s.effect) effect(s.effect); else { const r = thingRect(this.doc, s.element, W, H, this.lib.still, this.player.time); if (r) out.push({ id: s.element.id, rect: r.rect, turn: r.turn, mask: null, whole: false }); } };
     const view = this.view, cam = view && this.effectOf(this.thing);

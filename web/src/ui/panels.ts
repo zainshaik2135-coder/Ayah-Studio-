@@ -9,7 +9,7 @@ import {
   TEXT_ONLY, TOGETHER, VIDEO_ONLY, REPLACED, addFrame, closeFrame, frameIn, isFrame, newMask, resolveEffect, sampleEffect, setEffect, setLayer, surahOf, inOthers, isCamera, usesColour, writeEffect, type Effect, type EffectDef, type Preset,
 } from '../rules/effects.ts';
 import { poseOf, type Part } from '../rules/motion.ts';
-import { FOLLOWS, followName, lookAt, planOf } from '../rules/follow.ts';
+import { FOLLOWS, FOLLOW_MOVE, filmOf, followName, lookAt, planOf } from '../rules/follow.ts';
 import { timed, wordCount } from '../rules/captions.ts';
 import { addCamera, cameraName, cameraStands, chooseCamera, fitCamera, keyAt, keysOf, moveKey, removeKey, setView, viewOf, windowOf } from '../rules/camera.ts';
 import { EVERY, FEELS, IN_TIME, LOOPS, addPoint, keepPoints, loopOf, movePoint, placeOf, pointAt, putThing, removePoint, standsStill, stopPath } from '../rules/moves.ts';
@@ -466,7 +466,7 @@ class FollowTiles {
   constructor(pick: (name: string) => void) {
     this.boxes = ['Off', ...Object.keys(FOLLOWS)].map(name => {
       const canvas = el<'canvas'>('canvas'), b = el<'button'>('button.tile', canvas, el('span', name)), e = sampleEffect(WORDS);
-      Object.assign(e.map, FOLLOWS[name], { followStart: '0.5', followEnd: '0.6', followZoom: name === 'Calm' ? '170' : '230' });
+      Object.assign(e.map, FOLLOWS[name], { followStart: '0.5', followEnd: '0.6', followZoom: name === 'Film' ? '400' : name === 'Calm' ? '170' : '230' });
       Object.assign(canvas, { width: 168, height: 104 });
       b.type = 'button';
       b.onclick = () => pick(name);
@@ -487,10 +487,11 @@ class FollowTiles {
       g.font = `26px "${HAFS}"`; g.textBaseline = 'alphabetic'; g.direction = 'rtl'; g.textAlign = 'right';
       const wide = say.map(w => g.measureText(w).width), all = wide.reduce((a, b) => a + b + 5, -5);
       let x = (W + all) / 2;
-      const words = say.map((_, i) => { const w = { x: x - wide[i]!, y: H / 2 - 22, w: wide[i]!, h: 36, line: 0, start: i * 1.1 }; x -= wide[i]! + 5; return w; }), f = name === 'Off' ? null : lookAt(planOf(words, long, W, H, e), Math.min(long, t), say.length);
+      const words = say.map((_, i) => { const w = { x: x - wide[i]!, y: H / 2 - 22, w: wide[i]!, h: 36, line: 0, start: i * 1.1 }; x -= wide[i]! + 5; return w; }), line = { x: words.at(-1)!.x, w: words[0]!.x + words[0]!.w - words.at(-1)!.x }, f = name === 'Off' ? null : lookAt(name === 'Film' ? { stops: [], length: long, first: 0, last: 0, move: '', film: filmOf(words, line, long, W, H, e, { before: false, after: false, turn: 0 }) } : planOf(words, long, W, H, e), Math.min(long, t), say.length);
+      if (f && name === 'Film') { const b = g.createLinearGradient(-f.shot.x * W * 1.6, 0, W * 2.4 - f.shot.x * W * 1.6, H); ['#2a0708', '#6b1512', '#240506', '#7a2413', '#1c0304'].forEach((c, i) => b.addColorStop(i / 4, c)); g.fillStyle = b; g.fillRect(0, 0, W, H); }
       if (f) { g.translate(W / 2, H / 2); g.scale(f.shot.zoom, f.shot.zoom); g.translate(-f.shot.x * W, -f.shot.y * H); }
       g.fillStyle = '#f4f4f5';
-      words.forEach((w, i) => { const q = f ? f.on * (1 - f.lit[i]!) : 0; g.globalAlpha = name === 'Focus' ? 1 - q : 1 - 0.74 * q; g.fillText(say[i]!, w.x + w.w, H / 2 + 6); });
+      words.forEach((w, i) => { const q = f ? f.on * (1 - f.lit[i]!) : 0; g.globalAlpha = name === 'Focus' || name === 'Film' ? 1 - q : 1 - 0.74 * q; g.fillText(say[i]!, w.x + w.w, H / 2 + 6); });
     }
   }
 }
@@ -513,7 +514,8 @@ export class WordPanel extends Panel {
     this.follows.set(now);
     if (now === 'Off') return;
     const meaning = e.raw('followTr') === 'Meaning of the word', info = quran.translation(doc.captionLook.translationId);
-    this.body.append(el('section.group', ...['followZoom', 'followBy', 'followMove', 'followOthers', 'followStart', 'followEnd', 'followBack', ...(info ? ['followTr'] : [])].map(k => fieldRow(fieldIn(WORDS, k), e.raw(k), (v, again) => { this.write(k, v, again); if (again) this.h.play('follow'); })),
+    const film = e.raw('followMove') === FOLLOW_MOVE[3], moves = e.raw('followBack') === 'Moves with the text' ? ['followDepth'] : [];
+    this.body.append(el('section.group', ...(film ? ['followMove', 'followZoom', 'followBack', ...moves, 'followOthers', 'followNext', 'followBlur', 'followLine', 'followEnd', ...(info ? ['followTr'] : [])] : ['followMove', 'followZoom', 'followBy', 'followOthers', 'followStart', 'followEnd', 'followBack', ...(info ? ['followTr'] : [])]).map(k => fieldRow(film && k === 'followTr' ? { ...fieldIn(WORDS, k), options: ['At the bottom', 'Hidden'] } : !film && k === 'followBack' ? { ...fieldIn(WORDS, k), options: ['Still', 'A little depth'] } : fieldIn(WORDS, k), e.raw(k), (v, again) => { this.write(k, v, again); if (again) this.h.play('follow'); })),
       ...(meaning && info && !info.wbw ? [el('p.muted', 'This translation has no meanings for single words: its whole line stands at the bottom.')] : []), el('div.pills', button('Watch', () => this.h.play('follow'), '', 'play'))));
   }
   private write(key: string, v: string, again: boolean): void { this.edit('words/' + key, () => writeEffect(this.h.doc(), 'words', key, v, this.target), again); }
@@ -554,11 +556,11 @@ export class TemplatePanel {
   /** What the template that is on put into the project and is still there, by the place where it is changed. */
   private added(): [string, string[]][] {
     const doc = this.h.doc(), a = addedBy(doc), named = (e: ProjectElement) => e.kind === 'surah' || e.kind === 'reciter';
-    return ([['Text', ['Arabic', 'Translation', ...a.elements.filter(named).map(elementName)]], ['Others', a.elements.filter(e => !named(e)).map(elementName)], ['Effects', a.effects.map(k => effectLabel(doc, k))], ['Transition', a.transition ? ['Text comes in and goes out'] : []], ['Timeline', a.footage ? ['Stock clips'] : []]] as [string, string[]][]).filter(x => x[1].length);
+    return ([['Words', doc.captionLook && resolveEffect(doc, 'words').raw('follow') === 'On' && TEMPLATES.find(t => t.id === doc.templateId)?.effects.some(x => x[0] === 'words') ? ['Follow camera'] : []], ['Text', ['Arabic', 'Translation', ...a.elements.filter(named).map(elementName)]], ['Others', a.elements.filter(e => !named(e)).map(elementName)], ['Effects', a.effects.map(k => effectLabel(doc, k))], ['Transition', a.transition ? ['Text comes in and goes out'] : []], ['Timeline', a.footage ? ['Stock clips'] : []]] as [string, string[]][]).filter(x => x[1].length);
   }
   /** What a template would bring. */
   private brings(t: (typeof TEMPLATES)[number]): string {
-    return [...new Set([...(t.footage ? ['stock clips, a new one with every ayah'] : []), ...t.elements(t.places[0]!).map(e => elementName({ ...newElement(e.kind!), ...e })), ...t.effects.filter(([k]) => effectDef(k)!.section === 'video').map(([k]) => effectDef(k)!.label), 'text style'])].join(', ');
+    return [...new Set([...(t.effects.some(x => x[0] === 'words') ? ['a camera that follows the words'] : []), ...(t.footage ? ['stock clips, a new one with every ayah'] : []), ...t.elements(t.places[0]!).map(e => elementName({ ...newElement(e.kind!), ...e })), ...t.effects.filter(([k]) => effectDef(k)!.section === 'video').map(([k]) => effectDef(k)!.label), 'text style'])].join(', ');
   }
   private key(): string { const doc = this.h.doc(), t = TEMPLATES.find(x => x.id === doc.templateId); return [doc.templateId, t ? JSON.stringify(this.added()) : ''].join(); }
   show(): void { this.build(); }

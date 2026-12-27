@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { newProject } from '../src/model/document.ts';
 import { effectDef, resolveEffect, writeEffect } from '../src/rules/effects.ts';
-import { FOLLOWS, followName, lookAt, planOf, type Word } from '../src/rules/follow.ts';
+import { FLIGHT, FOLLOWS, behind, filmAt, filmOf, followName, lookAt, planOf, type Word } from '../src/rules/follow.ts';
 
 const W = 1080, H = 1920;
 /** Right to left, 5 words a line, 160 px apart. */
@@ -41,4 +41,32 @@ test('no jump at any moment, in every movement; the whole ayah at both ends', ()
 test('ready styles only use settings there are; off by default', () => {
   assert.equal(followName(resolveEffect(newProject('x'), 'words')), 'Off');
   for (const [n, s] of Object.entries(FOLLOWS)) { for (const [k, v] of Object.entries(s)) { const f = effectDef('words')!.fields.find(x => x.key === k)!; assert.ok(f && (f.kind !== 'choice' || f.options.includes(v)), `${n} ${k} ${v}`); } assert.equal(followName(style(s)), n); }
+});
+/** One long line, 9 words, right to left, wider than the canvas. */
+const line = (starts: number[]): Word[] => starts.map((start, i) => ({ x: 400 - i * 210, y: 900, w: 180, h: 150, line: 0, start }));
+const film = (starts: number[], length: number, near = { before: true, after: true, turn: 0 }) => { const l = line(starts), x0 = l.at(-1)!.x; return { l, f: filmOf(l, { x: x0, w: 580 - x0 }, length, W, H, style(FOLLOWS['Film']!), near) }; };
+const TIMES = [0, 0.9, 1.7, 2.8, 5.2, 5.6, 6.1, 7.4, 8.2];
+test('film camera: every word is in the picture while it is said, and none before', () => {
+  const { l, f } = film(TIMES, 10);
+  l.forEach((w, i) => { const end = Math.min(TIMES[i + 1] ?? 10, 9.9);
+    for (const t of [w.start + 0.25, (w.start + end) / 2 + 0.1]) { if (t > end) continue; const v = filmAt(f, 10, t), a = 0.5 + (w.x / W - v.shot.x) * v.shot.zoom, b = 0.5 + ((w.x + w.w) / W - v.shot.x) * v.shot.zoom; assert.ok(a > -0.02 && b < 1.02, `word ${i} at ${t}: ${a.toFixed(2)}..${b.toFixed(2)}`); assert.ok(v.lit[i]! > 0.9); }
+    if (i) assert.equal(filmAt(f, 10, w.start - 0.4).lit[i], 0); });
+  const last = filmAt(f, 10, 10); assert.ok(last.lit.every(x => x > 0.99)); const x0 = l.at(-1)!.x; assert.ok(0.5 + (x0 / W - last.shot.x) * last.shot.zoom > 0, 'at the end the last word is seen');
+  const s = film([0, 1, 2, 3], 6), end = filmAt(s.f, 6, 6).shot, left = s.l.at(-1)!.x; assert.ok(0.5 + (left / W - end.x) * end.zoom > 0 && 0.5 + (580 / W - end.x) * end.zoom < 1, 'a short line is seen whole'); assert.ok(last.shot.zoom > 0.35 * filmAt(f, 10, 8).shot.zoom, 'a long one never gets tiny');
+});
+test('film camera: it never jumps and hardly ever stands', () => {
+  for (const near of [{ before: false, after: false, turn: 0 }, { before: true, after: true, turn: 0 }, { before: true, after: true, turn: 1 }]) { const { f } = film(TIMES, 10, near); let a = filmAt(f, 10, 0), still = 0, n = 0;
+    for (let t = 1 / 60; t <= 10 + FLIGHT; t += 1 / 60) { const b = filmAt(f, 10, t), z = Math.abs(Math.log(b.shot.zoom / a.shot.zoom)), d = Math.abs(b.shot.x - a.shot.x) * b.shot.zoom; assert.ok(z < 0.16 && d < 0.09, `a jump at ${t.toFixed(2)}: ${z.toFixed(3)} ${d.toFixed(3)}`); if (t > 0.6 && t < 9.9) { n++; if (z < 1e-5 && d < 1e-5) still++; } a = b; }
+    assert.ok(still / n < 0.05, `stands ${still} of ${n}`); }
+});
+test('film camera: the background goes the same way, never past its edge; Still = not at all', () => {
+  const { f } = film(TIMES, 10); let moved = 0;
+  for (let t = 0; t <= 10 + FLIGHT; t += 0.05) { const s = filmAt(f, 10, t).shot, b = behind(f, s), room = 0.5 - 0.5 / b.zoom; assert.ok(Math.abs(b.x - 0.5) <= room + 1e-9 && b.zoom >= 1); if ((b.x - 0.5) * (s.x - f.mid) > 1e-6) moved++; assert.ok((b.x - 0.5) * (s.x - f.mid) >= -1e-9); }
+  assert.ok(moved > 100); assert.deepEqual(behind({ ...f, depth: 0 }, filmAt(f, 10, 4).shot), { x: 0.5, y: 0.5, zoom: 1, angle: 0 });
+  assert.equal(film([0], 2).f.keys.length, 2, 'one word: it still pushes in');
+});
+test('film camera: the same picture at every size (preview = file)', () => {
+  const l = line(TIMES), x0 = l.at(-1)!.x, e = style(FOLLOWS['Film']!), near = { before: true, after: true, turn: 0 }, f = filmOf(l, { x: x0, w: 580 - x0 }, 10, W, H, e, near);
+  for (const k of [0.4, 0.237]) { const small = l.map(w => ({ ...w, x: w.x * k + 0.3, y: w.y * k, w: w.w * k * 1.004, h: w.h * k })), g = filmOf(small, { x: x0 * k, w: (580 - x0) * k }, 10, W * k, H * k, e, near); // letters are measured a little differently when small
+    for (let t = 0; t <= 10; t += 0.1) { const a = filmAt(f, 10, t).shot, b = filmAt(g, 10, t).shot; assert.ok(Math.abs(a.x - b.x) * a.zoom < 0.02 && Math.abs(a.zoom / b.zoom - 1) < 0.02, `${k} at ${t}: ${a.x} ${b.x}`); } }
 });

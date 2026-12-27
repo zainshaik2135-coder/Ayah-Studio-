@@ -34,7 +34,7 @@ export interface TimelineClip {
   /** Web only: how fast it goes when (rules/transitions.ts). */ transitionEase?: string;
 }
 /** Web only: how the whole video begins and ends. Seconds, 0 = no fade. */
-export interface VideoEnds { fadeIn: number; fadeOut: number; colour: string; textApart: boolean }
+export interface VideoEnds { fadeIn: number; fadeOut: number; colour: string; textApart: boolean; /** Web only: as an old television instead of a fade. */ tv?: boolean }
 
 export interface Placement {
   centerX: number; centerY: number; width: number; scale: number;
