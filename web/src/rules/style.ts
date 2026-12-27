@@ -38,7 +38,7 @@ export const GROUPS = ['Text', 'Lines', 'Ayah number', 'Ayah brackets', 'Bismill
 
 const AR: Extra = { translation: false }, TR: Extra = { arabic: false };
 export const FIELDS: readonly Field[] = [
-  num('size', 'Size', 'Text', 100, 40, 300, 5, '%'),
+  num('size', 'Size', 'Text', 100, 10, 300, 5, '%'),
   col('color', 'Colour', 'Text', '#FFFFFF'),
   cho('font', 'Font', 'Text', FONTS, 0, TR),
   num('opacity', 'Opacity', 'Text', 100, 0, 100, 5, '%'),

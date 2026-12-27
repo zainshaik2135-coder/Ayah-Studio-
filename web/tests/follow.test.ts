@@ -70,3 +70,10 @@ test('film camera: the same picture at every size (preview = file)', () => {
   for (const k of [0.4, 0.237]) { const small = l.map(w => ({ ...w, x: w.x * k + 0.3, y: w.y * k, w: w.w * k * 1.004, h: w.h * k })), g = filmOf(small, { x: x0 * k, w: (580 - x0) * k }, 10, W * k, H * k, e, near); // letters are measured a little differently when small
     for (let t = 0; t <= 10; t += 0.1) { const a = filmAt(f, 10, t).shot, b = filmAt(g, 10, t).shot; assert.ok(Math.abs(a.x - b.x) * a.zoom < 0.02 && Math.abs(a.zoom / b.zoom - 1) < 0.02, `${k} at ${t}: ${a.x} ${b.x}`); } }
 });
+test('the text is as large on the screen as the user makes it, in every camera; it stands where the user puts it', () => {
+  const at = (k: number, eye: [number, number] = [0.5, 0.5]) => { const l = line(TIMES).map(w => ({ ...w, x: 400 + (w.x - 400) * k, w: w.w * k, h: w.h * k })), x0 = l.at(-1)!.x, f = filmOf(l, { x: x0, w: l[0]!.x + l[0]!.w - x0 }, 10, W, H, style(FOLLOWS['Film']!), { before: false, after: false, turn: 0, size: k, eye }); return { l, shot: filmAt(f, 10, 5).shot }; };
+  const big = at(1); for (const k of [0.7, 0.4, 0.15]) { const s = at(k); assert.ok(Math.abs((s.shot.zoom * k) / big.shot.zoom - k) < 0.05 * k + 0.01, `size ${k}: ${(s.shot.zoom * k) / big.shot.zoom}`); }
+  const low = at(1, [0.5, 0.8]), y = (s: { y: number; zoom: number }) => 0.5 + (975 / H - s.y) * s.zoom; assert.ok(Math.abs(y(low.shot) - y(big.shot) - 0.3) < 1e-6);
+  const stop = (k: number) => planOf(words(EVEN).map(w => ({ ...w, w: w.w * k, h: w.h * k })), 8, W, H, style({ followZoom: '600' }), k).stops[1]!.shot.zoom * k; assert.ok(Math.abs(stop(0.5) / stop(1) - 0.5) < 0.05);
+});
+test('flying through is a choice, not the usual way', () => { for (const s of Object.values(FOLLOWS)) assert.ok(!('followFly' in s)); assert.equal(film(TIMES, 10).f.fly, false); });

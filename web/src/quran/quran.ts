@@ -146,7 +146,7 @@ class Quran {
       info.wbw ? this.loadWords(info.wbw) : null,
     ]);
   });
-  private readonly loadWords = once(async (lang: string): Promise<void> => {
+  readonly loadWords = once(async (lang: string): Promise<void> => {
     const f = await gz<{ lang: string; ayahs: { w?: string[] }[] }>(`data/translations/wbw-${lang}.gz.bin`);
     if (f.lang !== lang || f.ayahs?.length !== AYAHS) throw new Error('The word meanings failed their check.');
     this.words.set(lang, f.ayahs);
@@ -264,6 +264,15 @@ class Quran {
     own.forEach((x, k) => { if (x.last >= from && x.first <= to) out[Math.min(to, Math.max(from, x.index)) - from] = w[k] ?? ''; });
     return out;
   }
+  /** Is this language's word list here? If not it is fetched, and drawn once it has come (as the fonts are). */
+  wordsReady(lang: string): boolean {
+    if (this.words.has(lang)) return true;
+    if (!this.asked.has(lang)) { this.asked.add(lang); this.loadWords(lang).then(() => { fonts.version++; fonts.onload.forEach(f => f()); }, () => setTimeout(() => this.asked.delete(lang), 5000)); }
+    return false;
+  }
+  private readonly asked = new Set<string>();
+  /** What each word of the caption means, with or without a translation. */
+  wordMeanings(c: Caption, lang: string): string[] | null { const r = c.kind === CapKind.Silence ? null : this.range(c); return r ? this.meaning(lang, r.s, r.a, r.from, r.to) : null; }
   /** The caption's translation line. glosses = it is made of one meaning per word; meanings = what each word of a sentence means. */
   line(c: Caption, id: number): { text: string; glosses: string[] | null; meanings: string[] | null } {
     const none = { text: '', glosses: null, meanings: null }, info = this.translation(id), r = this.range(c), texts = this.texts.get(id);

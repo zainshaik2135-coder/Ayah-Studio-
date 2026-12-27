@@ -24,7 +24,8 @@ function go(a: Shot, b: Shot, k: number): Shot {
   const s = between(a, b, k), z = Math.min(a.zoom, b.zoom), far = clamp(Math.hypot((b.x - a.x) * z, (b.y - a.y) * z) - 0.7, 0, 1);
   return { ...s, zoom: Math.max(1, s.zoom * (1 - 0.38 * far * Math.sin(Math.PI * k))) };
 }
-export function planOf(words: readonly Word[], length: number, W: number, H: number, e: Effect): Plan {
+/** size = how large the user made the text (1 = usual): the camera leaves it that large on the screen, it does not zoom it away. */
+export function planOf(words: readonly Word[], length: number, W: number, H: number, e: Effect, size = 1): Plan {
   const by = e.raw('followBy'), many = by === FOLLOW_BY[1] ? 2 : by === FOLLOW_BY[2] ? 3 : 1, lines = by === FOLLOW_BY[3];
   // Words with one start are one recited word; then as many as asked for, never across a line.
   let groups: { from: number; to: number; start: number; count: number }[] = [];
@@ -42,7 +43,7 @@ export function planOf(words: readonly Word[], length: number, W: number, H: num
   }
   const stops = groups.map(({ from, to, start }): Stop => {
     const part = words.slice(from, to + 1), x0 = Math.min(...part.map(w => w.x)), x1 = Math.max(...part.map(w => w.x + w.w)), y0 = Math.min(...part.map(w => w.y)), y1 = Math.max(...part.map(w => w.y + w.h));
-    const zoom = Math.max(1, Math.min(e.num('followZoom') / 100, (W * WIDE) / Math.max(1, x1 - x0), (H * HIGH) / Math.max(1, y1 - y0)));
+    const own = (W * 0.94) / Math.max(1, x1 - x0), zoom = Math.max(Math.min(1, own), Math.min(own, e.num('followZoom') / 100, (W * WIDE * size) / Math.max(1, x1 - x0), (H * HIGH * size) / Math.max(1, y1 - y0)));
     return { from, to, start, shot: { x: (x0 + x1) / 2 / W, y: (y0 + y1) / 2 / H + (0.5 - EYE) / zoom, zoom, angle: 0 } };
   });
   const a = e.num('followStart'), b = e.num('followEnd'), k = a + b > length * 0.5 ? (length * 0.5) / (a + b) : 1;
@@ -73,7 +74,7 @@ export function lookAt(p: Plan, t: number, words: number): Look | null {
 }
 /** Ready styles: they only set the settings. */
 export const FOLLOWS: Record<string, Record<string, string>> = {
-  Film: { followZoom: '600', followMove: 'Film camera', followLine: 'On', followOthers: 'Come when recited', followBack: 'Moves with the text', followDepth: '80', followNext: 'Fly through', followBlur: '60', followEnd: '1', followTr: 'Hidden' },
+  Film: { followZoom: '600', followMove: 'Film camera', followLine: 'On', followOthers: 'Come when recited', followBack: 'Moves with the text', followDepth: '80', followWords: 'On', followBlur: '60', followEnd: '1', followTr: 'Hidden' },
   Calm: { followZoom: '220', followBy: '2 words', followMove: 'Smooth', followStart: '1', followEnd: '1', followOthers: 'Dimmed', followBack: 'Still', followTr: 'At the bottom' },
   Focus: { followZoom: '320', followBy: 'Every word', followMove: 'Smooth', followStart: '0.6', followEnd: '0.8', followOthers: 'Hidden', followBack: 'A little depth', followTr: 'Meaning of the word' },
   Energetic: { followZoom: '300', followBy: 'Every word', followMove: 'Quick', followStart: '0', followEnd: '0.5', followOthers: 'Blurred', followBack: 'A little depth', followTr: 'Hidden' },
@@ -85,30 +86,30 @@ export const followName = (e: Effect): string => (e.raw('follow') !== 'On' ? 'Of
 // camera pushes in slowly, glides along with the reciter and pulls back at the end, never standing; words come as they are
 // said and stay; the background goes along (75-90 % as far); from phrase to phrase it flies through the letters.
 interface FilmKey { t: number; /** Middle (parts of the canvas) and ln(zoom). */ v: [number, number, number] }
-export interface Film { keys: FilmKey[]; /** When each word begins to come. */ come: number[]; /** The caption before and after touch this one: the camera flies from one to the next. */ joined: [boolean, boolean]; /** How it comes in here and into the next one: true = the new words come from the front. */ front: [boolean, boolean]; fly: boolean; depth: number; blur: number; mid: number; half: number; first: number }
+export interface Film { keys: FilmKey[]; /** When each word begins to come. */ come: number[]; /** The caption before and after touch this one: the camera flies from one to the next. */ joined: [boolean, boolean]; /** How it comes in here and into the next one: true = the new words come from the front. */ front: [boolean, boolean]; fly: boolean; depth: number; blur: number; mid: number; half: number; first: number; eye: [number, number] }
 /** Seconds of a flight; a word starts to come this long before it is said. */
 export const FLIGHT = 0.5;
 const EARLY = 0.32, SETTLE = 0.2;
-export interface Around { before: boolean; after: boolean; /** Which caption this is, counted. */ turn: number }
+export interface Around { before: boolean; after: boolean; /** Which caption this is, counted. */ turn: number; /** The user's text size (1 = usual), the part of the width it may fill, and where its middle stands on the screen. */ size?: number; width?: number; eye?: [number, number] }
 export function filmOf(words: readonly Word[], all: { x: number; w: number }, length: number, W: number, H: number, e: Effect, near: Around): Film {
   const cap = e.num('followZoom') / 100, tall = Math.max(1, ...words.map(w => w.h)), wide = (a: number, b: number) => { const q = words.slice(a, b + 1), x0 = Math.min(...q.map(w => w.x)), x1 = Math.max(...q.map(w => w.x + w.w)); return { x0, x1, w: x1 - x0 }; };
-  const best = Math.min(cap, (H * 0.5) / tall), keys: FilmKey[] = [], mid = (q: { x0: number; x1: number }) => (q.x0 + q.x1) / 2 / W, y = words.length ? (Math.min(...words.map(w => w.y)) + Math.max(...words.map(w => w.y + w.h))) / 2 / H : 0.5;
+  const size = near.size ?? 1, room = W * (near.width ?? 0.86), best = Math.min(cap, (H * 0.5) / (tall / size)), keys: FilmKey[] = [], mid = (q: { x0: number; x1: number }) => (q.x0 + q.x1) / 2 / W, y = words.length ? (Math.min(...words.map(w => w.y)) + Math.max(...words.map(w => w.y + w.h))) / 2 / H : 0.5;
   const put = (t: number, x: number, zoom: number) => { const last = keys.at(-1); if (last && t - last.t < 0.12) { last.v = [x, y, Math.log(Math.max(0.05, zoom))]; return; } keys.push({ t, v: [x, y, Math.log(Math.max(0.05, zoom))] }); };
   const back = Math.min(e.num('followEnd'), length * 0.45);
   words.forEach((w, k) => {
     if (k && Math.abs(words[k - 1]!.start - w.start) < 1e-6 && k + 1 < words.length && Math.abs(words[k + 1]!.start - w.start) < 1e-6) return;
     // The word at the left, the word before it always too, and as much more as stays large. No choice between numbers of words:
     // it would fall differently in a small preview and in the file.
-    const right = words[0]!.x + words[0]!.w, win = Math.max(k ? wide(k - 1, k).w : Math.max(w.w * 1.25, wide(0, Math.min(1, words.length - 1)).w), (W * 0.86) / best), q = { x0: w.x, x1: Math.min(right, w.x + win) }, zoom = (W * 0.86) / win, at = k ? w.start + SETTLE : 0, next = words[k + 1]?.start ?? length - back;
+    const right = words[0]!.x + words[0]!.w, win = Math.max(k ? wide(k - 1, k).w : Math.max(w.w * 1.25, wide(0, Math.min(1, words.length - 1)).w), 0) / size, zoom = Math.min((W * 0.94) / Math.max(1, w.w), room / Math.max(win, room / best)), q = { x0: w.x, x1: Math.min(right, w.x + room / zoom) }, at = k ? w.start + SETTLE : 0, next = words[k + 1]?.start ?? length - back;
     if (at > length - 0.1) return;
     put(at, mid(q), k ? zoom : zoom * 0.7);
     if (next - at > 1.3) put(next - 0.3, mid(q), zoom * (k ? 1.1 : 1)); // a long word: it goes on pushing in
   });
   const line = { x0: all.x, x1: all.x + all.w }, last = keys.at(-1);
-  if (words.length > 1 && back > 0.25 && last) { const from = Math.max(last.t + 0.1, length - back); if (length - from > 0.25) { if (from - last.t > 0.5) put(from, last.v[0], Math.exp(last.v[2]) * 1.03); const near = Math.exp(last.v[2]), zoom = Math.max(near * 0.4, Math.min(best, (W * 0.86) / Math.max(1, all.w))), seen = (W * 0.86) / zoom; put(length, (seen < line.x1 - line.x0 ? line.x0 + seen / 2 : (line.x0 + line.x1) / 2) / W, zoom); } } // a very long line: its end, never tiny
+  if (words.length > 1 && back > 0.25 && last) { const from = Math.max(last.t + 0.1, length - back); if (length - from > 0.25) { if (from - last.t > 0.5) put(from, last.v[0], Math.exp(last.v[2]) * 1.03); const near = Math.exp(last.v[2]), zoom = Math.max(near * 0.4, Math.min(best, room / Math.max(1, all.w / size), (W * 0.94) / Math.max(1, ...words.map(w => w.w)))), seen = room / zoom; put(length, (seen < line.x1 - line.x0 ? line.x0 + seen / 2 : (line.x0 + line.x1) / 2) / W, zoom); } } // a very long line: its end, never tiny
   if (keys.length === 1) keys.push({ t: Math.max(length, 0.2), v: [keys[0]!.v[0], keys[0]!.v[1], keys[0]!.v[2] + 0.25] });
-  const xs = keys.map(k => k.v[0]), lo = Math.min(...xs), hi = Math.max(...xs), fly = e.raw('followNext') === 'Fly through';
-  return { keys, come: words.map((w, i) => (i ? w.start - EARLY : -1)), joined: [near.before, near.after], front: [near.turn % 2 === 1, near.turn % 2 === 0], fly, depth: e.raw('followBack') === 'Still' ? 0 : e.raw('followBack') === 'A little depth' ? 0.2 : e.num('followDepth') / 100, blur: e.num('followBlur') / 100, mid: (lo + hi) / 2, half: Math.max(0.02, (hi - lo) / 2), first: keys[0]!.v[2] };
+  const xs = keys.map(k => k.v[0]), lo = Math.min(...xs), hi = Math.max(...xs), fly = e.raw('followFly') === 'On';
+  return { keys, come: words.map((w, i) => (i ? w.start - EARLY : -1)), joined: [near.before, near.after], front: [near.turn % 2 === 1, near.turn % 2 === 0], fly, depth: e.raw('followBack') === 'Still' ? 0 : e.raw('followBack') === 'A little depth' ? 0.2 : e.num('followDepth') / 100, blur: e.num('followBlur') / 100, mid: (lo + hi) / 2, half: Math.max(0.02, (hi - lo) / 2), first: keys[0]!.v[2], eye: near.eye ?? [0.5, 0.5] };
 }
 /** Through all keyframes without ever standing or shooting past one (monotone cubic). */
 function through(keys: readonly FilmKey[], t: number): [number, number, number] {
@@ -129,14 +130,14 @@ function through(keys: readonly FilmKey[], t: number): [number, number, number] 
 export function filmAt(f: Film, length: number, t: number): Look {
   const [x, y, z] = through(f.keys, clamp(t, 0, length)), lit = f.come.map(c => ease('Smooth', (t - c) / EARLY));
   let grow = 0, alpha = 1;
-  if (t < FLIGHT) { const k = 1 - (1 - t / FLIGHT) ** 2; if (f.fly && f.joined[0]) { grow += (f.front[0] ? 1.5 : -0.75) * (1 - k); alpha *= ease('Smooth', t / (FLIGHT * 0.6)); } else { grow -= 0.22 * (1 - k); alpha *= ease('Smooth', t / 0.35); } }
+  if (t < FLIGHT) { const k = 1 - (1 - t / FLIGHT) ** 2; if (f.fly && f.joined[0]) { grow += (f.front[0] ? 1.5 : -0.75) * (1 - k); alpha *= ease('Smooth', t / (FLIGHT * 0.6)); } } // else the caption's own transition brings it (Captions > Transition)
   const over = t - length;
   if (f.fly && f.joined[1]) { if (over > 0) { const k = clamp(over / FLIGHT, 0, 1); grow += f.front[1] ? -0.7 * ease('Smooth', k) : 1.9 * k * k + 0.25 * k; alpha *= 1 - ease('Smooth', f.front[1] ? k * 1.3 : (k - 0.25) / 0.7); } }
-  else if (over > -0.3 && !f.joined[1]) alpha *= clamp(-over / 0.3, 0, 1);
-  return { shot: { x, y, zoom: Math.exp(z + grow), angle: 0 }, on: 1, lit, stop: 0, change: 1, alpha };
+  const zoom = Math.exp(z + grow);
+  return { shot: { x: x - (f.eye[0] - 0.5) / zoom, y: y - (f.eye[1] - 0.5) / zoom, zoom, angle: 0 }, on: 1, lit, stop: 0, change: 1, alpha };
 }
 /** The view of the background that belongs to the camera on the text: it goes the same way, a little less far, and never past its edge. */
 export function behind(f: Film, s: Shot): Shot {
   const zoom = clamp(1.28 * Math.exp((Math.log(s.zoom) - f.first) * f.depth * 0.8), 1.06, 3.4), room = 0.5 - 0.5 / zoom, go = Math.min(room, (f.depth * s.zoom * f.half) / zoom);
-  return f.depth <= 0 ? { ...WHOLE } : { x: 0.5 + clamp((s.x - f.mid) / f.half, -1, 1) * go, y: 0.5, zoom, angle: 0 };
+  return f.depth <= 0 ? { ...WHOLE } : { x: 0.5 + clamp((s.x + (f.eye[0] - 0.5) / s.zoom - f.mid) / f.half, -1, 1) * go, y: 0.5, zoom, angle: 0 };
 }

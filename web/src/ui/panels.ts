@@ -441,19 +441,34 @@ class MotionTiles {
 const fieldIn = (d: EffectDef, key: string): Field => d.fields.find(f => f.key === key)!;
 let leaving = false;
 export class TransitionPanel extends Panel {
-  private readonly tiles = new MotionTiles(TRANSITIONS, o => { this.write(leaving ? 'out' : 'in', o, true); this.h.play(leaving ? 'out' : 'in'); });
+  private readonly tiles = new MotionTiles(TRANSITIONS, o => { this.fly(false); this.write(leaving ? 'out' : 'in', o, true); this.h.play(leaving ? 'out' : 'in'); });
+  /** Only with the film camera: it flies through the letters into the next caption, instead of In and Out. */
+  private readonly flyG = el<'canvas'>('canvas');
+  private readonly flyB = el<'button'>('button.tile', this.flyG, el('span', 'Fly through'));
+  private get camera(): Effect | null { const w = resolveEffect(this.h.doc(), 'words', this.target); return w.raw('follow') === 'On' && w.raw('followMove') === FOLLOW_MOVE[3] ? w : null; }
+  private fly(on: boolean): void { const w = this.camera; if (w && (w.raw('followFly') === 'On') !== on) this.edit('transition/fly' + on, () => writeEffect(this.h.doc(), 'words', 'followFly', on ? 'On' : 'Off', this.target), true); }
   private write(key: string, v: string, again: boolean): void { this.edit('transition/' + key, () => writeEffect(this.h.doc(), 'transition', key, v, this.target), again); }
   protected build(): void {
     if (!this.tiles) return;
     const e = resolveEffect(this.h.doc(), 'transition', this.target), side = leaving ? 'out' : 'in', time = fieldIn(TRANSITION, side + 'Time');
     this.body.append(choices([{ value: false, label: 'In' }, { value: true, label: 'Out' }], () => leaving, v => { leaving = v; this.rebuild(); }, 'tabs'), this.tiles.root);
-    this.tiles.set(side, e.raw(side));
+    const flies = this.camera?.raw('followFly') === 'On';
+    if (this.camera) { Object.assign(this.flyG, { width: 168, height: 84 }); this.flyB.type = 'button'; this.flyB.onclick = () => this.fly(!flies); this.flyB.classList.toggle('on', flies); this.tiles.root.prepend(this.flyB); } else this.flyB.remove();
+    this.tiles.set(side, flies ? '' : e.raw(side));
+    if (flies) { this.body.append(el('p.muted', 'The camera flies through the letters into the next caption. Where the reciter pauses, In and Out are used. Tap another transition to change it.')); return; }
     if (e.raw(side) === NONE) return;
     this.body.append(el('section.group', fieldRow(time, e.raw(time.key), v => { this.write(time.key, v, false); this.h.play(side); }), layerRow(e.raw('layer'), [TOGETHER, TEXT_ONLY], v => this.write('layer', v, true)),
       ...(e.raw('layer') === TEXT_ONLY ? [applyTo(e, ['arabic', 'translation'], (k, v) => this.write(k, v, true), 'Text')] : [])));
   }
-  override tick(): void { super.tick(); this.tiles.tick(this.h.playing()); }
-  protected reset(): void { resetEffect(this.h.doc(), 'transition', this.target); }
+  override tick(): void {
+    super.tick(); this.tiles.tick(this.h.playing());
+    if (!this.flyB.isConnected || this.h.playing() || !fontReady(HAFS)) return;
+    const g = this.flyG.getContext('2d')!, t = (performance.now() / 1000) % 2.2, k = Math.min(1, Math.max(0, (t - 0.7) / 0.6)), W = 168, H = 84;
+    const say = (text: string, z: number, a: number) => { if (a <= 0) return; g.save(); g.globalAlpha = a; g.translate(W / 2, H / 2); g.scale(z, z); g.font = `34px "${HAFS}"`; g.textAlign = 'center'; g.fillStyle = '#f4f4f5'; g.fillText(text, 0, 12); g.restore(); };
+    g.reset();
+    say('\u0671\u0644\u0644\u0651\u064e\u0647\u0650', 0.4 + 0.6 * k, k); say('\u0628\u0650\u0633\u06e1\u0645\u0650', Math.exp(1.9 * k * k), 1 - Math.max(0, (k - 0.25) / 0.7));
+  }
+  protected reset(): void { resetEffect(this.h.doc(), 'transition', this.target); this.fly(false); }
 }
 type WordSide = 'appear' | 'highlight' | 'leave' | 'follow';
 let wordSide: WordSide = 'highlight';
@@ -502,7 +517,12 @@ export class WordPanel extends Panel {
   private readonly follows = new FollowTiles(o => this.style(o));
   /** A ready style of the follow camera: all of its settings at once. */
   private style(name: string): void {
-    this.edit('words/follow' + name, () => { for (const [k, v] of Object.entries({ follow: name === 'Off' ? 'Off' : 'On', ...FOLLOWS[name] })) writeEffect(this.h.doc(), 'words', k, v, this.target); }, true);
+    const doc = this.h.doc(), c = this.target;
+    this.edit('words/follow' + name, () => {
+      for (const [k, v] of Object.entries({ follow: name === 'Off' ? 'Off' : 'On', ...FOLLOWS[name] })) writeEffect(doc, 'words', k, v, c);
+      const t = resolveEffect(doc, 'transition', c);
+      if (name === 'Film' && t.raw('in') === NONE && t.raw('out') === NONE) for (const [k, v] of [['in', 'Fade'], ['inTime', '0.35'], ['out', 'Fade'], ['outTime', '0.3'], ['layer', TEXT_ONLY]] as const) writeEffect(doc, 'transition', k, v, c); // soft from caption to caption; any other under Transition
+    }, true);
     if (name !== 'Off') this.h.play('follow');
   }
   showFollow(): void { wordSide = 'follow'; }
@@ -514,9 +534,10 @@ export class WordPanel extends Panel {
     this.follows.set(now);
     if (now === 'Off') return;
     const meaning = e.raw('followTr') === 'Meaning of the word', info = quran.translation(doc.captionLook.translationId);
-    const film = e.raw('followMove') === FOLLOW_MOVE[3], moves = e.raw('followBack') === 'Moves with the text' ? ['followDepth'] : [];
-    this.body.append(el('section.group', ...(film ? ['followMove', 'followZoom', 'followBack', ...moves, 'followOthers', 'followNext', 'followBlur', 'followLine', 'followEnd', ...(info ? ['followTr'] : [])] : ['followMove', 'followZoom', 'followBy', 'followOthers', 'followStart', 'followEnd', 'followBack', ...(info ? ['followTr'] : [])]).map(k => fieldRow(film && k === 'followTr' ? { ...fieldIn(WORDS, k), options: ['At the bottom', 'Hidden'] } : !film && k === 'followBack' ? { ...fieldIn(WORDS, k), options: ['Still', 'A little depth'] } : fieldIn(WORDS, k), e.raw(k), (v, again) => { this.write(k, v, again); if (again) this.h.play('follow'); })),
-      ...(meaning && info && !info.wbw ? [el('p.muted', 'This translation has no meanings for single words: its whole line stands at the bottom.')] : []), el('div.pills', button('Watch', () => this.h.play('follow'), '', 'play'))));
+    const words = ['followWords', ...(e.raw('followWords') === 'On' ? ['followWordLang', 'followWordSize'] : [])], film = e.raw('followMove') === FOLLOW_MOVE[3], moves = e.raw('followBack') === 'Moves with the text' ? ['followDepth'] : [];
+    this.body.append(el('section.group', ...(film ? ['followMove', 'followZoom', 'followBack', ...moves, 'followOthers', 'followBlur', 'followLine', 'followEnd', ...words, ...(info ? ['followTr'] : [])] : ['followMove', 'followZoom', 'followBy', 'followOthers', 'followStart', 'followEnd', 'followBack', ...words, ...(info ? ['followTr'] : [])]).map(k => fieldRow(film && k === 'followTr' ? { ...fieldIn(WORDS, k), options: ['At the bottom', 'Hidden'] } : !film && k === 'followBack' ? { ...fieldIn(WORDS, k), options: ['Still', 'A little depth'] } : fieldIn(WORDS, k), e.raw(k), (v, again) => { this.write(k, v, again); if (again) this.h.play('follow'); })),
+      ...(meaning && info && !info.wbw ? [el('p.muted', 'This translation has no meanings for single words: its whole line stands at the bottom.')] : []),
+      el('p.muted', 'How one caption changes into the next: Transition.'), el('div.pills', button('Watch', () => this.h.play('follow'), '', 'play'))));
   }
   private write(key: string, v: string, again: boolean): void { this.edit('words/' + key, () => writeEffect(this.h.doc(), 'words', key, v, this.target), again); }
   protected build(): void {

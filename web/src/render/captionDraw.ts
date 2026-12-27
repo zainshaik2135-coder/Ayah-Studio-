@@ -7,7 +7,7 @@ import { FOLLOW_MOVE, filmOf, lookAt, planOf, type Look, type Plan } from '../ru
 import { ALIGN, AY_PLACE, AY_WHEN, BASMALA, BRACKETS, CAPS, NUM_PLACE, POSITION, SIGN, ayahNumber, fontKey, look, resolveStyle, trNumber, type Values } from '../rules/style.ts';
 import { isMoved, placeOf, thingPose } from '../rules/moves.ts';
 import { projectEnd } from '../rules/timeline.ts';
-import { ELEMENT_LABEL, elementShows, surahOf } from '../rules/effects.ts';
+import { ELEMENT_LABEL, elementShows, surahOf, wordLang } from '../rules/effects.ts';
 import { Motions, tokens, translationStarts, wordsOfTokens, type Motion, type Pose, type Side } from '../rules/motion.ts';
 import { BRACKET_FONT, COMMON, NUMBERS, fontReady, fonts, gapEm, nameFont, nameText, quran, scriptOf, translationFont, type Run } from '../quran/quran.ts';
 
@@ -19,7 +19,7 @@ interface Orn { text: string; size: number; x: number; base: number }
 /** The brackets of an item: pair, size and space (px at full size), up (px). */
 interface Wrap { left: string; right: string; size: number; gap: number; up: number; /** Middle over the base line. */ mid: number }
 interface Block { /** Everything it draws, with what stands apart from it. */ reach: Rect; /** Brackets around all of it, and a number at a place of its own. */ sides: Orn[]; free: Piece | null; rect: Rect; pieces: Piece[]; size: number; opacity: number; style: Values; rtl: boolean; spacing: number }
-export interface Layout { ar: Block; tr: Block | null; canvas: [number, number]; placement: Placement; starts: number[]; trStarts: number[]; motions: Motions; caption: Caption; /** The camera that follows the words; `says` = what the words of each stop mean. */ follow: Plan | null; says: (Block | null)[] }
+export interface Layout { ar: Block; tr: Block | null; canvas: [number, number]; placement: Placement; starts: number[]; trStarts: number[]; motions: Motions; caption: Caption; /** The camera that follows the words; `says` = what the words of each stop mean. */ follow: Plan | null; says: (Block | null)[]; under: Under[]; /** The drawn words on the canvas. */ seen: { x: number; y: number; w: number; h: number }[] }
 
 const probe = new OffscreenCanvas(8, 8).getContext('2d')!;
 const SPACING = 'letterSpacing' in probe;
@@ -91,9 +91,9 @@ export function layoutCaption(doc: ProjectDocument, c: Caption, W: number, H: nu
   runs = runs.flatMap(r => (r.marker ? numbered(r) : [r]));
 
   const box = (s: Values, x: number, y: number) => { const b = s.on('textBox') ? s.num('textBoxPadding') * u : 0; return { x: x * u + b, y: y * u + b }; };
-  const build = (items: Item[], s: Values, width: number, pad: { x: number; y: number }, rtl: boolean, spacing: number, base: number): Block => {
+  const build = (items: Item[], s: Values, width: number, pad: { x: number; y: number }, rtl: boolean, spacing: number, base: number, more = 0): Block => {
     const colour = s.raw('color'), number = s.on('numberColorOn') ? s.raw('numberColor') : colour;
-    const f = flow(items, Math.max(8, width - pad.x * 2), Number(s.raw('maxLines')) || 0, s.on('italic'), spacing, s.num('lineSpacing') / 100, s.raw('lineAlign'), rtl, i => i.colour ?? (i.marker ? number : colour));
+    const f = flow(items, Math.max(8, width - pad.x * 2), Number(s.raw('maxLines')) || 0, s.on('italic'), spacing, s.num('lineSpacing') / 100 + more, s.raw('lineAlign'), rtl, i => i.colour ?? (i.marker ? number : colour));
     for (const q of f.pieces) { q.x += pad.x; q.tx += pad.x; q.y += pad.y; for (const n of q.orns) { n.x += pad.x; n.base += pad.y; } }
     return { reach: { x: 0, y: 0, w: 0, h: 0 }, sides: [], free: null, rect: { x: 0, y: 0, w: width, h: f.height + pad.y * 2 }, pieces: f.pieces, size: base * f.fit, opacity: s.num('opacity') / 100, style: s, rtl, spacing: spacing * f.fit };
   };
@@ -120,7 +120,26 @@ export function layoutCaption(doc: ProjectDocument, c: Caption, W: number, H: nu
     if (closes) put(plain.at(-1)!, ayL, plain.length === 1 && opens ? ayR : '');
   }
   const w = motions.words, film = filmOn(doc, c, w), line1 = film && w.raw('followLine') === 'On';
-  const A = build(items, ar, line1 ? 1e6 : Math.max(20 * u, p.width * W), box(ar, 10, 6), true, 0, size);
+  // Follow camera: what each word means, right under it. The words stand as far apart as their meanings need.
+  const info = quran.translation(doc.captionLook.translationId), lang = wordLang(w.raw('followWordLang'), info?.wbw), said = w.raw('follow') === 'On' && w.raw('followWords') === 'On' && quran.wordsReady(lang) ? quran.wordMeanings(c, lang) : null, small = (size * 0.21 * w.num('followWordSize')) / 100;
+  const face = wordFont(tr, lang), tongue = said ? [face, translationFont(fontKey(tr.raw('font'), WORD_FONT[lang] ?? 'latin'), false)].find(f => fontReady(f)) ?? 'sans-serif' : '', means: { lines: string[]; w: number }[] = [];
+  if (said) {
+    const units = quran.units(c, script), wide = (t: string) => { probe.font = fontOf(tongue, small, tr.on('italic')); return probe.measureText(t).width; };
+    let k = 0;
+    for (const i of items) {
+      if (i.marker) continue;
+      const [a, b] = units[k++] ?? [0, -1], text = [...new Set(said.slice(a, b + 1))].filter(Boolean).join(' '), parts = tokens(text);
+      probe.font = fontOf(i.font, i.size);
+      const own = probe.measureText(i.text).width;
+      let lines = text ? [text] : [];
+      if (parts.length > 1 && wide(text) > own * 1.15) { let at = 1; for (let n = 1; n < parts.length; n++) if (Math.max(wide(parts.slice(0, n).join(' ')), wide(parts.slice(n).join(' '))) < Math.max(wide(parts.slice(0, at).join(' ')), wide(parts.slice(at).join(' ')))) at = n; lines = [parts.slice(0, at).join(' '), parts.slice(at).join(' ')]; }
+      const most = Math.max(0, ...lines.map(wide));
+      means.push({ lines, w: most });
+      i.gap = Math.max(i.gap, (most + small * 0.9 - own) / 2);
+    }
+  }
+  const deep = means.length ? small * 1.2 * Math.max(...means.map(x => x.lines.length)) + small * 0.5 : 0;
+  const A = build(items, ar, line1 ? 1e6 : Math.max(20 * u, p.width * W), box(ar, 10, 6), true, 0, size, deep / size);
   if (line1) { // one long line: it reaches past the picture, the camera goes along it
     const pad = box(ar, 10, 6).x, x0 = Math.min(...A.pieces.map(q => q.x)) - pad, x1 = Math.max(...A.pieces.map(q => q.x + q.w)) + pad;
     for (const q of A.pieces) { q.x -= x0; q.tx -= x0; for (const n of q.orns) n.x -= x0; }
@@ -128,7 +147,7 @@ export function layoutCaption(doc: ProjectDocument, c: Caption, W: number, H: nu
   }
 
   // The translation.
-  const info = quran.translation(doc.captionLook.translationId), line = info && tr.on('show') ? quran.line(c, info.id) : null;
+  const line = info && tr.on('show') ? quran.line(c, info.id) : null;
   let T: Block | null = null, trStarts: number[] = [];
   const e = wordEdges(c), ends = wordEnds(c, e), starts = runs[0]?.basmala ? [0] : quran.units(c, script).map(([from]) => e[from]! - e[0]!).slice(0, words);
   if (info && line?.text) {
@@ -177,22 +196,25 @@ export function layoutCaption(doc: ProjectDocument, c: Caption, W: number, H: nu
     b.reach = r;
   }
   // The follow camera goes by real word times only: evenly shared ones would show the wrong word.
-  const plain = A.pieces.filter(q => !q.marker), seen = plain.map((q, i) => ({ x: A.rect.x + q.x, y: A.rect.y + q.y + q.base - q.size * 0.95, w: q.w, h: q.size * 1.45, line: q.line, start: starts[i]! })), length = c.end - c.start;
+  const plain = A.pieces.filter(q => !q.marker), seen = plain.map((q, i) => ({ x: A.rect.x + q.x, y: A.rect.y + q.y + q.base - q.size * 0.95, w: q.w, h: q.size * 1.45 + deep, line: q.line, start: starts[i]! })), length = c.end - c.start;
+  const under: Under[] = means.length === plain.length ? plain.map((q, i) => { const f = q.size / size; return { lines: means[i]!.lines, x: A.rect.x + q.x + q.w / 2, y: A.rect.y + q.y + q.base + q.size * 0.62 + small * f, px: small * f, font: tongue, rtl: lang === 'ur' }; }) : [];
+  const made = p.scale * (ar.num('size') / 100); // the user's own text size
   let follow: Plan | null = null;
   if (w.raw('follow') === 'On' && (timed(c) || wordCount(c) < 2) && plain.length > 0 && plain.length === starts.length) {
-    if (!film) follow = planOf(seen, length, W, H, w);
+    if (!film) follow = planOf(seen, length, W, H, w, made);
     else {
       const all = spoken(doc, c.mediaId), n = all.indexOf(c), before = all[n - 1], after = all[n + 1], x0 = Math.min(...A.pieces.map(q => q.x)), x1 = Math.max(...A.pieces.map(q => q.x + q.w)), too = (x?: Caption) => !!x && filmOn(doc, x);
-      follow = { stops: [], length, first: 0, last: 0, move: w.raw('followMove'), film: filmOf(seen, { x: A.rect.x + x0, w: x1 - x0 }, length, W, H, w, { before: too(before) && c.start - before!.end < JOIN, after: too(after) && after!.start - c.end < JOIN, turn: Math.max(0, n) }) };
+      follow = { stops: [], length, first: 0, last: 0, move: w.raw('followMove'), film: filmOf(seen, { x: A.rect.x + x0, w: x1 - x0 }, length, W, H, w, { before: too(before) && c.start - before!.end < JOIN, after: too(after) && after!.start - c.end < JOIN, turn: Math.max(0, n), size: made, width: Math.min(0.98, p.width * 0.956), eye: [p.centerX, (A.rect.y + (A.rect.h - deep) / 2) / H] }) };
     }
   }
   let says: (Block | null)[] = [];
-  if (follow?.stops.length && info && T && w.raw('followTr') === 'Meaning of the word' && line?.meanings) {
+  if (follow?.stops.length && info && T && w.raw('followTr') === 'Meaning of the word' && (line?.meanings ?? line?.glosses)) {
+    const each = (line.meanings ?? line.glosses)!;
     const units = quran.units(c, script), base = side * 0.06 * (tr.num('size') / 100), family = T.pieces.find(q => !q.marker)!.font;
     probe.font = fontOf(family, base, tr.on('italic'));
     const space = probe.measureText(' ').width / 2;
     says = follow.stops.map(s => {
-      const at = units.slice(s.from, s.to + 1).flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, k) => a + k)), text = [...new Set(at)].map(k => line.meanings![k] ?? '').filter(Boolean).join(' ');
+      const at = units.slice(s.from, s.to + 1).flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, k) => a + k)), text = [...new Set(at)].map(k => each[k] ?? '').filter(Boolean).join(' ');
       if (!text) return null;
       const b = build(tokens(text).map(t => ({ text: t, font: family, size: base, gap: space, marker: false, glued: false })), tr, W * 0.86, box(tr, 6, 0), info.rtl, 0, base);
       at0(b, W / 2, H * LOW);
@@ -200,8 +222,19 @@ export function layoutCaption(doc: ProjectDocument, c: Caption, W: number, H: nu
     });
     if (!says.some(Boolean)) says = [];
   }
-  return { ar: A, tr: T, canvas: [W, H], placement: p, starts, trStarts, motions, caption: c, follow, says };
+  return { ar: A, tr: T, canvas: [W, H], placement: p, starts, trStarts, motions, caption: c, follow, says, under, seen };
 }
+/** Where the words the film camera shows now stand on the canvas; null = none, or another camera. */
+export function filmRect(l: Layout, local: number | null): Rect | null {
+  const look = l.follow?.film && motionOf(l, local)?.follow, [W, H] = l.canvas;
+  if (!look) return null;
+  const at = l.seen.filter((_, i) => look.lit[i]! > 0.4).map(q => ({ x0: W / 2 + (q.x - look.shot.x * W) * look.shot.zoom, x1: W / 2 + (q.x + q.w - look.shot.x * W) * look.shot.zoom, y0: H / 2 + (q.y - look.shot.y * H) * look.shot.zoom, y1: H / 2 + (q.y + q.h - look.shot.y * H) * look.shot.zoom })).filter(q => q.x1 > 0 && q.x0 < W);
+  if (!at.length) return null;
+  const x = Math.max(0, Math.min(...at.map(q => q.x0))), y = Math.max(0, Math.min(...at.map(q => q.y0))), r = Math.min(W, Math.max(...at.map(q => q.x1))), b = Math.min(H, Math.max(...at.map(q => q.y1)));
+  return { x, y, w: Math.max(1, r - x), h: Math.max(1, b - y) };
+}
+/** The meaning of a drawn word: its lines, their middle and first base line on the canvas. */
+interface Under { lines: string[]; x: number; y: number; px: number; font: string; rtl: boolean }
 /** The film camera moves through this caption (it needs its word times): then a paused preview shows its picture too. */
 export function filmOn(doc: ProjectDocument, c: Caption, w = new Motions(doc, c).words): boolean { return w.raw('follow') === 'On' && w.raw('followMove') === FOLLOW_MOVE[3] && c.kind !== CapKind.Silence && (timed(c) || wordCount(c) < 2); }
 /** Captions this close follow on each other without a break. */
@@ -349,15 +382,37 @@ function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion
 export function motionOf(l: Layout, local: number | null): Motion | null {
   if (local === null || !(l.motions.any || l.follow)) return null;
   const m = l.motions.at(local, l.caption.end - l.caption.start, l.starts, l.trStarts), look = l.follow && lookAt(l.follow, local, l.starts.length);
+  if (l.follow?.film?.fly && (local < (l.caption.end - l.caption.start) / 2 ? l.follow.film.joined[0] : l.follow.film.joined[1])) m.arabic = REST_POSE; // it flies instead
   if (look) m.follow = l.follow!.film || l.motions.words.raw('followOthers') !== 'Come when recited' ? look : { ...look, lit: look.lit.map((v, i) => (i < l.follow!.stops[look.stop]!.from ? 1 : v)) };
   return m;
 }
 export const motionKey = (m: Motion | null): string => (m ? JSON.stringify(m, (_, v) => (typeof v === 'number' ? Math.round(v * 500) / 500 : v)) : 'rest');
+const WORD_FONT: Record<string, string> = { ur: 'urdu', bn: 'bengali' };
+export const wordFont = (tr: Values, lang: string): string => translationFont(fontKey(tr.raw('font'), WORD_FONT[lang] ?? 'latin'), tr.on('bold'));
 export function drawArabic(ctx: Ctx, l: Layout, m: Motion | null): void {
-  const f = m?.follow, [W, H] = l.canvas;
+  const f = m?.follow, [W, H] = l.canvas, film = l.follow?.film, own = m?.arabic ?? REST_POSE, others = l.motions.words.raw('followOthers');
   ctx.save();
+  // The film camera: a transition moves what is on the screen, not the middle of a line that may be far away.
+  if (f && film && !pose(ctx, own, Math.min(W, H) * 0.12, film.eye[0] * W, film.eye[1] * H)) { ctx.restore(); return; }
   if (f) { ctx.translate(W / 2, H / 2); ctx.scale(f.shot.zoom, f.shot.zoom); ctx.translate(-f.shot.x * W, -f.shot.y * H); ctx.globalAlpha *= f.alpha ?? 1; } // written anew at its size: always sharp
-  drawBlock(ctx, l.ar, m?.arabic ?? REST_POSE, m?.ar ?? null, m, l.canvas, f ?? null, l.motions.words.raw('followOthers'), !!l.tr && l.motions.words.raw('followTr') !== 'Hidden');
+  drawBlock(ctx, l.ar, f && film ? REST_POSE : own, m?.ar ?? null, m, l.canvas, f ?? null, others, !!l.tr && l.motions.words.raw('followTr') !== 'Hidden');
+  if (l.under.length) { // the meanings go with their words
+    const s = l.tr?.style ?? l.ar.style, near = f?.shot.zoom ?? 1, u = H / 640, shadow = s.on('shadowOn') ? { colour: s.raw('shadowColor'), blur: s.num('shadowBlur') * u * near, d: s.num('shadowDistance') * u * near } : null;
+    if (!(f && film)) ctx.globalAlpha *= own.alpha;
+    l.under.forEach((q, i) => {
+      const lit = f ? f.lit[i] ?? 1 : 1, a = !f || others === 'Normal' ? 1 : others === 'Dimmed' ? 1 - 0.74 * f.on * (1 - lit) : 1 - f.on * (1 - lit);
+      if (a <= 0.004 || !q.lines.length) return;
+      q.lines.forEach((text, n) => {
+        ctx.font = fontOf(q.font, q.px, s.on('italic'));
+        const w = ctx.measureText(text).width, y = q.y + n * q.px * 1.2;
+        if (f && outside(f, q.x - w / 2, y - q.px, w, q.px * 1.3, q.px, l.canvas)) return;
+        ctx.save();
+        ctx.globalAlpha *= a;
+        glyphs(ctx, { text, font: q.font, size: q.px, x: q.x - w / 2, tx: q.x - w / 2, y: y - q.px, w, h: q.px * 1.3, base: q.px, gapL: 0, gapR: 0, line: 0, colour: s.raw('color'), marker: false, orns: [], alpha: s.num('opacity') / 100 }, { ...l.ar, style: s, rtl: q.rtl, spacing: 0 }, s.raw('color'), shadow, u);
+        ctx.restore();
+      });
+    });
+  }
   ctx.restore();
 }
 export function drawTranslation(ctx: Ctx, l: Layout, m: Motion | null): void {

@@ -8,14 +8,14 @@ import {
   AudioBufferSink, AudioSample, AudioSampleSource, BufferTarget, CanvasSink, CanvasSource, Mp4OutputFormat, Output, VideoSampleSink, canEncodeAudio,
   getFirstEncodableVideoCodec, type Input, type InputVideoTrack, type VideoSample,
 } from 'mediabunny';
-import { Backdrop, CapKind, MediaKind, clipEnd, clone, findMedia, gain, type ProjectDocument, type TimelineClip } from '../model/document.ts';
+import { Backdrop, CapKind, MediaKind, clipEnd, clone, findMedia, gain, type Caption, type ProjectDocument, type TimelineClip } from '../model/document.ts';
 import { ClipMap, activeAt, captionsOf } from '../rules/captions.ts';
 import { fontKey, resolveStyle } from '../rules/style.ts';
 import { captionClipAt, projectEnd, sourceTime, videoAt, videoSize } from '../rules/timeline.ts';
-import { effectKey, effectShows, resolveEffect } from '../rules/effects.ts';
+import { effectKey, effectShows, resolveEffect, wordLang } from '../rules/effects.ts';
 import { drawOrder } from '../rules/layers.ts';
 import { framePose } from '../rules/motion.ts';
-import { elementFonts, elementsKey, motionKey, motionOf } from '../render/captionDraw.ts';
+import { elementFonts, elementsKey, motionKey, motionOf, wordFont } from '../render/captionDraw.ts';
 import { Compositor, hides, movesByItself } from '../render/compositor.ts';
 import { BRACKET_FONT, COMMON, NUMBERS, needFonts, quran, scriptOf, translationFont } from '../quran/quran.ts';
 import { openInput, type Library, BUILT_IN } from './library.ts';
@@ -35,6 +35,8 @@ export const defaultEdge = (doc: ProjectDocument): 720 | 1080 => {
   const m = doc.videoClips.map(c => findMedia(doc, c.mediaAssetId)).find(x => x && x.pixelWidth > 0);
   return m && Math.min(m.pixelWidth, m.pixelHeight) <= 720 ? 720 : 1080;
 };
+/** The language of the meanings under the words of this caption (Follow camera), null = none. */
+function meaningsOf(doc: ProjectDocument, c: Caption, own?: string): string | null { const w = resolveEffect(doc, 'words', c); return w.raw('follow') === 'On' && w.raw('followWords') === 'On' ? wordLang(w.raw('followWordLang'), own) : null; }
 export function fontsNeeded(doc: ProjectDocument): string[] {
   const out = elementFonts(doc), info = quran.translation(doc.captionLook.translationId), script = scriptOf(doc.captionScript);
   for (const c of [...doc.videoClips, ...doc.audioClips].flatMap(x => captionsOf(doc, x.id))) {
@@ -42,6 +44,8 @@ export function fontsNeeded(doc: ProjectDocument): string[] {
     if (resolveStyle(doc, c, 'arabic').raw('basmalaStyle') === 'Calligraphy') out.push(COMMON);
     if (resolveStyle(doc, c, 'arabic').raw('ayahSign') !== "Script's sign") out.push(NUMBERS);
     if (resolveStyle(doc, c, 'arabic').raw('ayahSign') === 'Brackets' || resolveStyle(doc, c, 'arabic').on('ayBrackets') || resolveStyle(doc, c, 'translation').raw('trNumber') === 'Brackets') out.push(BRACKET_FONT);
+    const lang = meaningsOf(doc, c, info?.wbw);
+    if (lang) out.push(wordFont(resolveStyle(doc, c, 'translation'), lang));
     if (info) { const s = resolveStyle(doc, c, 'translation'); out.push(translationFont(fontKey(s.raw('font'), info.font), s.on('bold'))); }
   }
   return [...new Set(out)];
@@ -166,7 +170,7 @@ export async function exportVideo(live: ProjectDocument, lib: Library, o: Export
   const stock = await allClips(doc, lib);
   stop();
   o.progress(0, 'Loading fonts');
-  await Promise.all([quran.loadScript(scriptOf(doc.captionScript)), doc.captionLook.translationId ? quran.loadTranslation(doc.captionLook.translationId) : null]);
+  await Promise.all([quran.loadScript(scriptOf(doc.captionScript)), doc.captionLook.translationId ? quran.loadTranslation(doc.captionLook.translationId) : null, ...[...new Set([...doc.videoClips, ...doc.audioClips].flatMap(x => captionsOf(doc, x.id)).map(c => meaningsOf(doc, c, quran.translation(doc.captionLook.translationId)?.wbw)))].map(x => x && quran.loadWords(x))]);
   await Promise.all(doc.elements.filter(e => e.mediaAssetId.startsWith(BUILT_IN)).map(e => lib.builtIn(e.mediaAssetId)));
   await needFonts(fontsNeeded(doc)).catch(() => { throw new Error('A Quran font could not be downloaded. Check your internet connection and try again.'); });
   stop();

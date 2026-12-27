@@ -18,6 +18,9 @@ export interface EffectDef {
   /** Drawing order of video effects. */ slot: number; moves: boolean; sample: Record<string, string>;
   /** Shader pass: file and number. */ pass: number; node: boolean;
 }
+/** Meanings of the single words: these four languages have them (quran.com). */
+export const WORD_LANG = ['As the translation', 'English', 'Urdu', 'Bengali', 'Indonesian'];
+export const wordLang = (choice: string, translation: string | undefined): string => ['', 'en', 'ur', 'bn', 'id'][WORD_LANG.indexOf(choice)] || translation || 'en';
 const OFF_ON = ['Off', 'On'] as const, M = '';
 const pct = (key: string, label: string, def: number, min = 0, max = 100): Field => num(key, label, M, def, min, max, 1, '%');
 const colour = (hex: string, label = 'Colour', key = 'color'): Field => col(key, label, M, hex);
@@ -106,9 +109,9 @@ export const WORDS = setting('words', 'Word by word', cho('appear', 'Appear', M,
   cho('leave', 'Disappear', M, TRANSITIONS, 0), secs('leaveTime', 0.3), cho('leaveWhen', 'Timing', M, ['After each word', 'One by one'], 0),
   onAr, cho('translation', 'Translation', M, OFF_ON, 0), cho('number', 'Ayah number', M, OFF_ON, 1),
   // Follow camera (rules/follow.ts)
-  cho('follow', 'Follow camera', M, OFF_ON, 0), pct('followZoom', 'Zoom', 220, 110, 600), cho('followBy', 'Goes to', M, ['Every word', '2 words', '3 words', 'Line by line'], 1), cho('followMove', 'Movement', M, ['Smooth', 'Quick', 'Always moving', 'Film camera'], 0),
+  cho('follow', 'Follow camera', M, OFF_ON, 0), pct('followZoom', 'Zoom', 220, 30, 600), cho('followBy', 'Goes to', M, ['Every word', '2 words', '3 words', 'Line by line'], 1), cho('followMove', 'Movement', M, ['Smooth', 'Quick', 'Always moving', 'Film camera'], 0),
   num('followStart', 'Whole ayah first', M, 1, 0, 4, 0.1, ' s'), num('followEnd', 'Whole ayah at the end', M, 1, 0, 4, 0.1, ' s'), cho('followOthers', 'Other words', M, ['Normal', 'Dimmed', 'Blurred', 'Hidden', 'Come when recited'], 1),
-  cho('followBack', 'Background', M, ['Still', 'A little depth', 'Moves with the text'], 0), pct('followDepth', 'How far it goes along', 80, 10, 100), cho('followLine', 'Ayah on one line', M, OFF_ON, 0), cho('followNext', 'Into the next caption', M, ['Fade', 'Fly through'], 0), pct('followBlur', 'Motion blur', 60), cho('followTr', 'Translation', M, ['At the bottom', 'Hidden', 'Meaning of the word'], 0));
+  cho('followBack', 'Background', M, ['Still', 'A little depth', 'Moves with the text'], 0), pct('followDepth', 'How far it goes along', 80, 10, 100), cho('followLine', 'Ayah on one line', M, OFF_ON, 0), cho('followFly', 'Fly through into the next caption', M, OFF_ON, 0), cho('followWords', 'Meaning under each word', M, OFF_ON, 0), cho('followWordLang', 'Their language', M, WORD_LANG, 0), pct('followWordSize', 'Size of the meanings', 100, 40, 250), pct('followBlur', 'Motion blur', 60), cho('followTr', 'Translation', M, ['At the bottom', 'Hidden', 'Meaning of the word'], 0));
 
 const BY_TYPE = new Map([...EFFECTS, TRANSITION, WORDS].map(d => [d.type, d]));
 /** What an effect is called everywhere: its type, and for another one of the same its copy too ("nvGlow~ab12"). Whatever takes a type takes this. */
@@ -380,7 +383,8 @@ export const TEMPLATES: readonly Template[] = [
     effects: [
       ['fxFilm', { layer: TOGETHER, strength: '45', amount: '35', grain: '25' }],
       ['fxVignette', { layer: VIDEO_ONLY, amount: '70' }],
-      ['words', { follow: 'On', followZoom: '600', followMove: 'Film camera', followLine: 'On', followOthers: 'Come when recited', followBack: 'Moves with the text', followDepth: '80', followNext: 'Fly through', followBlur: '60', followEnd: '1', followTr: 'Hidden' }],
+      ['transition', { in: 'Fade', inTime: '0.35', out: 'Fade', outTime: '0.3', ...BOTH }],
+      ['words', { follow: 'On', followZoom: '600', followMove: 'Film camera', followLine: 'On', followOthers: 'Come when recited', followBack: 'Moves with the text', followDepth: '80', followWords: 'On', followBlur: '60', followEnd: '1', followTr: 'Hidden' }],
     ],
   },
 ];

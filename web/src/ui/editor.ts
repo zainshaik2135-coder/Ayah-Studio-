@@ -8,7 +8,7 @@ import { EFFECTS, TEMPLATES, addedBy, brought, applyTemplate, coversAll, frameSh
 import { FX, drawOrder, moveThing, roomFor, settleLayers, thingLayers } from '../rules/layers.ts';
 import { cameraBox, keysOf, moveKey, shapeCamera } from '../rules/camera.ts';
 import { keepPoints, movePoint, placeOf, putThing, type Place } from '../rules/moves.ts';
-import { elementFonts, filmOn, layoutCaption, thingRect, type Layout, type Rect } from '../render/captionDraw.ts';
+import { elementFonts, filmOn, filmRect, layoutCaption, thingRect, type Layout, type Rect } from '../render/captionDraw.ts';
 import { Compositor, type FrameInput } from '../render/compositor.ts';
 import { fontReady, fonts, quran, scriptOf } from '../quran/quran.ts';
 import { ImportError, type Library } from '../media/library.ts';
@@ -782,7 +782,7 @@ export class Editor {
   private get aspect(): number { return T.ratioOf(this.doc.metadata.aspectRatio); }
   /** Everything that can be held on the picture now, the front one first. An effect without a mask covers the whole picture. */
   held(): Held[] {
-    const { width: W, height: H } = this.canvas, side = Math.min(W, H), o = drawOrder(this.doc, this.player.time), l = this.captions && !this.layout?.follow?.film /* the camera places it */ ? this.layout : null, out: Held[] = [];
+    const { width: W, height: H } = this.canvas, side = Math.min(W, H), o = drawOrder(this.doc, this.player.time), l = this.captions ? this.layout : null, film = l?.follow?.film ? filmRect(l, this.shown().local) : null, out: Held[] = [];
     const effect = (e: OverlayEffect) => { if (effectDef(e.type)!.section === 'text') return; /* lies on the captions: they are held themselves */ if (isCamera(e.type)) { const k = effectKey(e); if (this.view === k) { const m = cameraBox(this.doc, k, this.player.time); out.push({ id: FX + k, mask: m, whole: false, corners: true, rect: { x: m.x * W - (m.w * side) / 2, y: m.y * H - (m.h * side) / 2, w: m.w * side, h: m.h * side } }); } return; } const frame = isFrame(e.type), m = frame ? frameShape(this.doc, effectKey(e)) : e.mask ?? wholeMask(this.aspect); out.push({ id: FX + effectKey(e), mask: m, whole: frame || !e.mask || m.invert, rect: { x: m.x * W - (m.w * side) / 2, y: m.y * H - (m.h * side) / 2, w: m.w * side, h: m.h * side } }); };
     const steps = (list: typeof o.below) => { for (const s of [...list].reverse()) if (s.effect) effect(s.effect); else { const r = thingRect(this.doc, s.element, W, H, this.lib.still, this.player.time); if (r) out.push({ id: s.element.id, rect: r.rect, turn: r.turn, mask: null, whole: false }); } };
     const view = this.view, cam = view && this.effectOf(this.thing);
@@ -790,8 +790,9 @@ export class Editor {
     if (cam && !effectShows(cam, this.player.time)) effect(cam); // its view is chosen at any time
     steps(o.above);
     [...o.text].reverse().forEach(effect);
-    if (l?.tr) out.push({ id: 'tr', rect: l.tr.rect, mask: null, whole: false });
-    if (l) out.push({ id: 'ar', rect: l.ar.rect, mask: null, whole: false });
+    if (l?.follow?.film) { if (film) out.push({ id: 'ar', rect: film, mask: null, whole: false }); } // the words the camera shows: moved and sized like any text
+    else if (l?.tr) out.push({ id: 'tr', rect: l.tr.rect, mask: null, whole: false });
+    if (l && !l.follow?.film) out.push({ id: 'ar', rect: l.ar.rect, mask: null, whole: false });
     steps(o.below);
     [...o.video].reverse().forEach(effect);
     return out;
@@ -1006,10 +1007,10 @@ class Frame {
       const v = T.clamp((tr ? p.trWidth : p.width) + 2 * dx * (d.how === 'w' ? -1 : 1), 0.1, 1);
       if (tr) p.trWidth = v; else p.width = v;
       const c = this.ed.layout?.caption, l = c && layoutCaption(this.ed.doc, c, this.ed.canvasSize.width, this.ed.canvasSize.height, p), r = tr ? l?.tr?.rect : l?.ar.rect;
-      if (r) { const y = one((d.top + r.h / 2) / this.ed.canvasSize.height); if (tr) p.trY = y; else p.centerY = y; }
+      if (r && !l?.follow?.film) { const y = one((d.top + r.h / 2) / this.ed.canvasSize.height); if (tr) p.trY = y; else p.centerY = y; }
     } else {
       const b = this.boxes.get(d.id)!.getBoundingClientRect(), k = (Math.hypot(e.clientX - b.x - b.width / 2, e.clientY - b.y - b.height / 2) + 40) / (d.far + 40);
-      if (tr) p.trScale = T.clamp(p.trScale * k, 0.4, 3); else p.scale = T.clamp(p.scale * k, 0.4, 3);
+      if (tr) p.trScale = T.clamp(p.trScale * k, 0.1, 3); else p.scale = T.clamp(p.scale * k, 0.1, 3);
     }
     d.live = p;
     this.ed.place(p);

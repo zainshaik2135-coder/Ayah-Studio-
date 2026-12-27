@@ -195,3 +195,11 @@ test('9:111 as it was seen wrong', () => {
   assert.deepEqual(texts(quran.runs(caption(9, 111, 1, 10), 3)), rows[3]!.find(r => r.s === 9 && r.a === 111)!.w.slice(0, 10));
   assert.ok(quran.starts(caption(9, 111, 1, 10)) && !quran.starts(caption(9, 111, 2, 10)));
 });
+test('the meanings of the words come with and without a translation, also for a part of an ayah, in four languages', async () => {
+  for (const lang of ['en', 'ur', 'bn', 'id']) {
+    await quran.loadWords(lang);
+    const all = quran.wordMeanings(newCaption({ surah: 62, ayah: 9, startWord: 0, endWord: 4 }), lang)!, part = quran.wordMeanings(newCaption({ surah: 62, ayah: 9, startWord: 2, endWord: 4 }), lang)!;
+    assert.equal(all.length, 5); assert.ok(all.every(Boolean), lang); assert.deepEqual(part, all.slice(2));
+  }
+  assert.ok(quran.wordsReady('en'));
+});
