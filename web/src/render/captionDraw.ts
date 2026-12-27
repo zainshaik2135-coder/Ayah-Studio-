@@ -1,7 +1,7 @@
 // Lays out and draws one caption (Arabic and translation) and the project's elements on 2D canvases. The ONE path for
 // preview and export: everything is a part of the canvas size, so both show the same picture. Rules from the app's
 // CaptionOverlay, WordLooks and ElementsView.
-import type { Curve } from '../rules/curve.ts';
+import { onWall, wallAxis, wallRadius, wallSpan, type Curve } from '../rules/curve.ts';
 import { CapKind, type Caption, type Placement, type ProjectDocument, type ProjectElement } from '../model/document.ts';
 import { effectivePlacement, timed, wordCount, wordEdges, wordEnds } from '../rules/captions.ts';
 import { FOLLOW_MOVE, filmOf, lookAt, planOf, type Look, type Plan } from '../rules/follow.ts';
@@ -244,7 +244,9 @@ function onto(ctx: Ctx, c: Curve, cx: number, ox = 0, oy = 0): void { const p = 
 export function filmRect(l: Layout, local: number | null): Rect | null {
   const look = l.follow?.film && motionOf(l, local)?.follow, [W, H] = l.canvas;
   if (!look) return null;
-  const curve = l.follow!.film!.curve, at = l.seen.filter((_, i) => look.lit[i]! > 0.4).map(q => { const c = [[q.x, q.y], [q.x + q.w, q.y], [q.x, q.y + q.h], [q.x + q.w, q.y + q.h]].map(([x, y]) => shown(look, l.canvas, onCurve(curve, q.x + q.w / 2, x!, y!))), xs = c.map(p => p[0]), ys = c.map(p => p[1]); return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; }).filter(q => q.x1 > 0 && q.x0 < W);
+  const { curve, wall, eye, steady } = l.follow!.film!, R = wall ? wallRadius(wall, look.shot.zoom / Math.exp(steady)) : 0, axis = wallAxis(eye);
+  const bent = ([x, y]: [number, number]): [number, number] => { if (!wall) return [x, y]; const [X, Y] = onWall(wall, R, x / W - axis[0], (y - axis[1] * H) / W); return [(X + axis[0]) * W, Y * W + axis[1] * H]; };
+  const at = l.seen.filter((_, i) => look.lit[i]! > 0.4).map(q => { const c = [[q.x, q.y], [q.x + q.w, q.y], [q.x, q.y + q.h], [q.x + q.w, q.y + q.h]].map(([x, y]) => bent(shown(look, l.canvas, onCurve(curve, q.x + q.w / 2, x!, y!)))), xs = c.map(p => p[0]), ys = c.map(p => p[1]); return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; }).filter(q => q.x1 > 0 && q.x0 < W);
   if (!at.length) return null;
   const x = Math.max(0, Math.min(...at.map(q => q.x0))), y = Math.max(0, Math.min(...at.map(q => q.y0))), r = Math.min(W, Math.max(...at.map(q => q.x1))), b = Math.min(H, Math.max(...at.map(q => q.y1)));
   return { x, y, w: Math.max(1, r - x), h: Math.max(1, b - y) };
@@ -328,6 +330,18 @@ type Shadow = Parameters<typeof glyphs>[4];
 /** Words written once and then only moved, the last used at the end; together at most ROOM pixels. */
 const tiles = new Map<string, { canvas: OffscreenCanvas; x: number; y: number }>(), ROOM = 16e6, STEP = 2 ** 0.25;
 let held = 0;
+/** The sheet drawn on now: wider than the picture (`wide`) and finer (`fine`) for words that go on a round wall. */
+const paper = { wide: 1, fine: 1 };
+/** How the flat words of a round wall are written: nearer parts are shown larger, so finer than the screen. */
+export function wallSheet(l: Layout): { wide: number; fine: number } | null { const w = l.follow?.film?.wall; return w ? { wide: wallSpan(w), fine: w.way > 0 ? 1.35 : 1.15 } : null; }
+/** The words flat on such a sheet; its middle is the picture's. */
+export function drawFlat(ctx: Ctx, l: Layout, m: Motion | null, how: { wide: number; fine: number }): void {
+  Object.assign(paper, how);
+  ctx.save();
+  ctx.scale(how.fine, how.fine);
+  ctx.translate(((how.wide - 1) * l.canvas[0]) / 2, 0);
+  try { drawArabic(ctx, l, m); } finally { ctx.restore(); Object.assign(paper, { wide: 1, fine: 1 }); }
+}
 /**
  * A word under the gliding camera. Browsers put letters on whole pixels, every word by itself, so written anew for each picture the words
  * shiver (up to 0.9 pixel, measured; no setting stops it). A picture of the word glides. It is written again when the camera is 9 % closer
@@ -339,7 +353,7 @@ function placed(ctx: Ctx, q: Piece, b: Block, fill: string, shadow: Shadow, u: n
   for (const n of q.orns) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x + n.size); y0 = Math.min(y0, n.base - n.size); y1 = Math.max(y1, n.base + n.size * 0.5); }
   if (!(x1 > x0)) return;
   x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
-  const z = Math.min(STEP ** Math.round(Math.log(zoom) / Math.log(STEP)), 4096 / (x1 - x0), 4096 / (y1 - y0));
+  const z = Math.min(STEP ** Math.round(Math.log(zoom * paper.fine) / Math.log(STEP)), 4096 / (x1 - x0), 4096 / (y1 - y0));
   const key = [q.text, q.font, q.size, q.x, q.tx, base, q.w, q.alpha, fill, z, shadow ? [shadow.colour, ((shadow.blur / zoom) * 1e4) | 0, ((shadow.d / zoom) * 1e4) | 0, !!shadow.away] : '', line, s.raw('outlineColor'), s.on('italic'), b.rtl, b.spacing, q.marker, ...q.orns.flatMap(n => [n.text, n.size, n.x, n.base])].join('|');
   let t = tiles.get(key);
   if (t) tiles.delete(key);
@@ -493,7 +507,8 @@ const FAR = 20000;
 function outside(f: Look, x: number, y: number, w: number, h: number, size: number, [W, H]: [number, number], curve: Curve | null = null): boolean {
   if (curve) { const [X, Y] = shown(f, [W, H], onCurve(curve, x + w / 2, x + w / 2, y + h / 2)), far = (Math.hypot(w, h) / 2 + size) * f.shot.zoom; return X + far < 0 || X - far > W || Y + far < 0 || Y - far > H; }
   const z = f.shot.zoom, m = size * z, x0 = W / 2 + (x - f.shot.x * W) * z, y0 = H / 2 + (y - f.shot.y * H) * z;
-  return x0 > W + m || x0 + w * z < -m || y0 > H + m || y0 + h * z < -m;
+  const more = ((paper.wide - 1) * W) / 2;
+  return x0 > W + more + m || x0 + w * z < -m - more || y0 > H + m || y0 + h * z < -m;
 }
 const REST_POSE: Pose = { alpha: 1, x: 0, y: 0, sx: 1, sy: 1, angle: 0 };
 

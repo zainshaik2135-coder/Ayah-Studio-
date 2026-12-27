@@ -88,7 +88,7 @@ test('no two pictures of a gliding camera count as the same: words must not stan
 });
 test('bent line: words keep their distance, are in the picture while they are said, the camera never jumps, preview and file agree', async () => {
   const { LINE_SHAPES } = await import('../src/rules/curve.ts');
-  for (const shape of LINE_SHAPES.slice(1)) for (const amount of ['20', '60', '100']) for (const turn of ['0', '100']) {
+  for (const shape of LINE_SHAPES.slice(1, 5)) for (const amount of ['20', '60', '100']) for (const turn of ['0', '100']) {
     const name = `${shape} ${amount} ${turn}`, make = (k: number) => { const l = line(TIMES).map(w => ({ ...w, x: w.x * k, y: w.y * k, w: w.w * k, h: w.h * k })), x0 = l.at(-1)!.x; return { l, f: filmOf(l, { x: x0, w: 580 * k - x0 }, 10, W * k, H * k, style({ ...FOLLOWS['Film']!, followCurve: shape, followBend: amount, followTurn: turn }), { before: false, after: false, turn: 0, em: 103 * k }) }; }, { l, f } = make(1), small = make(0.4).f, c = f.curve!;
     let long = 0; for (let x = l.at(-1)!.x; x < 580; x += 1) { const a = c.at(x), b = c.at(x + 1); long += Math.hypot(b.x - a.x, b.y - a.y); } assert.ok(Math.abs(long - (580 - l.at(-1)!.x)) < 1, name + ' length');
     const see = (t: number, x: number, y: number) => { const s = filmAt(f, 10, t).shot, a = (s.angle * Math.PI) / 180, dx = (x - s.x * W) * s.zoom, dy = (y - s.y * H) * s.zoom; return [0.5 + (dx * Math.cos(a) + dy * Math.sin(a)) / W, 0.5 + (dy * Math.cos(a) - dx * Math.sin(a)) / H] as const; };
@@ -97,4 +97,14 @@ test('bent line: words keep their distance, are in the picture while they are sa
     for (let t = 1 / 60; t <= 10; t += 1 / 60) { const s = filmAt(f, 10, t).shot; assert.ok(Math.abs(s.angle - last.angle) < 6 && Math.hypot((s.x - last.x) * s.zoom, (s.y - last.y) * s.zoom * (H / W)) < 0.12, `${name} jump at ${t.toFixed(2)}: ${s.angle - last.angle}`); last = s; const q = filmAt(small, 10, t).shot; assert.ok(Math.abs(q.x - s.x) * s.zoom < 0.01 && Math.abs(q.y - s.y) * s.zoom < 0.01 && Math.abs(q.angle - s.angle) < 0.2, name + ' small'); }
   }
   assert.equal(film(TIMES, 10).f.curve, null);
+});
+test('bent in depth: there and back is the same point, the word that is said faces the viewer, inward the sides are larger, outward smaller', async () => {
+  const { flatOf, onWall, wallOf, wallRadius, wallSpan } = await import('../src/rules/curve.ts');
+  for (const shape of ['3D inward', '3D outward']) for (const amount of [0.1, 0.6, 1]) for (const near of [0.5, 1]) {
+    const w = wallOf(shape, amount)!, R = wallRadius(w, near); let last = -9;
+    for (let x = -0.5; x <= 0.5; x += 0.02) { const q = flatOf(w, R, x, 0.1); if (!q) { assert.equal(w.way, -1); continue; } assert.ok(q[0] > last, 'words keep their order'); last = q[0]; assert.ok(Math.abs(q[0]) <= wallSpan(w) / 2 + 0.02 || w.way > 0, `${shape} ${amount} ${x}`); if (Math.abs(q[0] / R) < 1.5) { const b = onWall(w, R, ...q); assert.ok(Math.abs(b[0] - x) < 1e-6 && Math.abs(b[1] - 0.1) < 1e-6, `${shape} ${x} ${b}`); } }
+    const side = onWall(w, R, 0.25, 0.1)[1]; assert.ok(w.way > 0 ? side > 0.1 : side < 0.1); assert.deepEqual(onWall(w, R, 0, 0.1).map(v => +v.toFixed(9)), [0, 0.1]);
+  }
+  const l = line(TIMES), x0 = l.at(-1)!.x, f = filmOf(l, { x: x0, w: 580 - x0 }, 10, W, H, style({ ...FOLLOWS['Film']!, followCurve: '3D inward' }), { before: false, after: false, turn: 0 }); assert.equal(f.curve, null);
+  for (const i of [1, 3, 4]) { const s = filmAt(f, 10, l[i]!.start + 0.25).shot; assert.ok(Math.abs((l[i]!.x + 90) / W - s.x) * s.zoom < 0.12, `word ${i} in the middle`); }
 });

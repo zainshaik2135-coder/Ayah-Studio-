@@ -1,6 +1,6 @@
 // Follow camera (web only): while an ayah is recited the camera goes close to the words being said, one after another, by
 // their own times. It looks at the TEXT; the camera of the video is rules/camera.ts. Pure: preview and export are the same.
-import { bend, reach, type Curve, type Spot } from './curve.ts';
+import { bend, onWall, reach, wallAxis, wallOf, wallRadius, type Curve, type Spot, type Wall } from './curve.ts';
 import type { Effect } from './effects.ts';
 import { between, type Shot } from './camera.ts';
 import { ease } from './moves.ts';
@@ -85,7 +85,7 @@ export const followName = (e: Effect): string => (e.raw('follow') !== 'On' ? 'Of
 // camera comes in slowly, glides along with the reciter at ONE zoom (user 2026-12-27) and pulls back only when the ayah ends; words come as they are
 // said and stay; the background goes along (75-90 % as far); from phrase to phrase it flies through the letters.
 interface FilmKey { t: number; /** Middle (parts of the canvas, along the straight line), ln(zoom) and how far it has left the curve to look at all of it. */ v: [number, number, number, number] }
-export interface Film { keys: FilmKey[]; /** When each word begins to come. */ come: number[]; /** The caption before and after touch this one: the camera flies from one to the next. */ joined: [boolean, boolean]; /** How it comes in here and into the next one: true = the new words come from the front. */ front: [boolean, boolean]; fly: boolean; depth: number; blur: number; mid: number; half: number; first: number; eye: [number, number]; /** The bent line, how much the camera turns with it, and where it looks at the end. */ curve: Curve | null; turn: number; end: Spot; /** Starts further back and comes in slowly, in this many seconds; 0 = it is close already. */ slow: number; canvas: [number, number]; midY: number; halfY: number }
+export interface Film { keys: FilmKey[]; /** When each word begins to come. */ come: number[]; /** The caption before and after touch this one: the camera flies from one to the next. */ joined: [boolean, boolean]; /** How it comes in here and into the next one: true = the new words come from the front. */ front: [boolean, boolean]; fly: boolean; depth: number; blur: number; mid: number; half: number; first: number; eye: [number, number]; /** The bent line, how much the camera turns with it, and where it looks at the end. */ curve: Curve | null; turn: number; end: Spot; /** Starts further back and comes in slowly, in this many seconds; 0 = it is close already. */ slow: number; /** The line bent in depth, and ln(zoom) while it is read. */ wall: Wall | null; steady: number; canvas: [number, number]; midY: number; halfY: number }
 /** Seconds of a flight; a word starts to come this long before it is said. */
 export const FLIGHT = 0.5;
 const EARLY = 0.32, SETTLE = 0.2;
@@ -104,9 +104,14 @@ export function filmOf(words: readonly Word[], all: { x: number; w: number }, le
   const right = words.length ? words[0]!.x + words[0]!.w : 0, em = near.em ?? tall / 1.45, view = (w: Word, z: number) => ({ x0: w.x, x1: Math.min(right, w.x + room / z) });
   let steady = Math.min(best, (room * size) / (SEEN * em), (W * 0.94) / Math.max(1, ...words.map(w => w.w)));
   if (curve) { const free = steady; for (const w of words) { const q = view(w, free); steady = Math.min(steady, high / 1.1 / reach(curve, q.x0, q.x1, tall, curve.at(mid(q) * W).a * turn).h); } } // a bent line needs more height
+  const wall = e.raw('followLine') === 'On' ? wallOf(e.raw('followCurve'), e.num('followBend') / 100) : null;
+  if (wall?.way === 1) { // the sides come nearer, so they need more height than the middle
+    const ay = wallAxis(near.eye ?? [0.5, 0.5])[1], more = onWall(wall, wallRadius(wall, 1), 0.33, 1)[1], half = Math.min((0.98 - ay) / more + ay - ey, (ay - 0.02) / more + ey - ay);
+    steady = Math.min(steady, Math.max(steady * 0.35, (2 * half * H) / tall));
+  }
   words.forEach((w, k) => {
     if (k && Math.abs(words[k - 1]!.start - w.start) < 1e-6 && k + 1 < words.length && Math.abs(words[k + 1]!.start - w.start) < 1e-6) return;
-    const q = view(w, steady), at = k ? w.start + SETTLE : 0, next = words[k + 1]?.start ?? length - back;
+    const q = wall ? { x0: w.x, x1: w.x + w.w } : view(w, steady), at = k ? w.start + SETTLE : 0, next = words[k + 1]?.start ?? length - back;
     if (at > length - 0.1) return;
     put(at, mid(q), steady);
     if (next - at > 1.3) put(next - 0.45, mid(q), steady); // a long word: it stays with it
@@ -121,11 +126,11 @@ export function filmOf(words: readonly Word[], all: { x: number; w: number }, le
       const r = look(to);
       end = { x: r.x, y: r.y, a };
       put(length, (line.x0 + to) / 2 / W, r.zoom, 1);
-    } else { const near = Math.exp(last.v[2]), zoom = Math.max(near * 0.5, Math.min(best, room / Math.max(1, all.w / size), (W * 0.94) / Math.max(1, ...words.map(w => w.w)))), seen = room / zoom; put(length, (seen < line.x1 - line.x0 ? line.x0 + seen / 2 : (line.x0 + line.x1) / 2) / W, zoom); } } } // a very long line: its end, never tiny
+    } else { const near = Math.exp(last.v[2]), zoom = Math.max(near * 0.5, (wall ? 0.88 : 1) * Math.min(best, room / Math.max(1, all.w / size), (W * 0.94) / Math.max(1, ...words.map(w => w.w)))), seen = room / zoom; put(length, (seen < line.x1 - line.x0 ? line.x0 + seen / 2 : (line.x0 + line.x1) / 2) / W, zoom); } } } // a very long line: its end, never tiny
   if (keys.length === 1) keys.push({ t: Math.max(length, 0.2), v: [keys[0]!.v[0], keys[0]!.v[1], keys[0]!.v[2], 0] });
   const spots = keys.map(k => (!curve ? { x: k.v[0] * W, y: k.v[1] * H } : k.v[3] ? end : curve.at(k.v[0] * W))), ys = spots.map(p => p.y / H), top = Math.min(...ys), low = Math.max(...ys);
   const xs = spots.map(p => p.x / W), lo = Math.min(...xs), hi = Math.max(...xs), fly = e.raw('followFly') === 'On';
-  return { keys, come: words.map((w, i) => (i ? w.start - EARLY : -1)), joined: [near.before, near.after], front: [near.turn % 2 === 1, near.turn % 2 === 0], fly, depth: e.raw('followBack') === 'Still' ? 0 : e.raw('followBack') === 'A little depth' ? 0.2 : e.num('followDepth') / 100, blur: e.num('followBlur') / 100, mid: (lo + hi) / 2, half: Math.max(0.02, (hi - lo) / 2), first: Math.log(Math.max(0.05, steady)) + BACK, slow: near.opens === false || (fly && near.before) ? 0 : Math.min(COME, length * 0.45), eye: near.eye ?? [0.5, 0.5], curve, turn, end, canvas: [W, H], midY: (top + low) / 2, halfY: (low - top) / 2 };
+  return { keys, come: words.map((w, i) => (i ? w.start - EARLY : -1)), joined: [near.before, near.after], front: [near.turn % 2 === 1, near.turn % 2 === 0], fly, depth: e.raw('followBack') === 'Still' ? 0 : e.raw('followBack') === 'A little depth' ? 0.2 : e.num('followDepth') / 100, blur: e.num('followBlur') / 100, mid: (lo + hi) / 2, half: Math.max(0.02, (hi - lo) / 2), first: Math.log(Math.max(0.05, steady)) + BACK, slow: near.opens === false || (fly && near.before) ? 0 : Math.min(COME, length * 0.45), eye: near.eye ?? [0.5, 0.5], curve, wall, steady: Math.log(Math.max(0.05, steady)), turn, end, canvas: [W, H], midY: (top + low) / 2, halfY: (low - top) / 2 };
 }
 /** Through all keyframes without ever standing or shooting past one (monotone cubic). */
 function through(keys: readonly FilmKey[], t: number): FilmKey['v'] {

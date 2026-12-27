@@ -18,7 +18,8 @@ import { glowLevels, GLOWS } from './glowFx.ts';
 import { CRACK_H, CRACK_W, cracks, frost, FROST_H, FROST_W, ICE, ice, lightWater, SHAPES3, WATERS } from './waterFx.ts';
 import { FADE_COLOUR, captionClipAt, endsAt, projectEnd, shotAt, transitionAt } from '../rules/timeline.ts';
 import { fonts } from '../quran/quran.ts';
-import { flownFrom, drawArabic, drawElement, drawTranslation, elementsKey, inColour, layoutCaption, layoutKey, motionKey, motionOf, thingTile, type Layout, type Pictures, type Rect, turned } from './captionDraw.ts';
+import { EYE_FAR, wallAxis, wallRadius } from '../rules/curve.ts';
+import { flownFrom, drawArabic, drawFlat, wallSheet, drawElement, drawTranslation, elementsKey, inColour, layoutCaption, layoutKey, motionKey, motionOf, thingTile, type Layout, type Pictures, type Rect, turned } from './captionDraw.ts';
 import { filmOn, spoken } from './captionDraw.ts';
 import type { Placement } from '../model/document.ts';
 import type { Pose } from '../rules/motion.ts';
@@ -691,6 +692,20 @@ export class Compositor {
     return Math.abs(x) + Math.abs(y) + Math.abs(ln) * 0.5 < 0.0025 ? null : [x, y, ln, edge ? 1 : 0];
   }
   private smeared(tex: WebGLTexture, s: number[] | null, w: number, h: number): Target | null { if (!s) return null; const t = this.take(w, h); this.pass('smear', t, { _MainTex: tex, _Smear: s }); return t; }
+  /** The flat words put on the round wall. */
+  private onWall(tex: WebGLTexture, l: Layout, at: number, w: number, h: number): Target {
+    const f = l.follow!.film!, t = this.take(w, h), [x, y] = wallAxis(f.eye);
+    this.pass('wall', t, { _MainTex: tex, _Aspect: w / h, _Wall: [f.wall!.way, wallRadius(f.wall!, this.filmShot(l, at).zoom / Math.exp(f.steady)), EYE_FAR, wallSheet(l)!.wide], _Axis: [x, 1 - y, 0, 0] });
+    return t;
+  }
+  /** The words of the film camera, blurred by its own way, bent in depth when asked for. Text on its sheet as `paper` says. */
+  private filmed(tex: WebGLTexture, l: Layout, a: number, b: number, at: number, w: number, h: number): Target | null {
+    const wall = wallSheet(l), s = b > a ? this.smear(this.filmShot(l, a), this.filmShot(l, b), false, w / h) : null;
+    if (!wall) return this.smeared(tex, s, w, h);
+    const soft = this.smeared(tex, s && [s[0]! / wall.wide, s[1]!, s[2]!, 0], Math.round(w * wall.wide * wall.fine), Math.round(h * wall.fine)), out = this.onWall(soft?.tex ?? tex, l, at, w, h);
+    this.free(soft);
+    return out;
+  }
   /** The film camera at a moment of the caption, on the text and on what lies behind it. */
   private filmShot(l: Layout, at: number): CamShot { return motionOf(l, at)!.follow!.shot; }
   private backShot(doc: ProjectDocument, l: Layout, at: number, w: number, h: number): CamShot {
@@ -710,8 +725,8 @@ export class Compositor {
     const textFx = !!(golds.length + sweeps.length + glitches.length + glows.length) || doc.overlays.some(o => o.enabled && getOv(o.values, 'layer') === TEXT_ONLY);
     // A caption that only fades is written once and laid on fainter, not written anew for every picture.
     const fades = !!real && !real.follow && !real.ar && !real.tr && still(real.arabic) && still(real.translation) && !textFx && !l.ar.style.on('textBox') && !l.tr?.style.on('textBox');
-    const m = fades ? null : real, key = lk + motionKey(m);
-    const changed = [this.sheet(this.text.ar, key, w, h, ctx => { drawArabic(ctx, l, m); return true; }), this.sheet(this.text.tr, key, w, h, ctx => { drawTranslation(ctx, l, m); return !!l.tr; })].some(Boolean);
+    const m = fades ? null : real, key = lk + motionKey(m), round = m?.follow ? wallSheet(l) : null;
+    const changed = [this.sheet(this.text.ar, key, round ? Math.round(w * round.wide * round.fine) : w, round ? Math.round(h * round.fine) : h, ctx => { if (round) drawFlat(ctx, l, m, round); else drawArabic(ctx, l, m); return true; }), this.sheet(this.text.tr, key, w, h, ctx => { drawTranslation(ctx, l, m); return !!l.tr; })].some(Boolean);
     const ar = this.text.ar, tr = this.text.tr;
     const off = (type: string): Effect => new Effect(effectDef(type)!, false, sampleEffect(effectDef(type)!).map), fx = { glow: glows.at(-1) ?? off('textGlow'), sweep: sweeps[0] ?? off('textSweep'), gold: golds[0] ?? off('textGold'), glitch: glitches[0] ?? off('textGlitch') };
     const shared = SHARED.flatMap(d => doc.overlays.filter(o => o.type === d.type && effectShows(o, input.time)).map(o => resolveEffect(doc, effectKey(o), c))).filter(e => e.raw('layer') === TEXT_ONLY).filter(e => e.onArabic || (tr.any && e.onTranslation));
@@ -723,12 +738,13 @@ export class Compositor {
         const was = l.follow!.film!.fly && local < FLIGHT ? this.left(doc, l, w, h) : null, long = was?.follow?.length ?? 0;
         if (was?.follow?.film) {
           const wm = motionOf(was, long + local);
-          this.sheet(this.text.old, 'old' + this.gone.key + motionKey(wm), w, h, ctx => { drawArabic(ctx, was, wm); return true; });
-          const b = this.smeared(this.text.old.tex, open > 0 ? this.smear(this.filmShot(was, long + Math.max(0, local - open / 2)), this.filmShot(was, long + local + open / 2), false, w / h) : null, w, h);
+          const oldRound = wallSheet(was);
+          this.sheet(this.text.old, 'old' + this.gone.key + motionKey(wm), oldRound ? Math.round(w * oldRound.wide * oldRound.fine) : w, oldRound ? Math.round(h * oldRound.fine) : h, ctx => { if (oldRound) drawFlat(ctx, was, wm, oldRound); else drawArabic(ctx, was, wm); return true; });
+          const b = this.filmed(this.text.old.tex, was, long + Math.max(0, local - open / 2), long + local + open / 2, long + local, w, h);
           this.over(b?.tex ?? this.text.old.tex, base);
           this.free(b);
         }
-        const b = this.smeared(ar.tex, open > 0 ? this.smear(this.filmShot(l, Math.max(0, local - open / 2)), this.filmShot(l, local + open / 2), false, w / h) : null, w, h);
+        const b = this.filmed(ar.tex, l, Math.max(0, local - open / 2), local + open / 2, local, w, h);
         this.over(b?.tex ?? ar.tex, base);
         this.free(b);
       } else
@@ -736,8 +752,9 @@ export class Compositor {
       if (tr.any && l.tr) this.over(tr.tex, base, fades ? real.translation.alpha : 1, l.tr.style.num('barLength') > 60 ? null : near(l.tr));
       return base;
     }
+    const walled = round && input.local !== null ? this.onWall(ar.tex, l, input.local, w, h) : null, arTex = walled?.tex ?? ar.tex; // gold, glow and the others see the words already bent
     // Text in linear light: gold on the letters, glow kept while the text stands still, then sweep and glitch.
-    const f = real?.follow?.shot, shownAt = (r: Rect): Rect => (l.follow?.film?.curve ? { x: 0, y: 0, w, h } : f ? { x: w / 2 + (r.x - f.x * w) * f.zoom, y: h / 2 + (r.y - f.y * h) * f.zoom, w: r.w * f.zoom, h: r.h * f.zoom } : r);
+    const f = real?.follow?.shot, shownAt = (r: Rect): Rect => (l.follow?.film?.curve || round ? { x: 0, y: 0, w, h } : f ? { x: w / 2 + (r.x - f.x * w) * f.zoom, y: h / 2 + (r.y - f.y * h) * f.zoom, w: r.w * f.zoom, h: r.h * f.zoom } : r);
     const boxes = { _ArBox: this.box(shownAt(l.ar.rect), w, h), _TrBox: this.box(l.tr?.rect, w, h) }, who = (e: Effect, k = 1) => [e.onArabic ? k : 0, tr.any && e.onTranslation ? k : 0, 0, 0];
     const gk = key + look.version + [...golds, ...glows].map(e => e.key).join();
     if (changed || gk !== this.keys.glow || !this.kept.layer) {
@@ -747,7 +764,7 @@ export class Compositor {
       const gAr = fx.glow.onArabic, gTr = tr.any && fx.glow.onTranslation, gold = { ...boxes, _Gold: who(fx.gold, fx.gold.num('strength') / 100), _GoldLight: linear(fx.gold.raw('light')), _GoldDark: linear(fx.gold.raw('dark')) };
       const letters = (a: boolean, b: boolean): Target => {
         let t = this.take(w, h, true);
-        this.pass(GLOW + 0, t, { ...gold, _MainTex: a ? ar.tex : this.black, _TrTex: b ? tr.tex : this.black, _Which: [a ? 1 : 0, b ? 1 : 0, 0, 0] });
+        this.pass(GLOW + 0, t, { ...gold, _MainTex: a ? arTex : this.black, _TrTex: b ? tr.tex : this.black, _Which: [a ? 1 : 0, b ? 1 : 0, 0, 0] });
         for (const g of golds.slice(1)) { // another gold over the letters as they are now
           const n = this.take(w, h, true), [ka, kt] = who(g, g.num('strength') / 100);
           this.pass('goldAgain', n, { ...boxes, _MainTex: t.tex, _Aspect: w / h, _Which: [0, tr.any ? 1 : 0, 0, 0], _Gold: [a ? ka! : 0, b ? kt! : 0, 0, 0], _GoldLight: linear(g.raw('light')), _GoldDark: linear(g.raw('dark')) });
@@ -791,7 +808,7 @@ export class Compositor {
       this.pass(GLOW + 6, out, { ...v, ...under, _PlainTex: this.black, _LayerTex: text.tex });
       this.free(text);
     }
-    this.free(base);
+    this.free(base, walled);
     return out;
   }
   /** Node-style glow: a pyramid whose levels all add up. Always built for a 1080 short edge, so 720p and 1080p look alike. */
