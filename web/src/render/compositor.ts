@@ -19,7 +19,7 @@ import { CRACK_H, CRACK_W, cracks, frost, FROST_H, FROST_W, ICE, ice, lightWater
 import { FADE_COLOUR, captionClipAt, endsAt, projectEnd, shotAt, transitionAt } from '../rules/timeline.ts';
 import { fonts } from '../quran/quran.ts';
 import { EYE_FAR, wallAxis, wallRadius } from '../rules/curve.ts';
-import { flownFrom, drawArabic, drawFlat, wallSheet, drawElement, drawTranslation, elementsKey, inColour, layoutCaption, layoutKey, motionKey, motionOf, thingTile, type Layout, type Pictures, type Rect, turned } from './captionDraw.ts';
+import { flownFrom, drawArabic, drawFlat, sheetSize, wallSheet, drawElement, drawTranslation, elementsKey, inColour, layoutCaption, layoutKey, motionKey, motionOf, thingTile, type Layout, type Pictures, type Rect, turned } from './captionDraw.ts';
 import { filmOn, spoken } from './captionDraw.ts';
 import type { Placement } from '../model/document.ts';
 import type { Pose } from '../rules/motion.ts';
@@ -694,15 +694,20 @@ export class Compositor {
   private smeared(tex: WebGLTexture, s: number[] | null, w: number, h: number): Target | null { if (!s) return null; const t = this.take(w, h); this.pass('smear', t, { _MainTex: tex, _Smear: s }); return t; }
   /** The flat words put on the round wall. */
   private onWall(tex: WebGLTexture, l: Layout, at: number, w: number, h: number): Target {
-    const f = l.follow!.film!, t = this.take(w, h), [x, y] = wallAxis(f.eye);
-    this.pass('wall', t, { _MainTex: tex, _Aspect: w / h, _Wall: [f.wall!.way, wallRadius(f.wall!, this.filmShot(l, at).zoom / Math.exp(f.steady)), EYE_FAR, wallSheet(l)!.wide], _Axis: [x, 1 - y, 0, 0] });
+    const f = l.follow!.film!, wall = f.wall!, t = this.take(w, h), [x, y] = wallAxis(f.eye, wall.kind), p = wallSheet(l)!, shot = this.filmShot(l, at);
+    if (wall.kind === 'carved') { // the meanings stay flat: they are too small to be cut
+      const cut = l.under.length ? (Math.min(...l.under.map(q => q.y - q.px)) - shot.y * h) * shot.zoom + h / 2 : h;
+      this.pass('carved', t, { _MainTex: tex, _Aspect: w / h, _Axis: [x, 1 - y, wall.bend, 1 - cut / h] });
+      return t;
+    }
+    this.pass('wall', t, { _MainTex: tex, _Aspect: w / h, _Wall: [wall.way, wallRadius(wall, shot.zoom / Math.exp(f.steady)), EYE_FAR, p.wide], _Axis: [x, 1 - y, p.up, wall.slope], _Kind: wall.kind === 'dome' ? 1 : wall.kind === 'floor' ? 2 : 0 });
     return t;
   }
   /** The words of the film camera, blurred by its own way, bent in depth when asked for. Text on its sheet as `paper` says. */
   private filmed(tex: WebGLTexture, l: Layout, a: number, b: number, at: number, w: number, h: number): Target | null {
     const wall = wallSheet(l), s = b > a ? this.smear(this.filmShot(l, a), this.filmShot(l, b), false, w / h) : null;
     if (!wall) return this.smeared(tex, s, w, h);
-    const soft = this.smeared(tex, s && [s[0]! / wall.wide, s[1]!, s[2]!, 0], Math.round(w * wall.wide * wall.fine), Math.round(h * wall.fine)), out = this.onWall(soft?.tex ?? tex, l, at, w, h);
+    const soft = this.smeared(tex, s && [s[0]! / wall.wide, s[1]! / (1 + wall.up), s[2]!, 0], ...sheetSize(wall, w, h)), out = this.onWall(soft?.tex ?? tex, l, at, w, h);
     this.free(soft);
     return out;
   }
@@ -726,7 +731,7 @@ export class Compositor {
     // A caption that only fades is written once and laid on fainter, not written anew for every picture.
     const fades = !!real && !real.follow && !real.ar && !real.tr && still(real.arabic) && still(real.translation) && !textFx && !l.ar.style.on('textBox') && !l.tr?.style.on('textBox');
     const m = fades ? null : real, key = lk + motionKey(m), round = m?.follow ? wallSheet(l) : null;
-    const changed = [this.sheet(this.text.ar, key, round ? Math.round(w * round.wide * round.fine) : w, round ? Math.round(h * round.fine) : h, ctx => { if (round) drawFlat(ctx, l, m, round); else drawArabic(ctx, l, m); return true; }), this.sheet(this.text.tr, key, w, h, ctx => { drawTranslation(ctx, l, m); return !!l.tr; })].some(Boolean);
+    const changed = [this.sheet(this.text.ar, key, ...sheetSize(round, w, h), ctx => { if (round) drawFlat(ctx, l, m, round); else drawArabic(ctx, l, m); return true; }), this.sheet(this.text.tr, key, w, h, ctx => { drawTranslation(ctx, l, m); return !!l.tr; })].some(Boolean);
     const ar = this.text.ar, tr = this.text.tr;
     const off = (type: string): Effect => new Effect(effectDef(type)!, false, sampleEffect(effectDef(type)!).map), fx = { glow: glows.at(-1) ?? off('textGlow'), sweep: sweeps[0] ?? off('textSweep'), gold: golds[0] ?? off('textGold'), glitch: glitches[0] ?? off('textGlitch') };
     const shared = SHARED.flatMap(d => doc.overlays.filter(o => o.type === d.type && effectShows(o, input.time)).map(o => resolveEffect(doc, effectKey(o), c))).filter(e => e.raw('layer') === TEXT_ONLY).filter(e => e.onArabic || (tr.any && e.onTranslation));
@@ -739,7 +744,7 @@ export class Compositor {
         if (was?.follow?.film) {
           const wm = motionOf(was, long + local);
           const oldRound = wallSheet(was);
-          this.sheet(this.text.old, 'old' + this.gone.key + motionKey(wm), oldRound ? Math.round(w * oldRound.wide * oldRound.fine) : w, oldRound ? Math.round(h * oldRound.fine) : h, ctx => { if (oldRound) drawFlat(ctx, was, wm, oldRound); else drawArabic(ctx, was, wm); return true; });
+          this.sheet(this.text.old, 'old' + this.gone.key + motionKey(wm), ...sheetSize(oldRound, w, h), ctx => { if (oldRound) drawFlat(ctx, was, wm, oldRound); else drawArabic(ctx, was, wm); return true; });
           const b = this.filmed(this.text.old.tex, was, long + Math.max(0, local - open / 2), long + local + open / 2, long + local, w, h);
           this.over(b?.tex ?? this.text.old.tex, base);
           this.free(b);

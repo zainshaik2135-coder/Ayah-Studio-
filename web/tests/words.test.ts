@@ -42,3 +42,13 @@ test('captions without word times and silences are kept', () => {
   const caps = clone(said(4)); caps[3]!.wordCuts = []; caps[3]!.wordEnds = []; caps.push({ ...clone(caps[0]!), id: 's', kind: CapKind.Silence, start: 150, end: 152 });
   assert.deepEqual(plain(Grouping.renew(text, segments(caps).all(), caps, 0, 200, 1)).map(c => [c.start, c.end, c.kind]), plain(caps).map(c => [c.start, c.end, c.kind]));
 });
+
+test('single words deleted: the rest keeps its times, one out of the middle makes two captions, all of them = no caption; one undo', async () => {
+  const { withoutWords } = await import('../src/rules/captions.ts');
+  const { newCaption } = await import('../src/model/document.ts');
+  const c = newCaption({ id: 'a', mediaId: 'm', surah: 62, ayah: 9, startWord: 0, endWord: 4, start: 1, end: 6, wordCuts: [2, 3, 4, 5], wordEnds: [1.9, 3, 4, 5], doubts: [3], letters: [[1], [2], [3], [4], [5]], translationText: 'own' }), cut = (...n: number[]) => withoutWords(c, new Set(n)).map(x => [x.startWord, x.endWord, x.start, x.end, x.wordCuts.join(), (x.doubts ?? []).join(), x.letters!.length]);
+  assert.deepEqual(cut(0), [[1, 4, 2, 6, '3,4,5', '2', 4]]); assert.deepEqual(cut(4), [[0, 3, 1, 5, '2,3,4', '3', 4]]);
+  assert.deepEqual(cut(2), [[0, 1, 1, 3, '2', '', 2], [3, 4, 4, 6, '5', '0', 2]]); assert.deepEqual(cut(1, 3), [[0, 0, 1, 1.9, '', '', 1], [2, 2, 3, 4, '', '', 1], [4, 4, 5, 6, '', '', 1]]); assert.deepEqual(cut(0, 1, 2, 3, 4), []);
+  const two = withoutWords(c, new Set([2])); assert.notEqual(two[0]!.id, two[1]!.id); assert.equal(two[1]!.translationText, ''); assert.equal(c.endWord, 4, 'the old one is not changed');
+  const loose = withoutWords({ ...c, wordCuts: [], wordEnds: [] }, new Set([0])); assert.deepEqual([loose[0]!.start, loose[0]!.wordCuts.length], [2, 0]);
+});

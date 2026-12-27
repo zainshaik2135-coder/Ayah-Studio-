@@ -239,6 +239,27 @@ const sorted = (a: Caption[], b: Caption[]): Caption[] => [...a, ...b].sort((x, 
 const keep = (words: W[], out: Caption[]): void => { for (const w of words) if (out[out.length - 1] !== w.source) out.push(w.source!); };
 const sizeIn = (run: W[], id: string): number => run.filter(w => w.source!.id === id).length;
 
+/** The caption without some of its words (counted from its first): what is left keeps its times and look; a word out of the middle
+ *  makes two captions of it, and the time of a deleted word stays empty. Words are never written differently, only left out. */
+export function withoutWords(c: Caption, gone: ReadonlySet<number>): Caption[] {
+  const n = wordCount(c), e = wordEdges(c), ends = wordEnds(c, e), own = timed(c), out: Caption[] = [];
+  for (let a = 0; a < n; a++) {
+    if (gone.has(a)) continue;
+    let b = a;
+    while (b + 1 < n && !gone.has(b + 1)) b++;
+    const part = clone(c), first = c.kind === CapKind.Phrase && !c.phraseWords ? 0 : c.startWord;
+    Object.assign(part, { start: e[a]!, end: b === n - 1 ? c.end : ends[b]!, startWord: first + a, endWord: first + b, wordCuts: own ? e.slice(a + 1, b + 1) : [], wordEnds: own ? ends.slice(a, b) : [] });
+    if (c.kind === CapKind.Phrase) part.phraseWords = b - a + 1 === n ? c.phraseWords : b - a + 1;
+    if (c.letters) part.letters = c.letters.slice(a, b + 1);
+    if (c.notes) part.notes = c.notes.slice(a, b + 1);
+    if (c.doubts) { part.doubts = c.doubts.filter(d => d >= a && d <= b).map(d => d - a); if (!part.doubts.length) delete part.doubts; }
+    if (c.left && b < n - 1) delete part.left;
+    if (out.length) { part.id = newId(); part.translationText = ''; }
+    out.push(part);
+    a = b;
+  }
+  return out;
+}
 /** Captions as words to tap: each word with the time it has. The other way round: `Grouping.renew`. */
 export function tapsOf(text: TapText, caps: readonly Caption[]): TapMark[] {
   const out: TapMark[] = [], put = (item: TapItem, n: number, solo: boolean, start: number, end: number) => out.push({ id: out.length + 1, t: end, rate: 1, pass: 0, shared: false, solo, n, item, from: -1, resized: true, start, end });
@@ -434,6 +455,16 @@ export class CaptionSession {
     this.mark();
     this.doc.manualCaptions = this.doc.manualCaptions.filter(x => x !== c);
     return null;
+  }
+
+  /** Words out of one caption, one undo step; the id of what is left of it, null = nothing. */
+  deleteWords(id: string, gone: ReadonlySet<number>): string | null {
+    const c = this.find(id);
+    if (!c || !gone.size) return id;
+    this.mark();
+    const parts = withoutWords(c, gone);
+    this.doc.manualCaptions = this.doc.manualCaptions.flatMap(x => (x === c ? parts : [x]));
+    return parts[0]?.id ?? null;
   }
 
   // One undo point at grab, dropped again when nothing changed.

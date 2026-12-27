@@ -188,6 +188,10 @@ textarea.field { min-height: 48px; height: 48px; resize: vertical; }
 .cap-list { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .cap-row { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 8px; border-radius: 10px; cursor: pointer; }
 .cap-row.on { background: var(--fill); }
+.cap-row.on .cap-words { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.9; padding: 4px 0; }
+.cap-words .pick { display: inline-block; cursor: pointer; border-radius: 8px; padding: 2px 5px; }
+.cap-words .pick.chosen { background: #7a2e2e; color: #fff; }
+.cap-hint { margin: 2px 8px 6px; font-size: 12px; }
 .cap-row.doubt::after { content: ""; width: 8px; height: 8px; border-radius: 4px; background: #e6b450; flex: none; }
 .groups > .nav { flex-wrap: wrap; } .groups > .nav .btn { flex-shrink: 0; }
 .cap-row.again .cap-words { color: #e6c47a; }

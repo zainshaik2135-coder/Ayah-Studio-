@@ -10,12 +10,12 @@ import {
   TEXT_ONLY, TOGETHER, VIDEO_ONLY, REPLACED, addFrame, closeFrame, frameIn, isFrame, newMask, resolveEffect, sampleEffect, setEffect, setLayer, surahOf, inOthers, isCamera, usesColour, writeEffect, type Effect, type EffectDef, type Preset,
 } from '../rules/effects.ts';
 import { poseOf, type Part } from '../rules/motion.ts';
-import { FOLLOWS, FOLLOW_MOVE, filmOf, followName, lookAt, planOf } from '../rules/follow.ts';
+import { FOLLOWS, FOLLOW_MOVE, HOLDS, filmAt, filmOf, followChange, followName } from '../rules/follow.ts';
 import { timed, wordCount } from '../rules/captions.ts';
 import { addCamera, cameraName, cameraStands, chooseCamera, fitCamera, keyAt, keysOf, moveKey, removeKey, setView, viewOf, windowOf } from '../rules/camera.ts';
 import { EVERY, FEELS, IN_TIME, LOOPS, addPoint, keepPoints, loopOf, movePoint, placeOf, pointAt, putThing, removePoint, standsStill, stopPath } from '../rules/moves.ts';
 import { clock, ratioOf } from '../rules/timeline.ts';
-import type { Layout } from '../render/captionDraw.ts';
+import { filmPoint, type Layout } from '../render/captionDraw.ts';
 import { Compositor, type FrameInput } from '../render/compositor.ts';
 import { type ScriptId, BRACKET_FONT, HAFS, NAME_STYLES, SCRIPTS, fontReady, gapEm, isRiwayah, needFonts, quran, scriptOf } from '../quran/quran.ts';
 import { store } from '../media/store.ts';
@@ -482,7 +482,7 @@ class FollowTiles {
   constructor(pick: (name: string) => void) {
     this.boxes = ['Off', ...Object.keys(FOLLOWS)].map(name => {
       const canvas = el<'canvas'>('canvas'), b = el<'button'>('button.tile', canvas, el('span', name)), e = sampleEffect(WORDS);
-      Object.assign(e.map, FOLLOWS[name], { followStart: '0.5', followEnd: '0.6', followZoom: name === 'Film' ? '400' : name === 'Calm' ? '170' : '230' });
+      Object.assign(e.map, FOLLOWS[name], { followEnd: '0.6', followZoom: '400', followBend: '75' });
       Object.assign(canvas, { width: 168, height: 104 });
       b.type = 'button';
       b.onclick = () => pick(name);
@@ -503,26 +503,34 @@ class FollowTiles {
       g.font = `26px "${HAFS}"`; g.textBaseline = 'alphabetic'; g.direction = 'rtl'; g.textAlign = 'right';
       const wide = say.map(w => g.measureText(w).width), all = wide.reduce((a, b) => a + b + 5, -5);
       let x = (W + all) / 2;
-      const words = say.map((_, i) => { const w = { x: x - wide[i]!, y: H / 2 - 22, w: wide[i]!, h: 36, line: 0, start: i * 1.1 }; x -= wide[i]! + 5; return w; }), line = { x: words.at(-1)!.x, w: words[0]!.x + words[0]!.w - words.at(-1)!.x }, f = name === 'Off' ? null : lookAt(name === 'Film' ? { stops: [], length: long, first: 0, last: 0, move: '', film: filmOf(words, line, long, W, H, e, { before: false, after: false, turn: 0 }) } : planOf(words, long, W, H, e), Math.min(long, t), say.length);
-      if (f && name === 'Film') { const b = g.createLinearGradient(-f.shot.x * W * 1.6, 0, W * 2.4 - f.shot.x * W * 1.6, H); ['#2a0708', '#6b1512', '#240506', '#7a2413', '#1c0304'].forEach((c, i) => b.addColorStop(i / 4, c)); g.fillStyle = b; g.fillRect(0, 0, W, H); }
-      if (f) { g.translate(W / 2, H / 2); g.scale(f.shot.zoom, f.shot.zoom); g.translate(-f.shot.x * W, -f.shot.y * H); }
+      const words = say.map((_, i) => { const w = { x: x - wide[i]!, y: H / 2 - 22, w: wide[i]!, h: 36, line: 0, start: i * 1.1 }; x -= wide[i]! + 5; return w; }), line = { x: words.at(-1)!.x, w: words[0]!.x + words[0]!.w - words.at(-1)!.x }, film = name === 'Off' ? null : filmOf(words, line, long, W, H, e, { before: false, after: false, turn: 0, em: 26 }), f = film && filmAt(film, long, Math.min(long, t));
+      if (f) { const b = g.createLinearGradient(-f.shot.x * W * 1.6, 0, W * 2.4 - f.shot.x * W * 1.6, H); ['#2a0708', '#6b1512', '#240506', '#7a2413', '#1c0304'].forEach((c, i) => b.addColorStop(i / 4, c)); g.fillStyle = b; g.fillRect(0, 0, W, H); }
       g.fillStyle = '#f4f4f5';
-      words.forEach((w, i) => { const q = f ? f.on * (1 - f.lit[i]!) : 0; g.globalAlpha = name === 'Focus' || name === 'Film' ? 1 - q : 1 - 0.74 * q; g.fillText(say[i]!, w.x + w.w, H / 2 + 6); });
+      words.forEach((w, i) => {
+        if (!f || !film) { g.fillText(say[i]!, w.x + w.w, H / 2 + 6); return; }
+        const q = 1 - f.lit[i]!, cx = w.x + w.w / 2, cy = H / 2, at = (dx: number, dy: number) => filmPoint(film, f, [W, H], cx, cx + dx, cy + dy), o = at(0, 0), a = at(2, 0), b = at(0, 2), alpha = e.raw('followOthers') === 'Dimmed' ? 1 - 0.7 * q : 1 - q;
+        const put = (dy: number, colour: string, k: number) => { g.save(); g.globalAlpha = alpha * k; g.fillStyle = colour; g.setTransform((a[0] - o[0]) / 2, (a[1] - o[1]) / 2, (b[0] - o[0]) / 2, (b[1] - o[1]) / 2, o[0], o[1] + dy); if (film.deep) { const z = 1 / (1 + 6 * q ** 1.6); g.setTransform(((a[0] - o[0]) / 2) * z, 0, 0, ((b[1] - o[1]) / 2) * z, W / 2 + (o[0] - W / 2) * z, H * 0.15 + (o[1] - H * 0.15) * z); } g.fillText(say[i]!, w.w / 2, 6); g.restore(); };
+        if (film.layers) { g.save(); g.globalAlpha = 0.16 * alpha; g.setTransform(3.4, 0, 0, 3.4, W / 2 + (cx - film.mid * W) * 1.1, H * 0.34); g.fillText(say[i]!, w.w / 2, 6); g.restore(); }
+        if (film.wall?.kind === 'carved') for (let n = 7; n > 0; n--) put(-n, '#6f6a5f', 1);
+        put(0, '#f4f4f5', 1);
+      });
     }
   }
 }
+/** What `How curved` means in the shapes that are not a curve. */
+const BEND: Record<string, string> = { Floor: 'How flat it lies', Dome: 'How far up you look', Carved: 'How thick', Spiral: 'How tight' };
 export class WordPanel extends Panel {
   private readonly moves = new MotionTiles(TRANSITIONS, o => this.choose(o));
   private readonly marks = new MotionTiles(HIGHLIGHTS, o => this.choose(o));
   private choose(o: string): void { this.write(wordSide, o, true); this.h.play(PART[wordSide]); }
   private readonly follows = new FollowTiles(o => this.style(o));
-  /** A ready style of the follow camera: all of its settings at once. */
+  /** One of the ready shapes. The first one brings all settings, from one to another the user's own settings stay. */
   private style(name: string): void {
     const doc = this.h.doc(), c = this.target;
     this.edit('words/follow' + name, () => {
-      for (const [k, v] of Object.entries({ follow: name === 'Off' ? 'Off' : 'On', ...FOLLOWS[name] })) writeEffect(doc, 'words', k, v, c);
+      for (const [k, v] of Object.entries(followChange(resolveEffect(doc, 'words', c), name))) writeEffect(doc, 'words', k, v, c);
       const t = resolveEffect(doc, 'transition', c);
-      if (name === 'Film' && t.raw('in') === NONE && t.raw('out') === NONE) for (const [k, v] of [['in', 'Fade'], ['inTime', '0.35'], ['out', 'Fade'], ['outTime', '0.3'], ['layer', TEXT_ONLY]] as const) writeEffect(doc, 'transition', k, v, c); // soft from caption to caption; any other under Transition
+      if (name !== 'Off' && t.raw('in') === NONE && t.raw('out') === NONE) for (const [k, v] of [['in', 'Fade'], ['inTime', '0.35'], ['out', 'Fade'], ['outTime', '0.3'], ['layer', TEXT_ONLY]] as const) writeEffect(doc, 'transition', k, v, c); // soft from caption to caption; any other under Transition
     }, true);
     if (name !== 'Off') this.h.play('follow');
   }
@@ -533,10 +541,11 @@ export class WordPanel extends Panel {
     if (without) this.body.append(el('p.no-times', c ? 'This caption has no word times, so the camera stays on the whole ayah. Use AI captions, or tap the words.' : without === caps.length ? 'These captions have no word times, so the camera stays on the whole ayah. Use AI captions, or tap the words.' : `${without} of ${caps.length} captions have no word times: there the camera stays on the whole ayah. Use AI captions, or tap the words.`));
     this.body.append(this.follows.root);
     this.follows.set(now);
+    if (!now) this.body.append(el('p.muted', 'This project uses an older style. It stays as it is until you choose one of these.'));
     if (now === 'Off') return;
     const meaning = e.raw('followTr') === 'Meaning of the word', info = quran.translation(doc.captionLook.translationId);
-    const words = ['followWords', ...(e.raw('followWords') === 'On' ? ['followWordLang', 'followWordSize'] : [])], bent = e.raw('followLine') !== 'On' ? [] : ['followCurve', ...(e.raw('followCurve') === LINE_SHAPES[0] ? [] : ['followBend', ...(LINE_SHAPES.indexOf(e.raw('followCurve')) > 3 ? [] : ['followTurn'])])], film = e.raw('followMove') === FOLLOW_MOVE[3], moves = e.raw('followBack') === 'Moves with the text' ? ['followDepth'] : [];
-    this.body.append(el('section.group', ...(film ? ['followMove', 'followZoom', 'followBack', ...moves, 'followOthers', 'followBlur', 'followLine', ...bent, 'followEnd', ...words, ...(info ? ['followTr'] : [])] : ['followMove', 'followZoom', 'followBy', 'followOthers', 'followStart', 'followEnd', 'followBack', ...words, ...(info ? ['followTr'] : [])]).map(k => fieldRow(film && k === 'followTr' ? { ...fieldIn(WORDS, k), options: ['At the bottom', 'Hidden'] } : !film && k === 'followBack' ? { ...fieldIn(WORDS, k), options: ['Still', 'A little depth'] } : fieldIn(WORDS, k), e.raw(k), (v, again) => { this.write(k, v, again); if (again) this.h.play('follow'); })),
+    const words = ['followWords', ...(e.raw('followWords') === 'On' ? ['followWordLang', 'followWordSize'] : [])], shape = LINE_SHAPES.indexOf(e.raw('followCurve')), bent = [...([0, 8, 11].includes(shape) ? [] : ['followBend']), ...(shape > 0 && shape < 4 ? ['followTurn'] : [])], stretched = ['followHold', ...(e.raw('followHold') === HOLDS[0] ? [] : ['followHoldMuch'])], film = e.raw('followMove') === FOLLOW_MOVE[3], moves = e.raw('followBack') === 'Moves with the text' ? ['followDepth'] : [];
+    this.body.append(el('section.group', ...(film ? [...bent, 'followZoom', ...stretched, 'followOthers', 'followBack', ...moves, 'followBlur', ...(now ? [] : ['followLine']), 'followEnd', ...words, ...(info ? ['followTr'] : [])] : ['followMove', 'followZoom', 'followBy', 'followOthers', 'followStart', 'followEnd', 'followBack', ...words, ...(info ? ['followTr'] : [])]).map(k => fieldRow(k === 'followBend' && BEND[now] ? { ...fieldIn(WORDS, k), label: BEND[now]! } : film && k === 'followTr' ? { ...fieldIn(WORDS, k), options: ['At the bottom', 'Hidden'] } : !film && k === 'followBack' ? { ...fieldIn(WORDS, k), options: ['Still', 'A little depth'] } : fieldIn(WORDS, k), e.raw(k), (v, again) => { this.write(k, v, again); if (again) this.h.play('follow'); })),
       ...(meaning && info && !info.wbw ? [el('p.muted', 'This translation has no meanings for single words: its whole line stands at the bottom.')] : []),
       el('p.muted', 'How one caption changes into the next: Transition.'), el('div.pills', button('Watch', () => this.h.play('follow'), '', 'play'))));
   }

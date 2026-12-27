@@ -1,10 +1,10 @@
 // Lays out and draws one caption (Arabic and translation) and the project's elements on 2D canvases. The ONE path for
 // preview and export: everything is a part of the canvas size, so both show the same picture. Rules from the app's
 // CaptionOverlay, WordLooks and ElementsView.
-import { onWall, wallAxis, wallRadius, wallSpan, type Curve } from '../rules/curve.ts';
+import { onWall, paperOf, wallAxis, wallRadius, type Curve, type Paper } from '../rules/curve.ts';
 import { CapKind, type Caption, type Placement, type ProjectDocument, type ProjectElement } from '../model/document.ts';
 import { effectivePlacement, timed, wordCount, wordEdges, wordEnds } from '../rules/captions.ts';
-import { FOLLOW_MOVE, filmOf, lookAt, planOf, type Look, type Plan } from '../rules/follow.ts';
+import { FOLLOW_MOVE, filmOf, lookAt, planOf, type Film, type Look, type Plan } from '../rules/follow.ts';
 import { ALIGN, AY_PLACE, AY_WHEN, BASMALA, BRACKETS, CAPS, NUM_PLACE, POSITION, SIGN, ayahNumber, fontKey, look, resolveStyle, trNumber, type Values } from '../rules/style.ts';
 import { isMoved, placeOf, thingPose } from '../rules/moves.ts';
 import { projectEnd } from '../rules/timeline.ts';
@@ -228,25 +228,31 @@ export function layoutCaption(doc: ProjectDocument, c: Caption, W: number, H: nu
   return { ar: A, tr: T, canvas: [W, H], placement: p, starts, trStarts, motions, caption: c, follow, says, under, seen };
 }
 /** A point of a word (its middle at `cx`) on the bent line, all on the canvas; the same when the line is straight. */
-function onCurve(c: Curve | null, cx: number, x: number, y: number): [number, number] {
+export function onCurve(c: Curve | null, cx: number, x: number, y: number): [number, number] {
   if (!c) return [x, y];
   const p = c.at(cx), dx = x - cx, dy = y - c.y;
   return [p.x + dx * Math.cos(p.a) - dy * Math.sin(p.a), p.y + dx * Math.sin(p.a) + dy * Math.cos(p.a)];
 }
 /** Where the camera shows a point of the canvas. */
-function shown(f: Look, [W, H]: [number, number], [x, y]: [number, number]): [number, number] {
+export function shown(f: Look, [W, H]: [number, number], [x, y]: [number, number]): [number, number] {
   const a = (f.shot.angle * Math.PI) / 180, dx = (x - f.shot.x * W) * f.shot.zoom, dy = (y - f.shot.y * H) * f.shot.zoom;
   return [W / 2 + dx * Math.cos(a) + dy * Math.sin(a), H / 2 + dy * Math.cos(a) - dx * Math.sin(a)];
 }
 /** What is drawn next stands on the curve: cx = its middle, (ox, oy) = where the coordinates begin on the canvas. */
 function onto(ctx: Ctx, c: Curve, cx: number, ox = 0, oy = 0): void { const p = c.at(ox + cx); ctx.translate(p.x - ox, p.y - oy); ctx.rotate(p.a); ctx.translate(-cx, oy - c.y); }
+/** Where a film camera shows a point of a word (its middle at cx), on whatever its line lies. */
+export function filmPoint(film: Film, look: Look, canvas: [number, number], cx: number, x: number, y: number): [number, number] {
+  const [W, H] = canvas, { wall } = film, p = shown(look, canvas, onCurve(film.curve, cx, x, y));
+  if (!wall) return p;
+  const axis = wallAxis(film.eye, wall.kind), [X, Y] = onWall(wall, wallRadius(wall, look.shot.zoom / Math.exp(film.steady)), p[0] / W - axis[0], (p[1] - axis[1] * H) / W);
+  return [(X + axis[0]) * W, Y * W + axis[1] * H];
+}
 /** Where the words the film camera shows now stand on the canvas; null = none, or another camera. */
 export function filmRect(l: Layout, local: number | null): Rect | null {
   const look = l.follow?.film && motionOf(l, local)?.follow, [W, H] = l.canvas;
   if (!look) return null;
-  const { curve, wall, eye, steady } = l.follow!.film!, R = wall ? wallRadius(wall, look.shot.zoom / Math.exp(steady)) : 0, axis = wallAxis(eye);
-  const bent = ([x, y]: [number, number]): [number, number] => { if (!wall) return [x, y]; const [X, Y] = onWall(wall, R, x / W - axis[0], (y - axis[1] * H) / W); return [(X + axis[0]) * W, Y * W + axis[1] * H]; };
-  const at = l.seen.filter((_, i) => look.lit[i]! > 0.4).map(q => { const c = [[q.x, q.y], [q.x + q.w, q.y], [q.x, q.y + q.h], [q.x + q.w, q.y + q.h]].map(([x, y]) => bent(shown(look, l.canvas, onCurve(curve, q.x + q.w / 2, x!, y!)))), xs = c.map(p => p[0]), ys = c.map(p => p[1]); return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; }).filter(q => q.x1 > 0 && q.x0 < W);
+  const film = l.follow!.film!;
+  const at = l.seen.filter((_, i) => look.lit[i]! > 0.4).map(q => { const c = [[q.x, q.y], [q.x + q.w, q.y], [q.x, q.y + q.h], [q.x + q.w, q.y + q.h]].map(([x, y]) => filmPoint(film, look, l.canvas, q.x + q.w / 2, x!, y!)), xs = c.map(p => p[0]), ys = c.map(p => p[1]); return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; }).filter(q => q.x1 > 0 && q.x0 < W);
   if (!at.length) return null;
   const x = Math.max(0, Math.min(...at.map(q => q.x0))), y = Math.max(0, Math.min(...at.map(q => q.y0))), r = Math.min(W, Math.max(...at.map(q => q.x1))), b = Math.min(H, Math.max(...at.map(q => q.y1)));
   return { x, y, w: Math.max(1, r - x), h: Math.max(1, b - y) };
@@ -331,16 +337,25 @@ type Shadow = Parameters<typeof glyphs>[4];
 const tiles = new Map<string, { canvas: OffscreenCanvas; x: number; y: number }>(), ROOM = 16e6, STEP = 2 ** 0.25;
 let held = 0;
 /** The sheet drawn on now: wider than the picture (`wide`) and finer (`fine`) for words that go on a round wall. */
-const paper = { wide: 1, fine: 1 };
+const paper = { wide: 1, up: 0, fine: 1, bare: false }, PLAIN = { ...paper };
 /** How the flat words of a round wall are written: nearer parts are shown larger, so finer than the screen. */
-export function wallSheet(l: Layout): { wide: number; fine: number } | null { const w = l.follow?.film?.wall; return w ? { wide: wallSpan(w), fine: w.way > 0 ? 1.35 : 1.15 } : null; }
+export function wallSheet(l: Layout): Paper | null { const w = l.follow?.film?.wall; return w ? paperOf(w, l.canvas[0] / l.canvas[1]) : null; }
+/** Its size in pixels. */
+export const sheetSize = (p: Paper | null, w: number, h: number): [number, number] => (p ? [Math.round(w * p.wide * p.fine), Math.round(h * (1 + p.up) * p.fine)] : [w, h]);
 /** The words flat on such a sheet; its middle is the picture's. */
-export function drawFlat(ctx: Ctx, l: Layout, m: Motion | null, how: { wide: number; fine: number }): void {
-  Object.assign(paper, how);
+export function drawFlat(ctx: Ctx, l: Layout, m: Motion | null, how: Paper): void {
+  const wall = l.follow!.film!.wall!, look = m!.follow!, [W, H] = l.canvas;
+  Object.assign(paper, how, { bare: wall.kind === 'carved' });
   ctx.save();
   ctx.scale(how.fine, how.fine);
-  ctx.translate(((how.wide - 1) * l.canvas[0]) / 2, 0);
-  try { drawArabic(ctx, l, m); } finally { ctx.restore(); Object.assign(paper, { wide: 1, fine: 1 }); }
+  ctx.translate(((how.wide - 1) * W) / 2, how.up * H);
+  try {
+    if (wall.kind === 'spiral') { // the turns above and below: the same line, one time round further
+      const round = 2 * Math.PI * wallRadius(wall, 1);
+      for (const k of [-3, -2, -1, 1, 2, 3]) { const down = k * round * wall.slope; if (Math.abs(down * W) > H * 1.2) continue; ctx.save(); ctx.translate(0, down * W); drawArabic(ctx, l, { ...m!, follow: { ...look, shot: { ...look.shot, x: look.shot.x + (k * round) / look.shot.zoom } } }); ctx.restore(); }
+    }
+    drawArabic(ctx, l, m);
+  } finally { ctx.restore(); Object.assign(paper, PLAIN); }
 }
 /**
  * A word under the gliding camera. Browsers put letters on whole pixels, every word by itself, so written anew for each picture the words
@@ -374,6 +389,7 @@ function placed(ctx: Ctx, q: Piece, b: Block, fill: string, shadow: Shadow, u: n
 }
 
 function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion | null, canvas: [number, number], look: Look | null = null, others = '', clear = false, curve: Curve | null = null): void {
+  if (curve?.rows && !look) curve = null;
   const { rect: r, style: s } = b, u = canvas[1] / 640, near = look?.shot.zoom ?? 1; // shadows do not grow with the canvas: they are told
   const write = (q: Piece, fill: string, shade: Shadow) => (look ? placed(ctx, q, b, fill, shade, u, near) : glyphs(ctx, q, b, fill, shade, u));
   ctx.save();
@@ -384,7 +400,8 @@ function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion
     for (let i = 0; i <= 160; i++) { const x = x0 + ((x1 - x0) * i) / 160, [X, Y] = onCurve(curve, x, x, y); if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); }
     ctx.strokeStyle = colour; ctx.lineWidth = high; ctx.lineJoin = 'round'; ctx.stroke();
   };
-  if (s.on('textBox') && curve) strip(r.x, r.x + r.w, r.y + r.h / 2, r.h, rgba(s.raw('textBoxColor'), s.num('textBoxOpacity') / 100));
+  if (s.on('textBox') && curve?.rows) { /* one word to a row: no strip along them */ }
+  else if (s.on('textBox') && curve) strip(r.x, r.x + r.w, r.y + r.h / 2, r.h, rgba(s.raw('textBoxColor'), s.num('textBoxOpacity') / 100));
   else if (s.on('textBox')) {
     ctx.fillStyle = rgba(s.raw('textBoxColor'), s.num('textBoxOpacity') / 100);
     ctx.beginPath();
@@ -393,7 +410,7 @@ function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion
   }
   ctx.translate(r.x, r.y);
   if (pose(ctx, whole, Math.min(...canvas) * 0.12, r.w / 2, r.h / 2)) {
-    const shadow = s.on('shadowOn') ? { colour: s.raw('shadowColor'), blur: s.num('shadowBlur') * u * near, d: s.num('shadowDistance') * u * near } : null;
+    const shadow = s.on('shadowOn') && !paper.bare ? { colour: s.raw('shadowColor'), blur: s.num('shadowBlur') * u * near, d: s.num('shadowDistance') * u * near } : null;
     /** A word the camera does not look at: q = how little it is meant now. */
     const aside = (q: number, draw: (soft: boolean) => void, y = 0, x = 0) => { // y = its middle in the block: nothing lies behind the translation at the bottom
       const free = look && clear ? 1 - look.on * Math.min(1, Math.max(0, ((curve ? shown(look, canvas, onCurve(curve, r.x + x, r.x + x, r.y + y))[1] / canvas[1] : 0.5 + ((r.y + y) / canvas[1] - look.shot.y) * near) - 0.68) / 0.07)) : 1;
@@ -406,7 +423,7 @@ function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion
       ctx.globalAlpha = was;
     };
     const gone = look ? look.on : 0;
-    if (s.on('bar')) { // one strip per line of text, as long as that line
+    if (s.on('bar') && !curve?.rows) { // one strip per line of text, as long as that line
       const rows = new Map<number, [number, number, number]>();
       for (const q of b.pieces) { const was = rows.get(q.line); rows.set(q.line, [Math.min(was?.[0] ?? Infinity, q.x), Math.max(was?.[1] ?? -Infinity, q.x + q.w), Math.max(was?.[2] ?? 0, q.y + q.base)]); }
       const more = s.num('barLength') * u, high = (b.size * s.num('barHeight')) / 100;
@@ -422,9 +439,10 @@ function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion
       if (!q.marker) word++;
       const i = q.marker ? Math.max(0, word) : word, sign = q.marker && n > 0 && word >= n - 1, at = Math.min(i, n - 1), p = !n ? null : sign ? m!.sign : side!.poses[at]!;
       const mark = !n ? 0 : sign ? m!.signMark : side!.marks[at] ?? 0, colour = !n ? '' : sign ? m!.signColour : side!.colours[at]!, kind = m?.highlight;
-      if (look && outside(look, r.x + q.x, r.y + q.y, q.w, q.h, q.size, canvas, curve)) return; // far beside the picture: not written at all
+      if (look && !(look.deep && (look.lit[Math.min(i, look.lit.length - 1)] ?? 1) < 1) && outside(look, r.x + q.x, r.y + q.y, q.w, q.h, q.size, canvas, curve)) return; // far beside the picture: not written at all
       ctx.save();
       if (curve) onto(ctx, curve, q.x + q.w / 2, r.x, r.y);
+      if (look && !arrive(ctx, look, i, q.x + q.w / 2, q.y + q.base - q.size * 0.3, r.x, r.y)) { ctx.restore(); return; }
       if (!p || pose(ctx, p, b.size, q.x + q.w / 2, q.y + q.h / 2)) {
         if (mark > 0 && (kind === 'Box' || kind === 'Underline')) {
           // One mark runs on into the neighbour that means the same recited word (or the ayah number).
@@ -444,6 +462,7 @@ function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion
           }
         }
         const fill = mark > 0 && kind === 'Colour' ? mix(q.colour, colour, mark) : mark > 0 && kind === 'Glow' ? mix(q.colour, colour, mark * 0.5) : q.colour;
+        if (look?.hold?.glow && look.hold.word === i && look.hold.k > 0.01) { ctx.save(); ctx.globalAlpha *= Math.min(1, look.hold.k); write(q, fill, { colour: fill, blur: b.size * 0.42 * near, d: 0 }); ctx.restore(); }
         aside(gone * (1 - (look?.lit[Math.min(i, look.lit.length - 1)] ?? 1)), soft => write(q, fill, soft ? { colour: fill, blur: b.size * 0.16 * near, d: 0, away: FAR } : mark > 0 && kind === 'Glow' ? { colour: rgba(colour, mark), blur: b.size * 0.5 * near, d: 0 } : shadow), q.y + q.h / 2, q.x + q.w / 2);
       }
       ctx.restore();
@@ -469,10 +488,18 @@ export function drawArabic(ctx: Ctx, l: Layout, m: Motion | null): void {
   ctx.save();
   // The film camera: a transition moves what is on the screen, not the middle of a line that may be far away.
   if (f && film && !pose(ctx, own, Math.min(W, H) * 0.12, film.eye[0] * W, film.eye[1] * H)) { ctx.restore(); return; }
-  if (f) { ctx.translate(W / 2, H / 2); if (film?.curve) ctx.rotate((-f.shot.angle * Math.PI) / 180); ctx.scale(f.shot.zoom, f.shot.zoom); ctx.translate(-f.shot.x * W, -f.shot.y * H); ctx.globalAlpha *= f.alpha ?? 1; } // written at its size (`placed`): always sharp
+  if (f && film?.layers && !paper.bare) { // the same words, large and faint, further back: they go along less far
+    const zoom = f.shot.zoom * 1.9, x = film.mid + (f.shot.x - film.mid) * 0.26, y = f.shot.y + (film.eye[1] - 0.5) / f.shot.zoom, back: Look = { ...f, hold: undefined, shot: { x: x - (film.eye[0] - 0.5) / zoom, y: y - (film.eye[1] - 0.17 - 0.5) / zoom, zoom, angle: f.shot.angle } };
+    ctx.save();
+    ctx.globalAlpha *= 0.13 * (f.alpha ?? 1);
+    ctx.translate(W / 2, H / 2); ctx.rotate((-back.shot.angle * Math.PI) / 180); ctx.scale(zoom, zoom); ctx.translate(-back.shot.x * W, -back.shot.y * H);
+    drawBlock(ctx, l.ar, REST_POSE, null, null, l.canvas, back, others);
+    ctx.restore();
+  }
+  if (f) { ctx.translate(W / 2, H / 2); if (film) ctx.rotate((-f.shot.angle * Math.PI) / 180); ctx.scale(f.shot.zoom, f.shot.zoom); ctx.translate(-f.shot.x * W, -f.shot.y * H); ctx.globalAlpha *= f.alpha ?? 1; } // written at its size (`placed`): always sharp
   drawBlock(ctx, l.ar, f && film ? REST_POSE : own, m?.ar ?? null, m, l.canvas, f ?? null, others, !!l.tr && l.motions.words.raw('followTr') !== 'Hidden', f ? film?.curve ?? null : null);
   if (l.under.length) { // the meanings go with their words
-    const s = l.tr?.style ?? l.ar.style, near = f?.shot.zoom ?? 1, u = H / 640, shadow = s.on('shadowOn') ? { colour: s.raw('shadowColor'), blur: s.num('shadowBlur') * u * near, d: s.num('shadowDistance') * u * near } : null;
+    const s = l.tr?.style ?? l.ar.style, near = f?.shot.zoom ?? 1, u = H / 640, shadow = s.on('shadowOn') && !paper.bare ? { colour: s.raw('shadowColor'), blur: s.num('shadowBlur') * u * near, d: s.num('shadowDistance') * u * near } : null;
     if (!(f && film)) ctx.globalAlpha *= own.alpha;
     l.under.forEach((q, i) => {
       const lit = f ? f.lit[i] ?? 1 : 1, a = !f || others === 'Normal' ? 1 : others === 'Dimmed' ? 1 - 0.74 * f.on * (1 - lit) : 1 - f.on * (1 - lit);
@@ -480,9 +507,10 @@ export function drawArabic(ctx: Ctx, l: Layout, m: Motion | null): void {
       q.lines.forEach((text, n) => {
         ctx.font = fontOf(q.font, q.px, s.on('italic'));
         const w = ctx.measureText(text).width, y = q.y + n * q.px * 1.2;
-        if (f && outside(f, q.x - w / 2, y - q.px, w, q.px * 1.3, q.px, l.canvas, film?.curve ?? null)) return;
+        if (f && !(f.deep && lit < 1) && outside(f, q.x - w / 2, y - q.px, w, q.px * 1.3, q.px, l.canvas, film?.curve ?? null)) return;
         ctx.save();
         if (f && film?.curve) onto(ctx, film.curve, q.x);
+        if (f && !arrive(ctx, f, i, q.x, l.seen[i]!.y + l.seen[i]!.h * 0.4)) { ctx.restore(); return; }
         ctx.globalAlpha *= a;
         const word: Piece = { text, font: q.font, size: q.px, x: q.x - w / 2, tx: q.x - w / 2, y: y - q.px, w, h: q.px * 1.3, base: q.px, gapL: 0, gapR: 0, line: 0, colour: s.raw('color'), marker: false, orns: [], alpha: s.num('opacity') / 100 }, b = { ...l.ar, style: s, rtl: q.rtl, spacing: 0 };
         if (f) placed(ctx, word, b, s.raw('color'), shadow, u, near); else glyphs(ctx, word, b, s.raw('color'), shadow, u);
@@ -493,6 +521,8 @@ export function drawArabic(ctx: Ctx, l: Layout, m: Motion | null): void {
   ctx.restore();
 }
 export function drawTranslation(ctx: Ctx, l: Layout, m: Motion | null): void {
+  const film = l.follow?.film;
+  if (m?.follow && film?.layers) ctx.translate(-Math.max(-0.05, Math.min(0.05, (m.follow.shot.x - film.mid) * m.follow.shot.zoom * 0.05)) * l.canvas[0], 0); // it lies further back
   const f = m?.follow, b = l.tr, H = l.canvas[1], how = l.motions.words.raw('followTr');
   if (!b) return;
   const whole = (alpha: number, down: number) => { if (alpha <= 0.004) return; ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(0, down); drawBlock(ctx, b, m?.translation ?? REST_POSE, m?.tr ?? null, m, l.canvas); ctx.restore(); };
@@ -504,11 +534,21 @@ export function drawTranslation(ctx: Ctx, l: Layout, m: Motion | null): void {
 }
 const FAR = 20000;
 /** A word that cannot be seen from here, its signs and shadow included. */
+/** Words that come out of the distance, and the word that is stretched when it grows; false = not there yet. */
+function arrive(ctx: Ctx, f: Look, i: number, cx: number, cy: number, ox = 0, oy = 0): boolean {
+  if (f.deep) {
+    const k = f.lit[Math.min(i, f.lit.length - 1)] ?? 1;
+    if (k <= 0.004) return false;
+    if (k < 1) { const z = 1 / (1 + 6 * (1 - k) ** 1.6), x = f.deep[0] - ox, y = f.deep[1] - oy; ctx.translate(x, y); ctx.scale(z, z); ctx.translate(-x, -y); ctx.globalAlpha *= Math.min(1, k * 3); }
+  }
+  if (f.hold && !f.hold.glow && f.hold.word === i) { const z = 1 + 0.16 * f.hold.k; ctx.translate(cx, cy); ctx.scale(z, z); ctx.translate(-cx, -cy); }
+  return true;
+}
 function outside(f: Look, x: number, y: number, w: number, h: number, size: number, [W, H]: [number, number], curve: Curve | null = null): boolean {
-  if (curve) { const [X, Y] = shown(f, [W, H], onCurve(curve, x + w / 2, x + w / 2, y + h / 2)), far = (Math.hypot(w, h) / 2 + size) * f.shot.zoom; return X + far < 0 || X - far > W || Y + far < 0 || Y - far > H; }
+  if (curve) { const [X, Y] = shown(f, [W, H], onCurve(curve, x + w / 2, x + w / 2, y + h / 2)), far = (Math.hypot(w, h) / 2 + size) * f.shot.zoom; return X + far < 0 || X - far > W || Y + far < -paper.up * H || Y - far > H; }
   const z = f.shot.zoom, m = size * z, x0 = W / 2 + (x - f.shot.x * W) * z, y0 = H / 2 + (y - f.shot.y * H) * z;
   const more = ((paper.wide - 1) * W) / 2;
-  return x0 > W + more + m || x0 + w * z < -m - more || y0 > H + m || y0 + h * z < -m;
+  return x0 > W + more + m || x0 + w * z < -m - more || y0 > H * (paper.wide > 1 ? 2.2 : 1) + m || y0 + h * z < -m - H * (paper.wide > 1 ? 1.2 : paper.up);
 }
 const REST_POSE: Pose = { alpha: 1, x: 0, y: 0, sx: 1, sy: 1, angle: 0 };
 

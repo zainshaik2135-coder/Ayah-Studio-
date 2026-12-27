@@ -257,15 +257,26 @@ export class CaptionsScreen {
   delete(): void {
     if (this.showsTaps) { this.tap!.remove(); return; }
     if (!this.selected) { toast('Tap a caption to select it first.'); return; }
+    if (this.chosen.size) { const n = this.chosen.size; this.selected = this.session.deleteWords(this.selected, this.chosen); this.choose(-1); this.after(); toast(n === 1 ? 'Word deleted' : `${n} words deleted`); return; }
     const problem = this.session.delete(this.selected, this.now);
     if (problem) { toast(problem, true); return; }
     this.selected = null;
+    this.choose(-1);
     this.after();
   }
+  /** Words of the selected caption that Delete takes away; none = the whole caption. */
+  private readonly chosen = new Set<number>();
+  private choose(from: number, to = from): void {
+    if (from < 0) this.chosen.clear();
+    else { const off = this.chosen.has(from); for (let i = from; i <= to; i++) if (off) this.chosen.delete(i); else this.chosen.add(i); }
+    this.deleteB.title = this.deleteB.ariaLabel = this.chosen.size ? 'Delete the chosen words' : 'Delete the selected caption';
+  }
   private select(id: string | null, w: number): void {
+    if (id !== this.selected || w < 0) this.choose(-1);
     const c = this.session.find(id);
     this.selected = id;
     this.word = w;
+    if (c && w >= 0 && wordCount(c) > 1) { const u = quran.units(c, scriptOf(this.ed.doc.captionScript)).find(([a, b]) => w >= a && w <= b) ?? [w, w]; this.choose(-1); this.choose(u[0], u[1]); } // a word tapped on the timeline
     this.timeline.dirty = true;
     if (tab !== 'captions') { // who the settings reach; the preview goes there
       Panel.scope = c ? 'one' : 'all';
@@ -369,7 +380,15 @@ export class CaptionsScreen {
     const said = new Set<string>(), rows = caps.flatMap(c => {
       const words = el('span.cap-words.quran');
       if (c.kind === CapKind.Silence) words.append(el('small', 'Silence'));
-      else words.append(...quran.runs(c, script).map(r => { const w = el('i', r.text); w.style.fontFamily = `"${r.font}"`; return w; }));
+      else {
+        const units = quran.units(c, script), on = c.id === this.selected; let k = 0;
+        words.append(...quran.runs(c, script).map(r => {
+          const w = el('i', r.text), u = r.marker ? undefined : units[k++];
+          w.style.fontFamily = `"${r.font}"`;
+          if (on && u && wordCount(c) > 1) { w.classList.add('pick'); w.classList.toggle('chosen', this.chosen.has(u[0])); w.onclick = ev => { ev.stopPropagation(); this.choose(u[0], u[1]); this.fillList(); }; }
+          return w;
+        }));
+      }
       const e = el('div.cap-row' + (c.id === this.selected ? '.on' : '') + (c.doubts?.length ? '.doubt' : ''), el('span.time', clock(c.start - from)), words);
       if (c.id === this.selected && room && (room.less || room.more)) {
         const less = iconButton('One word less', 'minus', () => this.resize(c, -1), 'sq'), plus = iconButton('One word more', 'plus', () => this.resize(c, 1), 'sq');
@@ -381,6 +400,7 @@ export class CaptionsScreen {
       const out = [e], names = c.kind === CapKind.Words ? Array.from({ length: wordCount(c) }, (_, i) => `${c.surah}:${c.ayah}:${c.startWord + i}`) : [];
       if (names.length && names.every(n => said.has(n))) { e.classList.add('again'); e.title = 'Said again'; }
       for (const n of names) said.add(n);
+      if (c.id === this.selected && c.kind !== CapKind.Silence && wordCount(c) > 1) out.push(el('p.muted.cap-hint', this.chosen.size ? `${this.chosen.size === 1 ? '1 word' : this.chosen.size + ' words'} chosen: the bin deletes only that.` : 'Tap words to delete only those. The bin alone deletes the whole caption.'));
       const notes = c.id === this.selected ? noteLines(c) : [];
       if (notes.length) out.push(el('div.cap-note', ...notes.map(t => el('p', t))));
       for (const x of c.left ?? []) { // in media time, like the captions
