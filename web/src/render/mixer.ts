@@ -132,6 +132,8 @@ export function mixPictures(g: Ctx, a: Canvas, b: Canvas, m: Mix): void {
   g.drawImage(a, 0, 0, w, h); g.globalAlpha = m.p; g.drawImage(b, 0, 0, w, h); g.globalAlpha = 1;
 }
 export const drawnMixes: readonly string[] = Object.keys(BODY);
+/** A picture this small, drawn large again, is soft. */
+const tiny = (typeof OffscreenCanvas === 'undefined' ? { canvas: { width: 0, height: 0 } } : new OffscreenCanvas(24, 24).getContext('2d')) as OffscreenCanvasRenderingContext2D;
 /** Two canvases to lay the pictures on before they are mixed. */
 const sheets: Ctx[] = [];
 export function sheet(i: 0 | 1, w: number, h: number): Ctx {
@@ -142,7 +144,7 @@ export function sheet(i: 0 | 1, w: number, h: number): Ctx {
 }
 export interface Picture { source: CanvasImageSource; w: number; h: number }
 /** Two of the person's own pictures, each whole on black, mixed on g. */
-export function mixWhole(g: Ctx, a: Picture | null, b: Picture | null, m: Mix): void {
-  const { width: W, height: H } = g.canvas, on = ([a, b] as const).map((x, i) => { const s = sheet(i as 0 | 1, W, H); s.fillStyle = '#000'; s.fillRect(0, 0, W, H); if (x) { const k = Math.min(W / x.w, H / x.h); s.drawImage(x.source, (W - x.w * k) / 2, (H - x.h * k) / 2, x.w * k, x.h * k); } return s.canvas; });
+export function mixWhole(g: Ctx, a: Picture | null, b: Picture | null, m: Mix, how: { back?: string; cover?: boolean | undefined; blur?: boolean | undefined } = {}): void {
+  const { width: W, height: H } = g.canvas, on = ([a, b] as const).map((x, i) => { const s = sheet(i as 0 | 1, W, H); s.fillStyle = how.back ?? '#000'; s.fillRect(0, 0, W, H); if (x && how.blur && !how.cover) { const k = Math.max(W / x.w, H / x.h), t = tiny.canvas; t.width = 24; t.height = Math.max(2, Math.round((24 * H) / W)); tiny.drawImage(x.source, (t.width - (x.w * k * 24) / W) / 2, (t.height - (x.h * k * 24) / W) / 2, (x.w * k * 24) / W, (x.h * k * 24) / W); s.drawImage(t, 0, 0, W, H); s.fillStyle = 'rgba(0,0,0,.4)'; s.fillRect(0, 0, W, H); } if (x) { const k = (how.cover ? Math.max : Math.min)(W / x.w, H / x.h); s.drawImage(x.source, (W - x.w * k) / 2, (H - x.h * k) / 2, x.w * k, x.h * k); } return s.canvas; });
   mixPictures(g, on[0]!, on[1]!, m);
 }

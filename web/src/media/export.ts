@@ -244,7 +244,7 @@ export async function exportVideo(live: ProjectDocument, lib: Library, o: Export
           return picture && { source: picture as CanvasImageSource, w: size[0], h: size[1] };
         };
         const change = blend && mixAt(doc, time), before = change ? await read(change.before, change.at) : null, now = await read(c, sourceTime(c, time));
-        if (blend && change && before) { mixWhole(blend, before, now, change.mix); serial++; picture = blend.canvas; size = [w, h]; }
+        if (blend && change && before) { mixWhole(blend, before, now, change.mix, { back, cover: b.cover, blur: b.blur }); serial++; picture = blend.canvas; size = [w, h]; }
       } else if (behind) { picture = behind; size = [behind.width, behind.height]; }
       else if (loop && lib.has(loop.id)) {
         const round = Math.floor(time / loop.durationSeconds), key = 'back' + round;
@@ -255,7 +255,7 @@ export async function exportVideo(live: ProjectDocument, lib: Library, o: Export
       const pose = caption && gpu.layout?.caption === caption ? motionKey(motionOf(gpu.layout, local)) : i;
       const whole = says ? framePose(doc, says.caps, says.map.toMedia(time)) : null;
       const key = [c?.id, serial, whole ? JSON.stringify(whole) : '', caption?.id, caption ? pose : '', doc.elements.length ? elementsKey(doc, time) : '', moves ? i : '', doc.overlays.map(o => Number(o.enabled && effectShows(o, time))).join('')].join('|');
-      if (key !== last) { gpu.render({ doc, time, picture, pictureSize: size, serial: picture ? serial * 1000 + (c && !sheet ? doc.videoClips.indexOf(c) : 999) : 0, back: c || sheet ? '#000000' : back, caption, local, pose: whole }); last = caption && pose === i ? '' : key; }
+      if (key !== last) { gpu.render({ doc, time, picture, pictureSize: size, serial: picture ? serial * 1000 + (c && !sheet ? doc.videoClips.indexOf(c) : 999) : 0, back: sheet ? '#000000' : back, ...(sheet || picture === blend?.canvas ? {} : { cover: b.cover, blur: b.blur }), caption, local, pose: whole }); last = caption && pose === i ? '' : key; }
       if (gpu.lost) throw new Error('The graphics chip stopped. Close other tabs and try again.');
       await frames.add(time, 1 / o.rate);
       while (voice && sound < Math.min(seconds, time + 1)) { await mixed(voice, sounds, sound, Math.min(CHUNK, seconds - sound)); sound += CHUNK; }

@@ -4,7 +4,7 @@
 export const SCHEMA_VERSION = 4;
 export const DEFAULT_SCRIPT = 3;
 
-export const Aspect = { Landscape16x9: 0, Square1x1: 1, Portrait4x5: 2, Portrait9x16: 3 } as const;
+export const Aspect = { Landscape16x9: 0, Square1x1: 1, Portrait4x5: 2, Portrait9x16: 3, /** Web only from here on. */ Landscape4x3: 4, Portrait3x4: 5, Wide2x1: 6, Cinema21x9: 7 } as const;
 export type Aspect = (typeof Aspect)[keyof typeof Aspect];
 export const MediaKind = { Video: 0, Audio: 1, Image: 2 } as const;
 export type MediaKind = (typeof MediaKind)[keyof typeof MediaKind];
@@ -166,7 +166,7 @@ export interface ProjectDocument {
   tapTakes: TapTake[];
   activeCaptionMediaId: string;
   captionPlacement: Placement;
-  captionBackdrop: { kind: number; colour: { r: number; g: number; b: number }; mediaAssetId: string };
+  captionBackdrop: { kind: number; colour: { r: number; g: number; b: number }; mediaAssetId: string; /** Web only, a video or picture of another shape than the canvas: it fills it (its sides are cut), or the bars show it blurred. */ cover?: boolean; blur?: boolean };
   captionLook: CaptionLook;
   overlays: OverlayEffect[];
   elements: ProjectElement[];

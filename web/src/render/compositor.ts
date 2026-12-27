@@ -84,6 +84,8 @@ NATURE['smear'] = 'uniform vec4 _Smear; void main() { vec4 c = vec4(0.0); for (i
 NATURE['fadeTo'] = 'uniform float _Left; uniform vec4 _To; void main() { vec4 c = texture(_MainTex, uv); o = vec4(mix(_To.rgb, c.rgb, _Left), c.a); }';
 // An old television that goes on or off: a bright line that opens to the whole picture, its edges bent.
 NATURE['tv'] = 'uniform float _Left; uniform vec4 _To; void main() { float x = (uv.x - 0.5) * 2.0, w = smoothstep(0.0, 0.25, _Left), h = 0.004 + 1.02 * pow(smoothstep(0.18, 1.0, _Left), 1.8), far = h * 0.5 * (1.0 + 0.28 * (1.0 - min(1.0, h)) * x * x), y = abs(uv.y - 0.5); float on = (1.0 - smoothstep(far - 0.002, far + 0.002, y)) * step(abs(x), w); vec4 c = texture(_MainTex, uv); o = vec4(mix(_To.rgb, c.rgb * (1.0 + 0.7 * (1.0 - min(1.0, h))), on), c.a); }';
+// Bars around a video of another shape: the video itself, larger, soft and darker.
+NATURE['bars'] = 'uniform sampler2D _Wide; uniform vec4 _In; void main() { vec2 p = (uv - _In.xy) / _In.zw; if (p.x >= 0.0 && p.y >= 0.0 && p.x <= 1.0 && p.y <= 1.0) { o = texture(_MainTex, uv); return; } vec3 c = vec3(0.0); float n = 0.0; for (int i = 0; i < 48; i++) { float f = float(i) + 0.5, r = sqrt(f / 48.0), k = exp(-r * r * 1.5); c += texture(_Wide, clamp(uv + vec2(cos(f * 2.39996) / max(_Aspect, 0.01), sin(f * 2.39996)) * r * 0.1, 0.002, 0.998)).rgb * k; n += k; } o = vec4(c / n * 0.6, 1.0); }';
 NATURE['faint'] ='uniform float _Faint; void main() { o = texture(_MainTex, uv) * _Faint; }';
 // A second gold (and more) over letters that are gold already: the same metal as the app's own pass, on text in linear light.
 NATURE['goldAgain'] = `uniform vec4 _ArBox, _TrBox, _Which, _Gold, _GoldLight, _GoldDark;
@@ -147,7 +149,7 @@ const GLOW = 'AyahTextGlow.';
 export interface FrameInput {
   doc: ProjectDocument; time: number;
   /** The picture and its size as shown (null = only the backdrop colour). `serial` changes with its content. */
-  picture: Picture | null; pictureSize: readonly [number, number]; serial: number;
+  picture: Picture | null; pictureSize: readonly [number, number]; serial: number; /** The picture fills the canvas, or its bars show it blurred (its own colour is `back`). */ cover?: boolean | undefined; blur?: boolean | undefined;
   back: string;
   caption: Caption | null;
   /** Seconds since the caption's start; null = at rest (paused preview). */
@@ -824,11 +826,18 @@ export class Compositor {
   // ---------------------------------------------------------------- frames
   resize(w: number, h: number): void { if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; this.pool.forEach(t => { this.gl.deleteTexture(t.tex); this.gl.deleteFramebuffer(t.fb); }); this.pool = []; if (this.bendMap) { this.gl.deleteTexture(this.bendMap.tex); this.gl.deleteFramebuffer(this.bendMap.fb); } this.bendMap = null; this.bendKey = ''; } }
 
-  private fit(input: Pick<FrameInput, 'picture' | 'pictureSize' | 'serial' | 'back'>, w: number, h: number): Target {
-    const key = input.picture ? input.serial : null, [pw, ph] = input.pictureSize, r = pw / ph / (w / h), fw = Math.min(1, r), fh = Math.min(1, 1 / r);
+  private fit(input: Pick<FrameInput, 'picture' | 'pictureSize' | 'serial' | 'back' | 'cover' | 'blur'>, w: number, h: number): Target {
+    const key = input.picture ? input.serial : null, [pw, ph] = input.pictureSize, r = pw / ph / (w / h), wide = [Math.max(1, r), Math.max(1, 1 / r)] as const, fw = input.cover ? wide[0] : Math.min(1, r), fh = input.cover ? wide[1] : Math.min(1, 1 / r);
     if (input.picture && key !== this.sourceKey) { this.upload(this.source, input.picture); this.sourceKey = key; }
     const base = this.take(w, h);
     this.pass('AyahVideoFx.0', base, { _MainTex: this.source, _BackColor: gamma(input.back), _Rect: input.picture ? [(1 - fw) / 2, (1 - fh) / 2, fw, fh] : [2, 2, 1, 1] });
+    if (input.picture && input.blur && !input.cover && Math.min(fw, fh) < 0.995) {
+      const big = this.take(w, h), out = this.take(w, h);
+      this.pass('AyahVideoFx.0', big, { _MainTex: this.source, _BackColor: [0, 0, 0, 1], _Rect: [(1 - wide[0]) / 2, (1 - wide[1]) / 2, wide[0], wide[1]] });
+      this.pass('bars', out, { _MainTex: base.tex, _Wide: big.tex, _In: [(1 - fw) / 2, (1 - fh) / 2, fw, fh], _Aspect: w / h });
+      this.free(base, big);
+      return out;
+    }
     return base;
   }
   /** Texts, logos and effects from back to front. `sheet` = the first sheet they may use, `last` = nothing is drawn after them. */

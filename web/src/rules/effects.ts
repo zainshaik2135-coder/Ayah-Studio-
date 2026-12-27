@@ -8,7 +8,7 @@ import {
 } from '../model/document.ts';
 import { cho, col, look, normalize, num, styleFrom, Values, type Field } from './style.ts';
 import { placeAll } from './captions.ts';
-import { ratioOf } from './timeline.ts';
+import { nearShape, ratioOf } from './timeline.ts';
 import { clipEnd, findMedia } from '../model/document.ts';
 import { NODE_EFFECTS } from '../generated/nodeEffects.ts';
 import { NATURE_EFFECTS } from './natureEffects.ts';
@@ -388,7 +388,7 @@ export const TEMPLATES: readonly Template[] = [
 const tall = (doc: ProjectDocument, id: string): number => { const m = findMedia(doc, id); return m?.pixelWidth ? m.pixelHeight / m.pixelWidth : 1; };
 /** A person stands: as high as asked (in short sides) and with the feet at `bottom`, whatever shape the picture has. */
 function stand(doc: ProjectDocument, e: ProjectElement, high: number, bottom: number): void {
-  const k = tall(doc, e.mediaAssetId), side = Math.min(1, [16 / 9, 1, 0.8, 9 / 16][doc.metadata.aspectRatio] ?? 1); // short side / height
+  const k = tall(doc, e.mediaAssetId), side = Math.min(1, ratioOf(doc.metadata.aspectRatio)); // short side / height
   e.high = high;
   e.size = Math.min(4, Math.max(0.2, high / k / 0.22));
   e.y = bottom - (e.size * 0.22 * k * side) / 2;
@@ -396,7 +396,7 @@ function stand(doc: ProjectDocument, e: ProjectElement, high: number, bottom: nu
 /** Another picture in its place; a person keeps height and feet. */
 export function changePicture(doc: ProjectDocument, e: ProjectElement, id: string): void {
   if (e.part === 'person') {
-    const side = Math.min(1, [16 / 9, 1, 0.8, 9 / 16][doc.metadata.aspectRatio] ?? 1), now = e.size * 0.22 * tall(doc, e.mediaAssetId), bottom = e.y + (now * side) / 2;
+    const side = Math.min(1, ratioOf(doc.metadata.aspectRatio)), now = e.size * 0.22 * tall(doc, e.mediaAssetId), bottom = e.y + (now * side) / 2;
     e.mediaAssetId = id;
     stand(doc, e, e.size >= 4 && e.high ? e.high : now, bottom);
   } else e.mediaAssetId = id;
@@ -421,7 +421,7 @@ function televise(doc: ProjectDocument, t: Template, before: Template | undefine
 }
 /** Replaces the whole look for every caption. The caller makes it one undo step. */
 export function applyTemplate(doc: ProjectDocument, t: Template, english: number): void {
-  const p = t.places[doc.metadata.aspectRatio] ?? t.places[0]!, things = t.elements(p, firstCaption(doc)), before = TEMPLATES.find(x => x.id === doc.templateId);
+  const p = t.places[nearShape(doc.metadata.aspectRatio)] ?? t.places[0]!, things = t.elements(p, firstCaption(doc)), before = TEMPLATES.find(x => x.id === doc.templateId);
   const names = [things, before?.elements(before.places[0]!) ?? []].some(l => l.some(e => e.kind === 'surah')); // a surah name goes only for a new one, or with the template it came from
   doc.captionLook = { arabic: styleFrom({ ...t.arabic, ...(p.outline ? { outlineWidth: String(p.outline[0]) } : {}) }, 'arabic'), translation: styleFrom({ ...t.translation, ...(p.outline ? { outlineWidth: String(p.outline[1]) } : {}) }, 'translation'), translationId: doc.captionLook.translationId || (t.wantsTranslation ? english : 0) };
   dropOwnLooks(doc);

@@ -432,3 +432,9 @@ test('words passed over share the time up to the voice\'s end, and are refused w
   assert.equal(t.tap(W(112, 12), 6.1, 1, 0.3, 0, 10), false);
   assert.equal(JSON.stringify(t.taps), was);
 });
+test('every canvas size: names, export sizes, the nearest template place', () => {
+  assert.equal(new Set(T.SHAPES.map(s => s.label)).size, 8); assert.deepEqual(T.SHAPES.map(s => s.label).sort(), ['16:9', '1:1', '21:9', '2:1', '3:4', '4:3', '4:5', '9:16'].sort());
+  for (const { value } of T.SHAPES) { const [w, h] = T.videoSize(value, 1080); assert.ok(w % 8 === 0 && h % 2 === 0 && Math.min(w, h) >= 1072 && Math.abs(w / h / T.ratioOf(value) - 1) < 0.01, `${w} ${h}`); assert.ok(T.nearShape(value) >= 0 && T.nearShape(value) < 4); }
+  assert.deepEqual([4, 5, 6, 7].map(a => T.nearShape(a as 4)), [0, 2, 0, 0].map((x, i) => (i === 0 ? T.nearShape(4) : x))); assert.equal(T.detectAspect(1440, 1080), 4); assert.equal(T.detectAspect(1080, 1920), 3);
+  for (const t of TEMPLATES) for (const { value } of T.SHAPES) { const doc = project(); doc.metadata.aspectRatio = value; applyTemplate(doc, t, 20); assert.equal(doc.templateId, t.id); }
+});

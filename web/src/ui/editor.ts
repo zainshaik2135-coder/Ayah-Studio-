@@ -171,13 +171,12 @@ export class Editor {
     setText(this.title, '');
     if (what === 'captions') {
       this.title.append(el('b', 'Captions'));
-      const more = this.captionedKind() === MediaKind.Audio ? iconButton('Background behind the captions', 'background', () => this.background()) : null;
-      this.head.replaceChildren(iconButton('Back to timeline', 'back', () => this.closeCaptions()), this.title, iconButton('Caption another media', 'swap', () => { this.closeCaptions(); this.setPicking(true); }), ...(more ? [more] : []), help, icons);
+      this.head.replaceChildren(iconButton('Back to timeline', 'back', () => this.closeCaptions()), this.title, iconButton('Caption another media', 'swap', () => { this.closeCaptions(); this.setPicking(true); }), help, this.canvasB, icons);
       this.lower.replaceChildren(this.divider, this.captions!.timelineBox, this.splitter, this.captions!.root);
       this.placeUndo();
     } else {
       this.title.append(el('b', this.doc.metadata.name), this.status);
-      this.head.replaceChildren(iconButton('Back to projects', 'back', () => void this.exit()), this.title, help, icons);
+      this.head.replaceChildren(iconButton('Back to projects', 'back', () => void this.exit()), this.title, help, this.canvasB, icons);
       this.elements = what === 'text' ? new ElementsPanel(this.thingHost) : null;
       if (what === 'effects') { this.effects = new EffectsPanel(this.effectHost); this.effects.rebuild(); }
       this.clips = what === 'clips' ? new ClipPanel(this.clipHost) : null;
@@ -375,7 +374,7 @@ export class Editor {
           T.layoutVideo(this.doc);
           const shape = T.detectAspect(a.pixelWidth, a.pixelHeight);
           if (first && shape !== null) { this.doc.metadata.aspectRatio = shape; this.relayout(); }
-          else if (shape !== null && shape !== this.doc.metadata.aspectRatio) toast(`This clip has another shape than the ${T.ratioName(this.doc.metadata.aspectRatio)} canvas: it shows whole, with black bars.`);
+          else if (shape !== null && shape !== this.doc.metadata.aspectRatio) toast(`This clip has another shape than the ${T.ratioName(this.doc.metadata.aspectRatio)} canvas: it shows whole. Canvas, at the top, changes the size or fills the sides.`);
         }
         this.selected = null;
         this.clipsChanged();
@@ -434,17 +433,35 @@ export class Editor {
     m.actions.append(button('Done', () => m.close(), 'primary'));
     m.onclose = () => { if (this.snap() !== before) { this.remember(before); this.touched(); } };
   }
-  private background(): void {
-    const b = this.doc.captionBackdrop, m = new Modal('Background'), before = this.snap(), hex = '#' + [b.colour.r, b.colour.g, b.colour.b].map(v => v.toString(16).padStart(2, '0')).join(''), set = (kind: number, id = '') => { b.kind = kind; b.mediaAssetId = id; this.touched(); };
-    m.body.append(colourPicker(hex.toUpperCase(), h => { b.colour = { r: parseInt(h.slice(1, 3), 16), g: parseInt(h.slice(3, 5), 16), b: parseInt(h.slice(5, 7), 16) }; if (b.kind === Backdrop.None) b.kind = Backdrop.Colour; this.touched(); }),
-      el('div.pills', button('Colour only', () => set(Backdrop.Colour)), button('Image', () => this.pickImage('image/*', id => set(Backdrop.Image, id), MediaKind.Image), '', 'image'), button('Video', () => this.pickImage('video/*', id => set(Backdrop.Video, id), MediaKind.Video), '', 'video')),
-      row('Canvas', choices([3, 0, 1, 2].map(a => ({ value: a, label: T.ratioName(a as 0) })), () => this.doc.metadata.aspectRatio as number, a => { this.doc.metadata.aspectRatio = a as 0; this.relayout(); this.touched(); })));
+  /** The canvas: its shape, how a video of another shape stands in it, and the colour behind everything. Always in the header. */
+  private readonly canvasB = button('', () => this.canvasSheet(), 'canvas-b', 'canvas');
+  private canvasSheet(): void {
+    const b = this.doc.captionBackdrop, m = new Modal('Canvas', false, 'side'), before = this.snap(), hex = '#' + [b.colour.r, b.colour.g, b.colour.b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase(), done = () => { this.stale = true; this.touched(); };
+    const shapes = el('div.shapes', ...T.SHAPES.map(({ value, label, use }) => {
+      const r = T.ratioOf(value), pic = el('i'), x = el<'button'>('button.shape', el('span.shape-box', pic), el('b', label), el('small', use));
+      Object.assign(pic.style, { width: Math.round(r >= 1 ? 30 : 30 * r) + 'px', height: Math.round(r >= 1 ? 30 / r : 30) + 'px' });
+      x.type = 'button';
+      x.onclick = () => { this.doc.metadata.aspectRatio = value; this.relayout(); done(); light(); };
+      x.dataset['shape'] = String(value);
+      return x;
+    })), light = () => shapes.childNodes.forEach(x => (x as HTMLElement).classList.toggle('on', (x as HTMLElement).dataset['shape'] === String(this.doc.metadata.aspectRatio)));
+    light();
+    const film = this.doc.videoClips.length > 0 && !this.doc.footage, body = el('div.canvas-rows'), fill = () => {
+      const colour = colourPicker(hex, h => { b.colour = { r: parseInt(h.slice(1, 3), 16), g: parseInt(h.slice(3, 5), 16), b: parseInt(h.slice(5, 7), 16) }; if (b.kind === Backdrop.None) b.kind = Backdrop.Colour; done(); }), set = (kind: number, id = '') => { b.kind = kind; b.mediaAssetId = id; done(); fill(); };
+      const behind = !this.doc.videoClips.length && !this.doc.footage, inside = film || (behind && b.kind >= Backdrop.Image);
+      body.replaceChildren(
+        ...(behind ? [row('Behind the text', el('div.pills', button('Colour', () => set(Backdrop.Colour), b.kind <= Backdrop.Colour ? 'on' : ''), button('Image', () => this.pickImage('image/*', id => set(Backdrop.Image, id), MediaKind.Image), b.kind === Backdrop.Image ? 'on' : '', 'image'), button('Video', () => this.pickImage('video/*', id => set(Backdrop.Video, id), MediaKind.Video), b.kind === Backdrop.Video ? 'on' : '', 'video')))] : []),
+        ...(inside ? [row(film ? 'Your video' : 'Picture', choices([{ value: false, label: 'Show all of it' }, { value: true, label: 'Fill the screen' }], () => !!b.cover, v => { if (v) b.cover = true; else delete b.cover; done(); fill(); }))] : []),
+        ...(inside && !b.cover ? [row('Empty sides', choices([{ value: false, label: 'Colour' }, { value: true, label: 'Blurred video' }], () => !!b.blur, v => { if (v) b.blur = true; else delete b.blur; done(); fill(); }))] : []),
+        ...(this.doc.footage ? [el('p.muted', 'Stock clips cover the whole screen, so a colour behind them is not seen.')] : inside && (b.cover || b.blur) ? [] : [el('div.row', el('div.row-head', el('span.label', 'Fill colour')), colour)]));
+    };
+    fill();
+    m.body.append(shapes, body);
     m.actions.append(button('Done', () => m.close(), 'primary'));
-    m.onclose = () => { if (this.captions && this.snap() !== before) this.captions.changed = true; }; // undone with the visit
+    m.onclose = () => { if (this.snap() === before) return; if (this.captions) this.captions.changed = true; /* undone with the visit */ else { this.remember(before); this.touched(); } };
   }
 
   // ---------------------------------------------------------------- captions
-  private captionedKind(): number | undefined { return findMedia(this.doc, T.findClip(this.doc, this.doc.activeCaptionMediaId)?.clip.mediaAssetId)?.kind; }
   private setPicking(on: boolean): void { this.picking = on; this.selected = null; show(this.banner, on); this.fillTools(); this.timeline.dirty = true; }
   private openCaptions(): void {
     const sounds = [...this.doc.videoClips, ...this.doc.audioClips].filter(c => { const m = findMedia(this.doc, c.mediaAssetId); return m && m.kind !== MediaKind.Image && this.lib.has(m.id); });
@@ -512,6 +529,7 @@ export class Editor {
   relayout(): void {
     this.markShut();
     const w = this.stage.clientWidth, h = this.stage.clientHeight, r = T.ratioOf(this.doc.metadata.aspectRatio);
+    setText(this.canvasB.lastElementChild as HTMLElement, T.ratioName(this.doc.metadata.aspectRatio));
     if (!w || !h) return;
     const fw = Math.min(w, h * r), fh = fw / r, d = Math.min(devicePixelRatio || 1, 3), k = Math.min(this.quality.fine ? d * 2 : d, 1080 / Math.min(fw, fh));
     Object.assign(this.canvas.style, { width: fw + 'px', height: fh + 'px' });
@@ -534,20 +552,20 @@ export class Editor {
   private readonly mixed = document.createElement('canvas').getContext('2d', { alpha: false })!;
   private mixKey = '';
   private mixCount = 0;
-  rawPicture(): Pick<FrameInput, 'picture' | 'pictureSize' | 'serial' | 'back'> | null {
-    const b = this.doc.captionBackdrop.colour;
+  rawPicture(): Pick<FrameInput, 'picture' | 'pictureSize' | 'serial' | 'back' | 'cover' | 'blur'> | null {
+    const { colour: b, cover, blur } = this.doc.captionBackdrop, back = '#' + [b.r, b.g, b.b].map(v => v.toString(16).padStart(2, '0')).join('');
     if (this.doc.footage) { const f = this.footage.picture(this.doc, this.player.time, this.canvas.width, this.canvas.height, this.player.playing, this.player.speed); return { picture: f?.source ?? null, pictureSize: [this.canvas.width, this.canvas.height], serial: f?.serial ?? 0, back: '#000000' }; }
     const p = this.player.picture(), from = p && this.player.leaving();
     if (p && from?.source) {
       const { width: w, height: h } = this.canvas, g = this.mixed;
       if (g.canvas.width !== w || g.canvas.height !== h) { g.canvas.width = w; g.canvas.height = h; }
-      const key = [p.serial, from.mix.id, from.mix.p, from.mix.colour, w, h].join();
-      if (key !== this.mixKey) { this.mixKey = key; this.mixCount++; mixWhole(g, { source: from.source as CanvasImageSource, w: from.size[0], h: from.size[1] }, { source: p.source as CanvasImageSource, w: p.size[0], h: p.size[1] }, from.mix); }
+      const key = [p.serial, from.mix.id, from.mix.p, from.mix.colour, w, h, back, cover, blur].join();
+      if (key !== this.mixKey) { this.mixKey = key; this.mixCount++; mixWhole(g, { source: from.source as CanvasImageSource, w: from.size[0], h: from.size[1] }, { source: p.source as CanvasImageSource, w: p.size[0], h: p.size[1] }, from.mix, { back, cover, blur }); }
       return { picture: g.canvas, pictureSize: [w, h], serial: 3e9 + this.mixCount, back: '#000000' };
     }
-    if (p) return { picture: p.source, pictureSize: p.size, serial: p.serial, back: '#000000' };
+    if (p) return { picture: p.source, pictureSize: p.size, serial: p.serial, back, cover, blur };
     const d = this.backdrop();
-    return { picture: d.picture, pictureSize: d.size, serial: d.serial, back: '#' + [b.r, b.g, b.b].map(v => v.toString(16).padStart(2, '0')).join('') };
+    return { picture: d.picture, pictureSize: d.size, serial: d.serial, back, cover, blur };
   }
   private shown(): { c: Caption | null; local: number | null } {
     if (this.captions) return this.captions.shown();

@@ -15,7 +15,12 @@ export const clock = (seconds: number): string => {
 // ---------------------------------------------------------------- canvas shape
 const RATIOS: readonly [Aspect, number, string][] = [
   [Aspect.Landscape16x9, 16 / 9, '16:9'], [Aspect.Square1x1, 1, '1:1'], [Aspect.Portrait4x5, 4 / 5, '4:5'], [Aspect.Portrait9x16, 9 / 16, '9:16'],
+  [Aspect.Landscape4x3, 4 / 3, '4:3'], [Aspect.Portrait3x4, 3 / 4, '3:4'], [Aspect.Wide2x1, 2, '2:1'], [Aspect.Cinema21x9, 21 / 9, '21:9'],
 ];
+/** As they are offered, the most used first. */
+export const SHAPES: readonly { value: Aspect; label: string; use: string }[] = ([[3, 'TikTok, Reels, Shorts'], [0, 'YouTube'], [1, 'Square post'], [2, 'Instagram post'], [5, 'Portrait'], [4, 'Classic'], [6, 'Wide'], [7, 'Cinema']] as [Aspect, string][]).map(([value, use]) => ({ value, label: RATIOS[value]![2], use }));
+/** The nearest of the four shapes templates are made for. */
+export const nearShape = (a: Aspect): number => { const at = Math.log(ratioOf(a)); return RATIOS.slice(0, 4).reduce((b, r) => (Math.abs(at - Math.log(r[1])) < Math.abs(at - Math.log(b[1])) ? r : b))[0]; };
 export const ratioOf = (a: Aspect): number => RATIOS[a]?.[1] ?? 9 / 16;
 export const ratioName = (a: Aspect): string => RATIOS[a]?.[2] ?? '9:16';
 export function detectAspect(w: number, h: number): Aspect | null {
