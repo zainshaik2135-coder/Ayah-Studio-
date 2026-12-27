@@ -2,7 +2,7 @@
 // the words to tap, silences). Captions store word numbers and media times, never text. Pure.
 import {
   AUZU, BISMILLAH, CapKind, NO_ITEM, PHRASES, clone, newCaption, newId, phraseByBook, phraseByKey, phraseWordCount,
-  type Caption, type Gap, type Placement, type ProjectDocument, type TapItem, type TimelineClip,
+  type Caption, type Gap, type Placement, type ProjectDocument, type TapItem, type TapMark, type TimelineClip,
 } from '../model/document.ts';
 import type { HeardWord, WordNote } from '../model/document.ts';
 import { clamp, type Edge } from './timeline.ts';
@@ -168,7 +168,7 @@ export class TapText {
 // ---------------------------------------------------------------- captions of any size out of timed words
 export interface Segment { id: number; n: number; item: TapItem; solo: boolean; shared: boolean; start: number; end: number; letters?: number[][]; doubt?: boolean; note?: WordNote; left?: HeardWord[] }
 export const segmentFirst = (s: Segment): TapItem => itemAt(s.item, s.item.word - s.n + 1);
-interface W { item: TapItem; start: number; end: number; source: Caption | null; letters: number[][] | null; doubt: boolean; note?: WordNote; left?: HeardWord[] }
+interface W { item: TapItem; start: number; end: number; source: Caption | null; letters: number[][] | null; doubt: boolean; note?: WordNote; left?: HeardWord[]; /** It has other times than in its source. */ moved?: boolean }
 
 /** The words [first..last] of one ayah or opener as a caption without times. */
 export function shape(text: TapText, first: TapItem, last: TapItem): Caption {
@@ -184,7 +184,7 @@ const joins = (t: TapText, a: W, b: W): boolean =>
 
 function make(text: TapText, words: W[]): Caption {
   const src = words[0]!.source, c = shape(text, words[0]!.item, words[words.length - 1]!.item);
-  if (src && src.startWord === c.startWord && wordCount(src) === wordCount(c) && words.every(w => w.source === src)) return src;
+  if (src && src.startWord === c.startWord && wordCount(src) === wordCount(c) && words.every(w => w.source === src && !w.moved)) return src;
   if (src) { // the look stays with the words; the own wording and the id belong to the old range
     const s = clone(src);
     Object.assign(c, { hasPlacement: s.hasPlacement, placement: s.placement, arabicStyle: s.arabicStyle, translationStyle: s.translationStyle, overlayStyle: s.overlayStyle });
@@ -239,6 +239,22 @@ const sorted = (a: Caption[], b: Caption[]): Caption[] => [...a, ...b].sort((x, 
 const keep = (words: W[], out: Caption[]): void => { for (const w of words) if (out[out.length - 1] !== w.source) out.push(w.source!); };
 const sizeIn = (run: W[], id: string): number => run.filter(w => w.source!.id === id).length;
 
+/** Captions as words to tap: each word with the time it has. The other way round: `Grouping.renew`. */
+export function tapsOf(text: TapText, caps: readonly Caption[]): TapMark[] {
+  const out: TapMark[] = [], put = (item: TapItem, n: number, solo: boolean, start: number, end: number) => out.push({ id: out.length + 1, t: end, rate: 1, pass: 0, shared: false, solo, n, item, from: -1, resized: true, start, end });
+  for (const c of [...caps].sort((a, b) => a.start - b.start)) {
+    if (c.kind === CapKind.Silence) continue;
+    const w = wordsOf(text, c);
+    if (w) { for (const x of w) put(x.item, 1, true, x.start, x.end); continue; }
+    const book = c.kind === CapKind.Words ? c.surah : phraseByKey(c.phraseKey)?.book ?? BISMILLAH, words = text.book(book), first = c.kind === CapKind.Words || c.phraseWords ? c.startWord : 0, n = wordCount(c);
+    const at = words.flatMap((x, i) => (x.ayah === (c.kind === CapKind.Words ? c.ayah : 0) && x.index >= first && x.index < first + n ? [i] : []));
+    if (at.length) put(item(book, at.at(-1)!), at.length, false, c.start, c.end);
+  }
+  // an opener knows which word comes after it
+  let then: TapItem | null = null;
+  for (const x of [...out].reverse()) if (x.item.book > 0) then = { ...x.item, word: x.item.word - x.n + 1 }; else if (then) x.item = { ...x.item, thenSurah: then.book, thenWord: then.word };
+  return out;
+}
 export const Grouping = {
   fromSegments(text: TapText, segments: readonly Segment[], floor: number, ceiling: number, size: number): Caption[] {
     const out: Caption[] = [];
@@ -258,6 +274,29 @@ export const Grouping = {
     }
     flush();
     return out;
+  },
+  /** The captions after the words were tapped or moved: words that were there keep their caption, look and notes; new ones come `size` a caption. */
+  renew(text: TapText, segments: readonly Segment[], old: readonly Caption[], floor: number, ceiling: number, size: number): Caption[] {
+    const was = old.flatMap(c => wordsOf(text, c) ?? []), used = new Set<W>(), out: Caption[] = old.filter(c => c.kind === CapKind.Silence), near = (a: number, b: number) => Math.abs(a - b) < 0.002;
+    let run: W[] = [];
+    const flush = () => { for (let i = 0; i < run.length;) { const src = run[i]!.source; let n = 1; while (i + n < run.length && run[i + n]!.source === src && (src || size <= 0 || n < size)) n++; out.push(make(text, run.slice(i, i + n))); i += n; } run = []; };
+    for (const s of segments) {
+      const start = Math.max(floor, s.start), end = Math.min(ceiling, s.end);
+      if (end - start < 0.04) continue;
+      if (!s.solo) { // several words with one time: a caption as it stands
+        flush();
+        const c = shape(text, segmentFirst(s), s.item), had = old.find(o => o.kind === c.kind && o.surah === c.surah && o.ayah === c.ayah && o.phraseKey === c.phraseKey && o.startWord === c.startWord && o.endWord === c.endWord && Math.abs(o.start - start) < 1);
+        out.push(had ? (near(had.start, start) && near(had.end, end) ? had : { ...clone(had), start, end }) : Object.assign(c, { start, end }));
+        continue;
+      }
+      const from = was.filter(w => !used.has(w) && same(w.item, s.item) && Math.abs(w.start - start) < 1.5).sort((a, b) => Math.abs(a.start - start) - Math.abs(b.start - start))[0];
+      if (from) used.add(from);
+      const moved = !!from && !(near(from.start, start) && near(from.end, end)), w: W = { ...(from ?? { source: null, letters: null, doubt: false }), item: s.item, start, end, ...(moved ? { moved, letters: null } : {}) };
+      if (run.length && !joins(text, run[run.length - 1]!, w)) flush();
+      run.push(w);
+    }
+    flush();
+    return out.sort((a, b) => a.start - b.start);
   },
   regroup(text: TapText, caps: readonly Caption[], size: number): Caption[] {
     const { runs, untimed } = runsOf(text, caps), out: Caption[] = [];

@@ -1,7 +1,7 @@
 // The captions screen of one clip: its caption timeline, transport, and the tabs (captions, style, effects, transition,
 // word by word, templates). The Captions tab shows the words to tap, or the captions made of them.
 import { CapKind, newTake, type Caption, type Placement, type TapTake, type TimelineClip } from '../model/document.ts';
-import { CaptionSession, ClipMap, Grouping, captionsFrom, captionsOf, placeAll, shownAt, wordCount } from '../rules/captions.ts';
+import { CaptionSession, ClipMap, Grouping, captionsFrom, captionsOf, placeAll, shownAt, tapsOf, wordCount } from '../rules/captions.ts';
 import { look, resolveStyle } from '../rules/style.ts';
 import { Motions, demo, framePose, type Part, type Pose } from '../rules/motion.ts';
 import { clock } from '../rules/timeline.ts';
@@ -65,6 +65,8 @@ export class CaptionsScreen {
   private readonly list = el('div.cap-list');
   private readonly size = sizeBox('Words per caption', () => this.groupSize, (n, first) => this.regroup(n, first), () => Grouping.longest(quran.text, this.session.captions));
   private readonly content = el('div.cap-content');
+  /** Captions or the words to tap: always one tap away from each other. */
+  private readonly pages = choices<boolean>([{ value: false, label: 'Captions' }, { value: true, label: 'Tap words' }], () => this.tapping, on => { if (on !== this.tapping) this.showWords(on); }, 'tabs cap-pages');
   /** Undo and redo of the settings tabs: in the header on a computer. */
   readonly extra = el('span.mode-extra');
   readonly modes = el('div.modes');
@@ -79,7 +81,7 @@ export class CaptionsScreen {
     this.session.floor = map.from;
     this.session.ceiling = map.to;
     this.take = ed.doc.tapTakes.find(t => t.mediaId === clip.id) ?? null;
-    this.tapping = this.take?.open ?? !this.session.captions.length;
+    this.tapping = !this.session.captions.length || (!!this.take?.open && this.take.taps.length > 0 && !this.ours); // with captions there is always a way to them
     this.groupSize = Grouping.sizeOf(quran.text, this.session.captions);
     this.host = {
       doc: () => ed.doc, current: () => this.current(), mark: () => { this.session.mark(); this.refreshHistory(); }, edited: () => this.edited(),
@@ -106,10 +108,10 @@ export class CaptionsScreen {
     this.panels = { style: new StylePanel(this.host), effects: new EffectsPanel(this.host), transition: new TransitionPanel(this.host), words: new WordPanel(this.host), templates: new TemplatePanel(this.host), clip: new ClipPanel(ed.clipHost) };
     this.extra.append(this.undoB, this.redoB);
     this.modes.append(this.tabs, el('span.grow'), this.extra);
-    this.groups.append(el('div.nav', button('Words', () => this.showWords(true), '', 'back'), button('AI captions', () => this.ai(), '', 'spark'), this.checkB, el('span.grow'), this.undoC, this.redoC, this.deleteB), this.size, this.list);
+    this.groups.append(this.size, el('div.nav', button('AI captions', () => this.ai(), '', 'spark'), this.checkB, el('span.grow'), this.undoC, this.redoC, this.deleteB), this.list);
     this.root.append(el('div.transport', this.play, iconButton('Back 3 seconds', 'rewind', () => this.seek(this.now - 3, true), 'round'), this.bar, this.time, this.speedB), this.modes, this.content);
-    if (this.tapping) this.makeTap();
-    this.ownTaps = !!this.take && Grouping.fingerprint(this.session.inClip) === this.take.added;
+    if (this.tapping) { this.makeTap(); this.tapEdited = this.session.inClip.length === 0 || !this.ours; }
+    this.ownTaps = this.tapping;
     this.setTab(tab === 'clip' ? 'templates' : tab);
     const last = this.session.captions.at(-1);
     this.seek(this.tapping ? this.tap!.resumeAt : last ? last.end : map.from, false, false);
@@ -140,6 +142,8 @@ export class CaptionsScreen {
   }
   /** The texts and logos in the Text tab. */
   openOthers(): void { if (this.ed.player.playing) this.ed.player.pause(); (this.panels.style as StylePanel).openOthers(); this.setTab('style'); }
+  /** Words > Follow camera, from elsewhere. */
+  openFollow(): void { (this.panels.words as WordPanel).showFollow(); this.setTab('words'); }
   /** The settings of the effect that was picked. */
   openEffect(): void { if (this.ed.player.playing) this.ed.player.pause(); this.setTab('effects'); }
   get effectsPanel(): EffectsPanel { return this.panels.effects as EffectsPanel; }
@@ -167,6 +171,7 @@ export class CaptionsScreen {
     const caps = captionsFrom(quran.text, r.words, this.map.from, this.map.to, 1, r.left); // word by word; the bar joins them
     if (!caps.length) { toast('No words were recognised.', true); return; }
     this.session.replaceAll(caps);
+    this.tapEdited = false; // what was tapped before is replaced
     this.groupSize = Grouping.sizeOf(quran.text, this.session.captions);
     if (this.take) this.take.group = 1;
     this.showWords(false);
@@ -295,43 +300,55 @@ export class CaptionsScreen {
       floor: () => this.map.from, ceiling: () => this.map.to, now: () => this.now, playing: () => this.ed.player.playing, play: () => this.toggle(), speed: () => this.ed.player.speed,
       selected: () => (this.tapping ? this.selected : null), select: id => { this.selected = id; this.word = -1; if (this.timeline) this.timeline.dirty = true; },
       seek: t => this.seek(t, false), sound: () => this.ed.lib.blob(this.clip.mediaAssetId), ai: () => this.ai(),
-      changed: edit => { if (edit) this.ownTaps = true; if (this.timeline) this.timeline.dirty = true; if (edit) this.ed.touched(); }, add: caps => this.add(caps),
+      changed: edit => { if (edit) this.ownTaps = this.tapEdited = true; if (this.timeline) this.timeline.dirty = true; if (edit) this.ed.touched(); }, done: () => this.showWords(false),
     }, this.take);
   }
   showWords(on: boolean): void {
     if (this.ed.player.playing) this.ed.player.pause();
     this.timeline.stop();
     this.selected = null;
-    if (on) this.makeTap(); else this.tap?.closed();
-    this.ownTaps = !!this.take && Grouping.fingerprint(this.session.inClip) === this.take.added;
+    if (!on) { this.keepTaps(); this.tap?.closed(); }
     this.tapping = on;
     if (this.take) this.take.open = on;
     this.ed.touched();
     this.setTab('captions');
     if (on) this.tap!.findOnce();
   }
-  /** Tapped segments become the captions (one undo step); captions that did not come from them are asked about first. */
-  private add(caps: Caption[]): void {
-    const now = this.session.inClip, go = () => {
-      this.session.replaceAll(caps);
-      this.take!.added = Grouping.fingerprint(this.session.inClip);
-      this.groupSize = this.take!.group;
-      this.showWords(false);
-      this.after();
-      toast(caps.length === 1 ? '1 caption added' : caps.length + ' captions added');
-    };
-    if (!now.length || Grouping.fingerprint(now) === this.take!.added) go();
-    else confirmBox('Replace the captions?', now.length === 1 ? 'The caption on this media will be replaced.' : `The ${now.length} captions on this media will be replaced.`, 'Replace', go);
+  /** The tapped words changed since the captions were made of them. */
+  private tapEdited = false;
+  private get ours(): boolean { return !!this.take && Grouping.fingerprint(this.session.inClip) === this.take.added; }
+  /** The words to tap are the words of the captions there are: nothing has to be found or tapped again. */
+  private openTaps(): void {
+    const caps = this.session.inClip, fresh = !this.tap;
+    if (caps.length && !this.ours && !this.tapEdited) {
+      const t = this.take ?? newTake(this.clip.id);
+      if (!this.take) this.ed.doc.tapTakes.push((this.take = t));
+      Object.assign(t, { taps: tapsOf(quran.text, caps), gaps: [], cursor: { book: 0, word: 0, thenSurah: 0, thenWord: 0 }, from: -1, group: Math.max(0, this.groupSize), added: Grouping.fingerprint(caps) });
+      if (!fresh) this.tap!.reload();
+    }
+    this.makeTap();
+    this.ownTaps = true;
   }
-
+  /** They become the captions by themselves: one undo step, and only when something is different. */
+  private keepTaps(): void {
+    if (!this.tapping || !this.tap || !this.tapEdited) return;
+    this.tapEdited = false;
+    const old = this.session.inClip, caps = this.tap.made(old);
+    if ((!old.length && !caps.length) || Grouping.fingerprint(caps) === Grouping.fingerprint(old)) { this.take!.added = Grouping.fingerprint(old); return; }
+    this.session.replaceAll(caps);
+    this.take!.added = Grouping.fingerprint(this.session.inClip);
+    this.groupSize = Grouping.sizeOf(quran.text, this.session.captions);
+    this.after();
+  }
   private setTab(t: Tab): void {
+    if (t !== 'captions') this.keepTaps();
     tab = t;
     this.tabs.refresh();
     if (t !== 'captions') this.tap?.closed();
     if (t !== 'effects') { (this.panels.effects as EffectsPanel).close(); this.ed.effectChosen(''); }
     this.root.dataset['tab'] = this.timelineBox.dataset['tab'] = t;
     show(this.extra, t !== 'captions');
-    if (t === 'captions') { this.content.replaceChildren(this.tapping ? this.tap!.root : this.groups); if (!this.tapping) this.fillList(); }
+    if (t === 'captions') { if (this.tapping) this.openTaps(); this.pages.refresh(); this.content.replaceChildren(this.pages, this.tapping ? this.tap!.root : this.groups); if (!this.tapping) this.fillList(); }
     else { const p = this.panels[t]; this.content.replaceChildren(p.root); if (p instanceof Panel) p.rebuild(); else if (p instanceof TemplatePanel || p instanceof ClipPanel) p.show(); }
     this.refreshHistory();
     this.timeline.dirty = true;
@@ -374,7 +391,7 @@ export class CaptionsScreen {
       }
       return out;
     });
-    this.list.replaceChildren(...(rows.length ? rows : [el('p.muted.center', 'No captions yet. Press Words to tap them.')]));
+    this.list.replaceChildren(...(rows.length ? rows : [el('p.muted.center', 'No captions yet. Use AI captions, or Tap words.')]));
     this.list.scrollTop = top;
   }
 
@@ -399,7 +416,7 @@ export class CaptionsScreen {
   }
   get styling(): boolean { return tab !== 'captions'; }
   fontsChanged(): void { this.timeline.dirty = true; if (tab === 'captions' && !this.tapping) this.fillList(); }
-  close(): void { this.timeline.stop(); this.tap?.closed(); (this.panels.effects as EffectsPanel).close(); this.ed.player.setSpeed(1); }
+  close(): void { this.keepTaps(); if (this.take && this.session.captions.length) this.take.open = false; /* next time the captions show */ this.timeline.stop(); this.tap?.closed(); (this.panels.effects as EffectsPanel).close(); this.ed.player.setSpeed(1); }
 }
 export type { Layout };
 export { resolveStyle, wordCount };

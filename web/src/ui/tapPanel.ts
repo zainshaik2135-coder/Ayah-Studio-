@@ -1,5 +1,5 @@
 // Tap captioning: the surah as one paragraph; a click on a word puts it behind the playhead, playing or paused (Space
-// while playing = the next word). Rules in rules/tap.ts; the taps are kept in the project, captions are only made when the user adds them.
+// while playing = the next word). Rules in rules/tap.ts; the taps are kept in the project and become captions by themselves when the user goes on (user 2026-12-27: no tick needed).
 import { AUZU, BISMILLAH, CapKind, PHRASES, phraseByBook, type Caption, type TapItem, type TapTake } from '../model/document.ts';
 import { Grouping, findSilences, isNone, isOpener, itemAt, same, segmentFirst, shape, target, type Segment } from '../rules/captions.ts';
 import { TapTimer, reaction, silenceBefore, type Grab } from '../rules/tap.ts';
@@ -11,7 +11,7 @@ import { button, el, icon, iconButton, numberRow, pickList, setText, show, sizeB
 
 export interface TapScreen {
   floor(): number; ceiling(): number; now(): number; playing(): boolean; play(): void; speed(): number;
-  selected(): string | null; select(id: string | null): void; seek(t: number): void; sound(): Blob | null; ai(): void; changed(edit: boolean): void; add(captions: Caption[]): void;
+  selected(): string | null; select(id: string | null): void; seek(t: number): void; sound(): Blob | null; ai(): void; changed(edit: boolean): void; /** Back to the captions. */ done(): void;
 }
 const SIZE = 'ayah.wordsPerSegment';
 const asked = new Set<string>(); // media listened to by itself in this visit
@@ -48,7 +48,7 @@ export class TapPanel {
   private readonly undoB = iconButton('Undo', 'undo', () => this.travel(() => this.timer.undo()), 'sq');
   private readonly redoB = iconButton('Redo', 'redo', () => this.travel(() => this.timer.redo()), 'sq');
   private readonly deleteB = iconButton('Delete the selected segment', 'trash', () => this.remove(), 'sq red');
-  private readonly doneB = iconButton('Done: make the captions', 'check', () => this.add(), 'sq primary done');
+  private readonly doneB = iconButton('Done: back to the captions', 'check', () => this.add(), 'sq primary done');
   private readonly phrases = el('div.tap-row.tap-phrases');
   private readonly says: Record<'auz' | 'bis' | 'more' | 'quiet', HTMLButtonElement>;
   private readonly surahB = button('Choose the surah', () => pickSurah(this.target().book, n => this.choose(n, 1)));
@@ -97,6 +97,10 @@ export class TapPanel {
     this.showSetup(!take.taps.length);
   }
 
+  /** Other captions than before: their words are the ones to tap now. */
+  reload(): void { this.timer.load(this.take); this.built.opener = 0; this.update(false); this.showSetup(!this.hasTaps); }
+  /** The words as captions; those that were there keep their caption and look. */
+  made(old: readonly Caption[]): Caption[] { return Grouping.renew(quran.text, this.segments, old, this.s.floor(), this.s.ceiling(), this.take.group); }
   passage(): { surah: number; ayah: number } { const t = this.target(); return { surah: Math.max(0, t.book), ayah: this.ayahNow() }; }
   get hasTaps(): boolean { return this.timer.taps.length > 0; }
   /** Where to go on: just after the last tap. */
@@ -226,8 +230,7 @@ export class TapPanel {
   private travel(go: () => boolean): void { if (go()) { this.s.select(null); this.update(); } }
   private add(): void {
     if (this.s.playing()) this.s.play();
-    const caps = Grouping.fromSegments(quran.text, this.segments, this.s.floor(), this.s.ceiling(), this.take.group);
-    if (caps.length) this.s.add(caps);
+    this.s.done();
   }
 
   // ---------------------------------------------------------------- segments on the timeline

@@ -332,7 +332,7 @@ const PARTS = {
     for (const by of [0.6, 1.2]) { await js(`ayah.captions.seek(ayah.captions.tap.segments.at(-1).end+0.6,false)`); await wait(100); await js(by < 1 ? `const b=document.querySelector('.tap-words .word.now'); b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); b.click();` : `document.querySelector('.tap-words .word').click()`); }
     assert.deepEqual(await js(`return ayah.doc.tapTakes[0].taps.map(x=>x.item.word)`), [0, 1, 2, 3, 4, 5, 6, 0]); await shot('tap-repeat');
     await click('Undo'); await click('Undo'); assert.equal(await js(`return ayah.doc.tapTakes[0].taps.length`), 6);
-    await wait(150); await click('Done: make the captions'); await wait(500); await shot('captions-list');
+    await wait(150); await click('Done: back to the captions'); await wait(500); await shot('captions-list');
     assert.equal(await js(`return ayah.doc.manualCaptions.length`), 6);
     await js(`const b=document.querySelector('.groups .size button:last-of-type'); document.querySelector('.groups [title="One word more"]').click(); document.querySelector('.groups [title="One word more"]').click();`);
     assert.deepEqual(await js(`return ayah.doc.manualCaptions.map(c=>c.endWord-c.startWord+1)`), [3, 1, 2]);

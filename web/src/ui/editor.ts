@@ -97,7 +97,7 @@ export class Editor {
     holdThing: id => { this.player.pause(); this.selected = null; if (id.startsWith(FX)) chooseEffect(id.slice(FX.length)); this.thingHost.select(id); }, moveThing: (id, start, end, row, fresh) => this.moveThing(id, start, end, row, fresh),
   };
   readonly thingHost: ElementHost = {
-    still: id => this.lib.still(id), picture: () => this.rawPicture(),
+    still: id => this.lib.still(id), picture: () => this.rawPicture(), openFollow: () => { if (!this.captions) this.openCaptions(); this.captions?.openFollow(); },
     doc: () => this.doc, edit: (k, f) => this.editThing(k, f), time: () => this.player.time, pickLogo: d => this.pickLogo(d), pickVideo: d => this.pickImage('video/*', d, MediaKind.Video), cutOut: (id, quiet, d) => void this.cutOut(id, quiet, d), selected: () => this.thing,
     seek: t => { this.stopWatch(); this.player.pause(); this.player.seekTo(T.clamp(t, 0, this.player.end)); this.stale = true; }, watch: (from, to) => this.watch(from, to), playing: () => this.player.playing, end: () => this.player.end,
     select: id => { this.thing = id; this.redraw(); this.timeline.dirty = true; if (this.captions) this.captions.timeline.dirty = true; },

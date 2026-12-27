@@ -504,6 +504,7 @@ export class WordPanel extends Panel {
     this.edit('words/follow' + name, () => { for (const [k, v] of Object.entries({ follow: name === 'Off' ? 'Off' : 'On', ...FOLLOWS[name] })) writeEffect(this.h.doc(), 'words', k, v, this.target); }, true);
     if (name !== 'Off') this.h.play('follow');
   }
+  showFollow(): void { wordSide = 'follow'; }
   private follow(e: Effect): void {
     const doc = this.h.doc(), now = followName(e), c = this.target, caps = c ? [c] : doc.manualCaptions.filter(x => x.kind === CapKind.Words), without = caps.filter(x => !timed(x) && wordCount(x) > 1).length;
     this.body.append(el('p.muted', 'The camera goes close to each word as it is recited, by the word times.'));
@@ -596,7 +597,7 @@ export class TemplatePanel {
 }
 
 // ---------------------------------------------------------------- the Others tool: surah name, reciter, own texts, pictures, stickers, frames
-export interface ElementHost extends SampleHost { doc(): ProjectDocument; edit(key: string, change: () => void): void; time(): number; seek(t: number): void; /** Plays this stretch once. */ watch(from: number, to: number): void; playing(): boolean; /** The video's end. */ end(): number; pickLogo(done: (mediaId: string) => void): void; pickVideo(done: (mediaId: string) => void): void;
+export interface ElementHost extends SampleHost { /** Captions > Words > Follow camera. */ openFollow(): void; doc(): ProjectDocument; edit(key: string, change: () => void): void; time(): number; seek(t: number): void; /** Plays this stretch once. */ watch(from: number, to: number): void; playing(): boolean; /** The video's end. */ end(): number; pickLogo(done: (mediaId: string) => void): void; pickVideo(done: (mediaId: string) => void): void;
   /** The person of a picture alone, as a new picture. `quiet`: says nothing when it is see-through already. */ cutOut(mediaId: string, quiet: boolean, done: (mediaId: string) => void): void; selected(): string | null; select(id: string | null): void }
 export const elementName = (e: ProjectElement): string => (e.kind === 'text' || e.kind === 'reciter') && e.text.trim() ? e.text.trim().slice(0, 24) : e.part === 'person' || e.mediaAssetId === PERSON ? 'Person' : STICKERS.find(s => s.id === e.mediaAssetId)?.name ?? ELEMENT_LABEL[e.kind];
 type CameraPage = 'keys' | 'ready' | 'window' | 'more';
@@ -615,7 +616,7 @@ export class ElementsPanel {
   private readonly shots: CameraTiles;
   private readonly only: 'surah' | 'reciter' | null;
   /** `only`: the section of the surah's name or the reciter, with nothing else in it. */
-  constructor(h: ElementHost, body = el('div.panel-body'), only: 'surah' | 'reciter' | null = null) { this.only = only; this.h = h; this.shots = new CameraTiles(h, n => { const k = this.camera; if (!k) return; h.edit(k + 'shot' + Date.now(), () => chooseCamera(h.doc(), k, n, h.time())); this.build(); this.watchCamera(k); }); this.samples = new Samples(h, { camera: () => { let k = ''; h.edit('camera' + Date.now(), () => { k = addCamera(h.doc(), h.time()); }); cameraPage = 'keys'; this.select(FX_PART + k); }, thing: (kind, s) => this.add(kind, s), frame: () => { let k = ''; h.edit('frame' + Date.now(), () => { k = addFrame(h.doc()); }); this.select(FX_PART + k); } }); this.body = body; this.root.append(this.body); this.build(); }
+  constructor(h: ElementHost, body = el('div.panel-body'), only: 'surah' | 'reciter' | null = null) { this.only = only; this.h = h; this.shots = new CameraTiles(h, n => { const k = this.camera; if (!k) return; h.edit(k + 'shot' + Date.now(), () => chooseCamera(h.doc(), k, n, h.time())); this.build(); this.watchCamera(k); }); this.samples = new Samples(h, { camera: () => { let k = ''; h.edit('camera' + Date.now(), () => { k = addCamera(h.doc(), h.time()); }); cameraPage = 'keys'; this.select(FX_PART + k); }, follow: () => this.h.openFollow(), thing: (kind, s) => this.add(kind, s), frame: () => { let k = ''; h.edit('frame' + Date.now(), () => { k = addFrame(h.doc()); }); this.select(FX_PART + k); } }); this.body = body; this.root.append(this.body); this.build(); }
   get selected(): string | null { return this.h.selected(); }
   get element(): ProjectElement | undefined { return this.h.doc().elements.find(e => e.id === this.selected); }
   /** The frame that is selected: its key. */

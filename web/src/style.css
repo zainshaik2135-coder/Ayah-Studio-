@@ -148,7 +148,7 @@ small, .muted { color: var(--soft); } .modal-body > p { white-space: pre-line; }
 .opt { display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--soft); font-weight: 600; font-size: 12px; white-space: nowrap; } .opt .icon { width: 18px; height: 18px; }
 .segments .opt { min-height: 28px; padding: 0 10px; border-radius: 8px; }
 .segments .opt.on { background: var(--fill-press); color: var(--text); }
-.segments.icons { flex: 0 1 330px; } .segments.icons .opt { flex: 1; padding: 0 4px; min-width: 38px; } .segments.icons .opt span { display: none; }
+.segments.icons { flex: 1 1 330px; } .segments.icons .opt { flex: 1; padding: 0 2px; min-width: 38px; flex-direction: column; gap: 2px; min-height: 40px; } .segments.icons .opt span { font-size: 10px; line-height: 1; }
 .cap-content { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 .nav { display: flex; align-items: center; gap: 6px; flex: none; }
 .nav .btn { min-width: 0; }
@@ -344,3 +344,4 @@ textarea.field { min-height: 48px; height: 48px; resize: vertical; }
 .lens-box { display: grid; gap: 3px; justify-items: center; font-size: 11px; } .lens { height: 104px; width: auto; max-width: 150px; object-fit: contain; border-radius: 8px; background: #000; display: block; } .lens-box[hidden] { display: none; }
 .pills.cam-keys { flex-wrap: nowrap; } .cam-keys .btn:not(.ico) { flex: 1; } .cam-keys .ico { flex: none; width: 34px; }
 .no-times { margin: 0; padding: 7px 10px; border-radius: 10px; background: var(--fill); color: #e6c47a; font-size: 12.5px; } .words-tabs .opt { flex: 1 1 auto; } .follows { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); max-height: none; }
+.cap-pages { flex: none; margin-bottom: 6px; }

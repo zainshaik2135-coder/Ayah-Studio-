@@ -57,7 +57,7 @@ export class Samples {
   private readonly h: SampleHost;
   private seen = '';
   private last = 0;
-  constructor(h: SampleHost, add: { thing(kind: ProjectElement['kind'], sticker?: (typeof STICKERS)[number]): void; frame(): void; camera(): void }) {
+  constructor(h: SampleHost, add: { thing(kind: ProjectElement['kind'], sticker?: (typeof STICKERS)[number]): void; frame(): void; camera(): void; follow(): void }) {
     this.h = h;
     const kind = (label: string, look: Partial<ProjectElement> & { kind: ProjectElement['kind'] }) => this.box(label, g => thing(g, h, look), () => add.thing(look.kind));
     kind('Text', { kind: 'text', text: 'Your text' });
@@ -65,6 +65,13 @@ export class Samples {
     for (const s of STICKERS) this.box(s.name, g => thing(g, h, { ...s.look, kind: 'logo', mediaAssetId: s.id }), () => add.thing('logo', s));
     this.box('New frame', g => frame(g, h.picture()), () => add.frame());
     this.box('Camera', g => { backdrop(g, h.picture(), 0, 0, W, H); g.strokeStyle = '#fff'; g.lineWidth = 3; g.setLineDash([7, 5]); g.strokeRect(W * 0.3, H * 0.28, W * 0.4, H * 0.4); g.setLineDash([]); g.beginPath(); for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) { g.moveTo(W * (0.06 + 0.88 * x), H * (0.08 + 0.84 * y)); g.lineTo(W * (0.25 + 0.5 * x), H * (0.24 + 0.48 * y)); } g.stroke(); return true; }, () => add.camera());
+    this.box('Follow words', g => { // the camera that goes to each recited word
+      g.fillStyle = '#101012'; g.fillRect(0, 0, W, H);
+      const say = (t: string, x: number, size: number, a: number) => { g.globalAlpha = a; g.font = `${size}px "hafs"`; g.textAlign = 'center'; g.fillStyle = '#f4f4f5'; g.fillText(t, x, H * 0.62); };
+      say('ٱلرَّحِيمِ', 14, 30, 0.25); say('ٱللَّهِ', W / 2, 52, 1); say('بِسۡمِ', W - 12, 30, 0.25);
+      g.globalAlpha = 1; g.strokeStyle = '#8dbb9b'; g.lineWidth = 3; g.beginPath(); g.roundRect(W / 2 - 42, 16, 84, H - 32, 10); g.stroke();
+      return true;
+    }, () => add.follow());
     this.tick();
   }
   private box(label: string, draw: (g: Ctx) => boolean, act: () => void): void {
