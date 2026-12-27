@@ -23,13 +23,18 @@ export const cho = (key: string, label: string, group: string, options: readonly
 export const SIGN = ["Script's sign", 'Brackets', 'Number only', 'Hidden'] as const;
 export const DIGITS = ['Arabic', 'Western', 'Persian'] as const;
 export const BASMALA = ["Script's text", 'Calligraphy'] as const;
-export const TR_NUMBER = ['Off', '(5)', '5.', 's:5'] as const;
+export const TR_NUMBER = ['Off', '(5)', '5.', 's:5', 'Brackets', 'Number only'] as const;
+/** Pair n of the font `ayah-brackets` (web/tools/brackets.py): U+E000 + 2n left, + 1 right. */
+export const BRACKETS = ['Flower', 'Rosette', 'Diamonds', 'Royal', 'Garland', 'Slim', 'Leaf', 'Scroll', 'Fine', 'Crown', 'Blossom', 'Bold blossom'] as const;
+export const NUM_PLACE = ['With the text', 'Own line', 'Free'] as const;
+export const AY_PLACE = ['At the sides', 'With the words'] as const;
+export const AY_WHEN = ['Every caption', 'Start and end of the ayah'] as const;
 export const ALIGN = ['Centre', 'Right', 'Left'] as const;
 export const MAX_LINES = ['No limit', '1', '2', '3', '4'] as const;
 export const CAPS = ['As written', 'UPPER', 'lower'] as const;
 export const POSITION = ['Below Arabic', 'Above Arabic'] as const;
 export const FONTS = ['Default', 'Classic serif', 'Book serif', 'Copperplate'] as const;
-export const GROUPS = ['Text', 'Lines', 'Ayah number', 'Layout', 'Line behind text', 'Box', 'Shadow', 'Outline'] as const;
+export const GROUPS = ['Text', 'Lines', 'Ayah number', 'Ayah brackets', 'Bismillah', 'Layout', 'Line behind text', 'Box', 'Shadow', 'Outline'] as const;
 
 const AR: Extra = { translation: false }, TR: Extra = { arabic: false };
 export const FIELDS: readonly Field[] = [
@@ -48,11 +53,36 @@ export const FIELDS: readonly Field[] = [
   cho('maxLines', 'Max lines', 'Lines', MAX_LINES, 0),
   cho('ayahSign', 'Ayah number', 'Ayah number', SIGN, 0, AR),
   cho('trNumber', 'Ayah number', 'Ayah number', TR_NUMBER, 0, TR),
-  cho('digits', 'Digits', 'Ayah number', DIGITS, 0, { trDef: DIGITS[1] }),
-  cho('basmalaStyle', 'Bismillah', 'Ayah number', BASMALA, 0, AR),
-  num('basmalaSize', 'Bismillah size', 'Ayah number', 100, 50, 250, 5, '%', AR),
+  cho('numBracket', 'Bracket style', 'Ayah number', BRACKETS, 0, { shownWhen: 'number=Brackets' }),
+  num('numBracketSize', 'Bracket size', 'Ayah number', 100, 40, 250, 5, '%', { shownWhen: 'number=Brackets' }),
+  num('numBracketGap', 'Space inside', 'Ayah number', 8, -20, 80, 1, '%', { shownWhen: 'number=Brackets' }),
+  cho('digits', 'Digits', 'Ayah number', DIGITS, 0, { trDef: DIGITS[1], shownWhen: 'number' }),
+  num('numSize', 'Size', 'Ayah number', 100, 20, 400, 5, '%', { shownWhen: 'number' }),
+  num('numRaise', 'Up or down', 'Ayah number', 0, -150, 150, 1, '%', { shownWhen: 'numPlace!=Free' }),
+  num('numGap', 'Space from the text', 'Ayah number', 0, -50, 200, 1, '%', { shownWhen: 'numPlace!=Free' }),
+  num('numOpacity', 'Opacity', 'Ayah number', 100, 0, 100, 5, '%', { shownWhen: 'number' }),
+  cho('numPlace', 'Place', 'Ayah number', NUM_PLACE, 0, { shownWhen: 'number' }),
+  num('numX', 'Horizontal position', 'Ayah number', 50, 0, 100, 0.5, '%', { shownWhen: 'numPlace=Free' }),
+  num('numY', 'Vertical position', 'Ayah number', 75, 0, 100, 0.5, '%', { shownWhen: 'numPlace=Free', trDef: '82' }),
   tog('numberColorOn', 'Own colour', 'Ayah number', false),
   col('numberColor', 'Number colour', 'Ayah number', '#D4AF37', { shownWhen: 'numberColorOn' }),
+  tog('ayBrackets', 'Brackets around the ayah', 'Ayah brackets', false, AR),
+  cho('ayBracket', 'Bracket style', 'Ayah brackets', BRACKETS, 0, { ...AR, shownWhen: 'ayBrackets' }),
+  cho('ayPlace', 'Place', 'Ayah brackets', AY_PLACE, 0, { ...AR, shownWhen: 'ayBrackets' }),
+  cho('ayWhen', 'Show on', 'Ayah brackets', AY_WHEN, 0, { ...AR, shownWhen: 'ayBrackets' }),
+  num('aySize', 'Size', 'Ayah brackets', 100, 30, 400, 5, '%', { ...AR, shownWhen: 'ayBrackets' }),
+  num('ayGap', 'Space from the text', 'Ayah brackets', 15, -50, 300, 1, '%', { ...AR, shownWhen: 'ayBrackets' }),
+  num('ayRaise', 'Up or down', 'Ayah brackets', 0, -200, 200, 1, '%', { ...AR, shownWhen: 'ayBrackets' }),
+  num('ayOpacity', 'Opacity', 'Ayah brackets', 100, 0, 100, 5, '%', { ...AR, shownWhen: 'ayBrackets' }),
+  tog('ayColorOn', 'Own colour', 'Ayah brackets', false, { ...AR, shownWhen: 'ayBrackets' }),
+  col('ayColor', 'Bracket colour', 'Ayah brackets', '#D4AF37', { ...AR, shownWhen: 'ayColorOn' }),
+  cho('basmalaStyle', 'Bismillah', 'Bismillah', BASMALA, 0, AR),
+  num('basmalaSize', 'Size', 'Bismillah', 100, 30, 400, 5, '%', AR),
+  tog('basmalaFree', 'Own place', 'Bismillah', false, AR),
+  num('basmalaX', 'Horizontal position', 'Bismillah', 50, 0, 100, 0.5, '%', { ...AR, shownWhen: 'basmalaFree' }),
+  num('basmalaY', 'Vertical position', 'Bismillah', 50, 0, 100, 0.5, '%', { ...AR, shownWhen: 'basmalaFree' }),
+  tog('basmalaColorOn', 'Own colour', 'Bismillah', false, AR),
+  col('basmalaColor', 'Bismillah colour', 'Bismillah', '#D4AF37', { ...AR, shownWhen: 'basmalaColorOn' }),
   tog('show', 'Show translation', 'Layout', true, TR),
   cho('position', 'Position', 'Layout', POSITION, 0, TR),
   num('gap', 'Space from Arabic', 'Layout', 6, 0, 60, 1, '', TR),
@@ -145,16 +175,19 @@ export function styleFrom(pairs: Record<string, string>, t: Target): Overrides {
 
 export const inDigits = (n: number, digits: string): string =>
   String(n).replace(/\d/g, d => String.fromCharCode((digits === DIGITS[1] ? 0x30 : digits === DIGITS[2] ? 0x6f0 : 0x660) + Number(d)));
-/** null = the script's own sign, '' = none. */
-export function ayahNumber(sign: string, digits: string, ayah: number): string | null {
-  if (sign === SIGN[3]) return '';
-  if (sign === SIGN[1]) return '\uFD3F' + inDigits(ayah, digits) + '\uFD3E';
-  return sign === SIGN[2] ? inDigits(ayah, digits) : null;
-}
-export function numbered(text: string, mode: string, digits: string, surah: number, ayah: number): string {
+/** What stands for the ayah's number: null = the script's own sign, '' = none. The brackets are drawn apart. */
+export function ayahNumber(sign: string, digits: string, ayah: number): string | null { return sign === SIGN[3] ? '' : sign === SIGN[0] ? null : inDigits(ayah, digits); }
+export function trNumber(mode: string, digits: string, surah: number, ayah: number): string {
   const n = inDigits(ayah, digits);
-  if (!text || ayah <= 0) return text;
-  return mode === TR_NUMBER[1] ? `(${n}) ${text}` : mode === TR_NUMBER[2] ? `${n}. ${text}` : mode === TR_NUMBER[3] ? `${inDigits(surah, digits)}:${n} ${text}` : text;
+  return ayah <= 0 || mode === TR_NUMBER[0] ? '' : mode === TR_NUMBER[1] ? `(${n})` : mode === TR_NUMBER[2] ? `${n}.` : mode === TR_NUMBER[3] ? `${inDigits(surah, digits)}:${n}` : n;
+}
+/** Whether a setting means anything now: `key` = that one is on, `key=x` / `key!=x`; `number` = the ayah's number is shown at all. */
+export function matters(f: Field, v: Values): boolean {
+  const [, key, not, value] = /^(\w+)(?:(!?)=(.+))?$/.exec(f.shownWhen ?? '') ?? [], mode = v.raw('ayahSign') || v.raw('trNumber'), shown = mode !== SIGN[3] && mode !== TR_NUMBER[0];
+  if (f.key === 'digits' && mode === SIGN[0]) return false;
+  if (!key) return true;
+  if (key.startsWith('num') && !shown) return false;
+  return key === 'number' ? !value || mode === value : value ? (v.raw(key) === value) !== !!not : v.on(key) && (key !== 'ayColorOn' || v.on('ayBrackets'));
 }
 export const fontKey = (choice: string, script: string): string =>
   script !== 'latin' ? script : choice === FONTS[1] ? 'cinzel' : choice === FONTS[2] ? 'garamond' : choice === FONTS[3] ? 'copper' : script;

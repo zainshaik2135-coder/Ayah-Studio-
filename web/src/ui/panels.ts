@@ -3,7 +3,7 @@
 import { SCENE } from '../rules/footage.ts';
 import { offered } from '../media/footage.ts';
 import { CapKind, type Caption, type EffectMask, type Placement, type ProjectDocument, type ProjectElement, type Target } from '../model/document.ts';
-import { FIELDS, FONTS, GROUPS, fieldsIn, hasOwn, look, resetStyle, resolveStyle, styleToAll, writeStyle, type Field } from '../rules/style.ts';
+import { BRACKETS, matters, FIELDS, FONTS, GROUPS, fieldsIn, hasOwn, look, resetStyle, resolveStyle, styleToAll, writeStyle, type Field } from '../rules/style.ts';
 import {
   EFFECTS, ELEMENT_LABEL, addedBy, HIGHLIGHTS, NONE, FLOWER, EARPHONES, PERSON, STICKERS, changePicture, TEMPLATES, TRANSITION, TRANSITIONS, WORDS, activeEffects, addEffect, applyPreset, capturePreset, chooseTemplate, effectDef, effectKey, effectKeys, effectLabel, effectType, originalTemplate, removeEffect, newElement, picksTarget, resetEffect,
   TEXT_ONLY, TOGETHER, VIDEO_ONLY, REPLACED, addFrame, closeFrame, frameIn, isFrame, newMask, resolveEffect, setEffect, setLayer, surahOf, inOthers, isCamera, usesColour, writeEffect, type Effect, type EffectDef, type Preset,
@@ -13,7 +13,7 @@ import { CAMERAS, EVERY, FEELS, IN_TIME, LOOPS, addCamera, addPoint, cameraName,
 import { clock } from '../rules/timeline.ts';
 import type { Layout } from '../render/captionDraw.ts';
 import { Compositor, type FrameInput } from '../render/compositor.ts';
-import { type ScriptId, HAFS, NAME_STYLES, SCRIPTS, fontReady, gapEm, isRiwayah, needFonts, quran, scriptOf } from '../quran/quran.ts';
+import { type ScriptId, BRACKET_FONT, HAFS, NAME_STYLES, SCRIPTS, fontReady, gapEm, isRiwayah, needFonts, quran, scriptOf } from '../quran/quran.ts';
 import { store } from '../media/store.ts';
 import { Modal, button, choices, colourRow, confirmBox, el, fieldRow, hands, icon, iconButton, notice, numberRow, pickList, row, setText, show, textRow, toggle, toast } from './kit.ts';
 import { CameraTiles, Samples, type SampleHost } from './samples.ts';
@@ -38,7 +38,7 @@ export function keepScroll(body: HTMLElement, build: () => void): void {
 }
 
 /** Boxes that scroll by themselves inside a panel: at their end the panel goes on, in the same swipe or turn of the wheel. */
-function passOn(boxes: HTMLElement): void {
+export function passOn(boxes: HTMLElement): void {
   const body = () => boxes.closest('.panel')?.querySelector<HTMLElement>(':scope > .panel-body') ?? null, stuck = (dy: number) => (dy > 0 ? boxes.scrollTop >= boxes.scrollHeight - boxes.clientHeight - 1 : boxes.scrollTop <= 0);
   boxes.addEventListener('wheel', e => { const b = body(); if (!b || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !stuck(e.deltaY)) return; e.preventDefault(); b.scrollTop += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? b.clientHeight : 1); }, { passive: false });
   // own = the browser holds this swipe on the boxes though they are at their end: the panel is moved from here. Seen when the
@@ -115,6 +115,10 @@ export abstract class Panel {
 // ---------------------------------------------------------------- style
 const BASICS = 'Basics';
 let styleGroup: string = BASICS;
+const SURAH = 'Surah name', RECITER = 'Reciter name', NUMBER = 'Ayah number';
+/** The numbers that stand alone on the picture, as things that can be held. */
+export const NUMBER_ID: Record<string, Target> = { an: 'arabic', tn: 'translation' };
+let numberOf: Target = 'arabic';
 /** The stacked pair as two boxes of their own, where they stand now. */
 export function independent(l: Layout): Placement {
   const p = { ...l.placement }, [w, h] = l.canvas;
@@ -128,10 +132,18 @@ export class StylePanel extends Panel {
   private side: Target = 'arabic';
   private others = false;
   private readonly elements = new ElementsPanel(this.h.elements, el('div.others'));
-  protected override get plain(): boolean { return this.others; }
-  /** The texts and logos, with this one open. */
-  openOthers(): void { this.others = true; this.rebuild(); }
-  only(t: Target): void { this.side = t; this.others = false; }
+  /** The surah's name and the reciter: sections of their own under Arabic. */
+  private readonly names = { [SURAH]: new ElementsPanel(this.h.elements, el('div.others'), 'surah'), [RECITER]: new ElementsPanel(this.h.elements, el('div.others'), 'reciter') } as Record<string, ElementsPanel>;
+  private get name(): ElementsPanel | undefined { return !this.others && this.side === 'arabic' ? this.names[styleGroup] : undefined; }
+  protected override get plain(): boolean { return this.others || !!this.name; }
+  /** What was picked on the picture or the timeline: its own section, else the texts and pictures. */
+  openOthers(): void {
+    const id = this.h.elements.selected(), e = this.h.doc().elements.find(x => x.id === id), group = e?.kind === 'surah' ? SURAH : e?.kind === 'reciter' ? RECITER : id && NUMBER_ID[id] ? NUMBER : '';
+    this.others = !group;
+    if (group) { this.side = 'arabic'; styleGroup = group; if (id && NUMBER_ID[id]) numberOf = NUMBER_ID[id]; }
+    this.rebuild();
+    requestAnimationFrame(() => { for (const c of this.body.querySelectorAll<HTMLElement>(':scope > .chips .on')) { const box = c.parentElement!; box.scrollLeft = c.offsetLeft - box.offsetLeft - box.clientWidth / 2 + c.offsetWidth / 2; } });
+  }
   private sync: (() => void)[] = [];
   protected build(): void {
     const doc = this.h.doc(), c = this.target, t = this.side, v = resolveStyle(doc, c, t), group = (title: string, ...x: HTMLElement[]) => el('section.group', title && el('h3', title), ...x);
@@ -151,13 +163,21 @@ export class StylePanel extends Panel {
         this.body.append(group('', own, ...(c.translationText ? [button('Back to ' + info.name, () => this.edit('own-back', () => { c.translationText = ''; look.touch(); }, true))] : [])));
       }
     }
-    const field = (f: Field) => fieldRow(f, v.raw(f.key), (x, again) => this.edit(t + f.key, () => writeStyle(doc, c, t, f.key, x), again), !!c && hasOwn(c, t, f.key));
+    const at = t === 'arabic' && styleGroup === NUMBER ? numberOf : t, w = at === t ? v : resolveStyle(doc, c, at), field = (f: Field) => {
+      const put = (x: string, again: boolean) => this.edit(at + f.key, () => writeStyle(doc, c, at, f.key, x), again || f.kind === 'choice' || f.kind === 'toggle');
+      return f.options === BRACKETS ? bracketTiles(f.label, w.raw(f.key), x => put(x, true)) : fieldRow(f, w.raw(f.key), put, !!c && hasOwn(c, at, f.key));
+    };
     // One group at a time: nothing long to scroll through. A dot = that group is switched on.
-    const rest = (g: string) => fieldsIn(g, t).filter(f => f.key !== 'size' && f.key !== 'color'), groups = GROUPS.filter(g => rest(g).length), isOn = (g: string) => { const lead = rest(g)[0]!; return lead.kind === 'toggle' && lead.key !== 'bold' && lead.key !== 'show' && v.on(lead.key); };
+    const rest = (g: string) => fieldsIn(g, t).filter(f => f.key !== 'size' && f.key !== 'color'), groups: string[] = GROUPS.filter(g => rest(g).length && (t === 'arabic' || g !== NUMBER)).flatMap(g => (g === 'Bismillah' ? [g, SURAH, RECITER] : [g])), isOn = (g: string) => { if (this.names[g]) return doc.elements.some(e => e.kind === (g === SURAH ? 'surah' : 'reciter')); const lead = rest(g)[0]!; return lead.kind === 'toggle' && lead.key !== 'bold' && lead.key !== 'show' && v.on(lead.key); };
     if (!groups.some(g => g === styleGroup)) styleGroup = BASICS;
-    this.body.append(choices([{ value: BASICS, label: BASICS }, ...groups.map(g => ({ value: g as string, label: g + (isOn(g) ? ' \u2022' : '') }))], () => styleGroup, g => { styleGroup = g; this.rebuild(); }, 'chips'));
+    this.body.append(choices([{ value: BASICS, label: BASICS }, ...groups.map(g => ({ value: g, label: g + (isOn(g) ? ' \u2022' : '') }))], () => styleGroup, g => { styleGroup = g; this.rebuild(); }, 'chips'));
+    if (this.name) { this.name.enter(); this.body.append(this.name.body); return; }
+    if (styleGroup === NUMBER) {
+      this.body.append(choices<Target>([{ value: 'arabic', label: 'Arabic number' }, { value: 'translation', label: 'Translation number' }], () => numberOf, x => { numberOf = x; this.rebuild(); }, 'tabs'));
+      if (numberOf === 'translation' && !doc.captionLook.translationId) { this.body.append(el('p.muted', 'Choose a translation first, under Translation.')); return; }
+    }
     this.body.append(styleGroup === BASICS ? group('', field(FIELDS[0]!), this.boxRow('Vertical position', 'y'), this.boxRow('Horizontal position', 'x'), this.boxRow('Width', 'w'), field(FIELDS[1]!))
-      : group('', ...rest(styleGroup).filter(f => !f.shownWhen || v.on(f.shownWhen)).map(field)));
+      : group('', ...fieldsIn(styleGroup, at).filter(f => f.key !== 'size' && f.key !== 'color' && matters(f, w)).map(field)));
     if (c) this.body.append(button('Use this look for all captions', () => { this.edit('to-all', () => styleToAll(doc, c)); Panel.scope = 'all'; this.rebuild(); }));
   }
   private boxRow(label: string, what: 'x' | 'y' | 'w'): HTMLElement {
@@ -177,7 +197,7 @@ export class StylePanel extends Panel {
     this.sync.push(() => r.refresh());
     return r;
   }
-  override tick(): void { if (this.others) { this.elements.tick(); return; } super.tick(); if (!this.h.playing()) this.sync.forEach(f => f()); }
+  override tick(): void { if (this.others) { this.elements.tick(); return; } if (this.name) { this.name.tick(); return; } super.tick(); if (!this.h.playing()) this.sync.forEach(f => f()); }
   private setTranslation(id: number): void { this.edit('translation', () => { this.h.doc().captionLook.translationId = id; look.touch(); }, true); }
   private pickScript(): void {
     const doc = this.h.doc();
@@ -192,6 +212,13 @@ export class StylePanel extends Panel {
     }, (e: Error) => notice('Script unavailable', e.message));
   }
   protected reset(): void { resetStyle(this.h.doc(), this.target, this.side, null); }
+}
+/** The pairs to choose from, drawn as they are. */
+function bracketTiles(label: string, now: string, pick: (name: string) => void): HTMLElement {
+  const box = el('div.tiles.brackets', ...BRACKETS.map((name, n) => { const s = el('i', String.fromCharCode(0xe000 + n * 2), el('em', '\u0665'), String.fromCharCode(0xe001 + n * 2)), b = el<'button'>('button.tile' + (name === now ? '.on' : ''), s, el('span', name)); b.type = 'button'; b.onclick = () => pick(name); return b; }));
+  void needFonts([BRACKET_FONT]).then(() => box.classList.add('ready'), () => {});
+  passOn(box);
+  return row(label, box);
 }
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 function pickTranslation(h: PanelHost, pick: (id: number) => void): void {
@@ -467,8 +494,8 @@ export class TemplatePanel {
   private use(change: () => void): void { this.h.mark(); change(); this.h.edited(); this.build(); }
   /** What the template that is on put into the project and is still there, by the place where it is changed. */
   private added(): [string, string[]][] {
-    const doc = this.h.doc(), a = addedBy(doc);
-    return ([['Text', ['Arabic', 'Translation']], ['Others', a.elements.map(elementName)], ['Effects', a.effects.map(k => effectLabel(doc, k))], ['Transition', a.transition ? ['Text comes in and goes out'] : []], ['Timeline', a.footage ? ['Stock clips'] : []]] as [string, string[]][]).filter(x => x[1].length);
+    const doc = this.h.doc(), a = addedBy(doc), named = (e: ProjectElement) => e.kind === 'surah' || e.kind === 'reciter';
+    return ([['Text', ['Arabic', 'Translation', ...a.elements.filter(named).map(elementName)]], ['Others', a.elements.filter(e => !named(e)).map(elementName)], ['Effects', a.effects.map(k => effectLabel(doc, k))], ['Transition', a.transition ? ['Text comes in and goes out'] : []], ['Timeline', a.footage ? ['Stock clips'] : []]] as [string, string[]][]).filter(x => x[1].length);
   }
   /** What a template would bring. */
   private brings(t: (typeof TEMPLATES)[number]): string {
@@ -528,7 +555,9 @@ export class ElementsPanel {
   private readonly comes = new MotionTiles(TRANSITIONS, o => this.chooseMove(o));
   private readonly loops = new MotionTiles(LOOPS, o => this.chooseMove(o));
   private readonly shots: CameraTiles;
-  constructor(h: ElementHost, body = el('div.panel-body')) { this.h = h; this.shots = new CameraTiles(h, Object.keys(CAMERAS), n => { const k = this.camera; if (!k) return; h.edit(k + 'shot', () => chooseCamera(h.doc(), k, n)); cameraView.side = 'to'; this.build(); if (n !== 'To a spot') this.watchCamera(k); }); this.samples = new Samples(h, { camera: () => { let k = ''; h.edit('camera' + Date.now(), () => { k = addCamera(h.doc(), h.time()); }); cameraView.side = 'to'; this.select(FX_PART + k); }, thing: (kind, s) => this.add(kind, s), frame: () => { let k = ''; h.edit('frame' + Date.now(), () => { k = addFrame(h.doc()); }); this.select(FX_PART + k); } }); this.body = body; this.root.append(this.body); this.build(); }
+  private readonly only: 'surah' | 'reciter' | null;
+  /** `only`: the section of the surah's name or the reciter, with nothing else in it. */
+  constructor(h: ElementHost, body = el('div.panel-body'), only: 'surah' | 'reciter' | null = null) { this.only = only; this.h = h; this.shots = new CameraTiles(h, Object.keys(CAMERAS), n => { const k = this.camera; if (!k) return; h.edit(k + 'shot', () => chooseCamera(h.doc(), k, n)); cameraView.side = 'to'; this.build(); if (n !== 'To a spot') this.watchCamera(k); }); this.samples = new Samples(h, { camera: () => { let k = ''; h.edit('camera' + Date.now(), () => { k = addCamera(h.doc(), h.time()); }); cameraView.side = 'to'; this.select(FX_PART + k); }, thing: (kind, s) => this.add(kind, s), frame: () => { let k = ''; h.edit('frame' + Date.now(), () => { k = addFrame(h.doc()); }); this.select(FX_PART + k); } }); this.body = body; this.root.append(this.body); this.build(); }
   get selected(): string | null { return this.h.selected(); }
   get element(): ProjectElement | undefined { return this.h.doc().elements.find(e => e.id === this.selected); }
   /** The frame that is selected: its key. */
@@ -554,6 +583,8 @@ export class ElementsPanel {
   /** An edit made here: nothing is built again, so the control stays under the finger; the others follow. */
   private mine(): void { this.seen = this.key(); this.seenValues = this.values(); this.sync.forEach(f => f()); }
   select(id: string | null): void { this.h.select(id); this.build(); }
+  /** The section opens: its name is the thing that is chosen. */
+  enter(): void { const e = this.element, first = this.h.doc().elements.find(x => x.kind === this.only); if (e?.kind !== this.only) this.h.select(first?.id ?? null); this.build(); }
   /** Follows drags on the picture and the timeline; a control under the finger stays. */
   tick(): void {
     if (!hands.dragging) this.samples.tick();
@@ -574,17 +605,18 @@ export class ElementsPanel {
   build(): void { keepScroll(this.body, () => this.fill()); }
   private fill(): void {
     const doc = this.h.doc(), e = this.element;
-    this.body.replaceChildren(this.samples.root);
+    this.body.replaceChildren(...(this.only ? [] : [this.samples.root]));
     this.samples.root.classList.toggle('low', !!(e || this.frame || this.camera)); // its settings are what counts now
     this.sync = [];
     this.seen = this.key();
     this.seenValues = this.values();
     this.built = this.subject();
-    const frames = this.frames(), things = [...doc.elements.map(x => ({ value: x.id, label: elementName(x) })), ...frames.map(k => ({ value: FX_PART + k, label: effectLabel(doc, k) }))];
-    if (things.length) this.body.append(choices(things, () => this.selected ?? '', id => this.select(id), 'chips'));
+    const frames = this.frames(), things = [...doc.elements.filter(x => (this.only ? x.kind === this.only : (x.kind !== 'surah' && x.kind !== 'reciter') || x.id === this.selected)).map(x => ({ value: x.id, label: elementName(x) })), ...(this.only ? [] : frames.map(k => ({ value: FX_PART + k, label: effectLabel(doc, k) })))];
+    if (this.only && (!e || e.kind !== this.only)) { this.body.append(things.length ? choices(things, () => '', id => this.select(id), 'chips') : button(this.only === 'surah' ? 'Add the surah name' : 'Add the reciter name', () => this.add(this.only!), 'primary', 'plus')); return; }
+    if (things.length > (this.only ? 1 : 0)) this.body.append(choices(things, () => this.selected ?? '', id => this.select(id), 'chips'));
     if (this.frame) { this.frameSettings(this.frame); return; }
     if (this.camera) { this.cameraSettings(this.camera); return; }
-    if (!e) { if (!things.length) this.body.append(el('p.muted.center', 'Add the surah name, the reciter, your own text, a logo or a frame.')); return; }
+    if (!e) { if (!things.length) this.body.append(el('p.muted.center', 'Add your own text, a picture, a sticker or a frame.')); return; }
     const set = <K extends keyof ProjectElement>(k: K, again = false) => (v: ProjectElement[K]) => { this.h.edit(e.id + k, () => { e[k] = v; }); if (again) this.build(); else this.mine(); };
     const live = <T extends { refresh(): void }>(r: T): T => { this.sync.push(() => r.refresh()); return r; };
     const pc = (label: string, k: 'size' | 'opacity' | 'x' | 'y', min: number, max: number) => live(numberRow(label, min, max, 1, () => Math.round((k === 'opacity' ? e.opacity : placeOf(e, this.h.time())[k]) * 100), v => { if (k === 'opacity') set(k)(v / 100); else { this.h.edit(e.id + k, () => shiftThing(e, this.h.time(), { [k]: v / 100 })); this.mine(); } }, v => v + '%'));
@@ -596,6 +628,8 @@ export class ElementsPanel {
     const name = (n: number) => { const s = quran.surah(n); return s ? `${n}. ${s.transliteration}` : 'no captions yet'; };
     if (e.kind === 'surah') g.append(numberRow('Surah', 0, 114, 1, () => e.surah, set('surah'), v => (v ? name(v) : `Auto (${name(surahOf(doc, { ...e, surah: 0 }))})`), '.long'), toggle('Arabic calligraphy', e.showArabic, set('showArabic', true)), ...(e.showArabic ? [row('Style', choices(NAME_STYLES, () => e.nameStyle ?? '', set('nameStyle')))] : []), toggle('Name in English', e.showLatin, set('showLatin')));
     if (e.kind === 'reciter') g.append(textRow('Name', e.text, set('text')), textRow('Name in Arabic', e.arabic, set('arabic')));
+    const part = (label: string, k: 'arabicSize' | 'latinSize' | 'gap', min: number, max: number, usual: number) => numberRow(label, min, max, 1, () => Math.round((e[k] ?? usual) * 100), v => set(k)(v / 100), v => v + '%');
+    if (e.kind === 'surah' || e.kind === 'reciter') { const ar = e.kind === 'surah' ? e.showArabic : !!e.arabic.trim(), en = e.kind === 'surah' ? e.showLatin : !!e.text.trim(); g.append(...(ar ? [part('Arabic size', 'arabicSize', 30, 300, 1)] : []), ...(en ? [part(e.kind === 'surah' ? 'English size' : 'Name size', 'latinSize', 30, 300, 1)] : []), ...(ar && en ? [part('Space between', 'gap', -60, 300, 0), toggle('English in its own colour', !!e.latinColor, on => { this.h.edit(e.id + 'latin', () => { if (on) e.latinColor = '#D4AF37'; else delete e.latinColor; }); this.build(); }), ...(e.latinColor ? [colourRow('English colour', e.latinColor, set('latinColor'))] : [])] : [])); }
     if (e.kind === 'text') g.append(textRow('Text', e.text, set('text'), true));
     const picture = (id: string, from = '') => { this.h.edit(e.id + 'picture' + id, () => { changePicture(doc, e, id); if (from) e.cutFrom = from; else delete e.cutFrom; }); this.build(); };
     if (e.kind === 'logo') g.append(el('div.pills', button(e.mediaAssetId === PERSON ? 'Choose the picture' : 'Change image', () => (e.part === 'person' ? this.person(e, () => {}) : this.h.pickLogo(id => picture(id))), e.mediaAssetId === PERSON ? 'primary' : '', 'image'),

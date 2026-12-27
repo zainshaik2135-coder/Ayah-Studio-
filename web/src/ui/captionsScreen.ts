@@ -139,7 +139,7 @@ export class CaptionsScreen {
     return t === null || this.showsTaps ? null : framePose(this.ed.doc, captionsOf(this.ed.doc, this.clip.id).filter(c => c.kind !== CapKind.Silence), t);
   }
   /** The texts and logos in the Text tab. */
-  openOthers(): void { if (this.ed.player.playing) this.ed.player.pause(); this.setTab('style'); (this.panels.style as StylePanel).openOthers(); }
+  openOthers(): void { if (this.ed.player.playing) this.ed.player.pause(); (this.panels.style as StylePanel).openOthers(); this.setTab('style'); }
   /** The settings of the effect that was picked. */
   openEffect(): void { if (this.ed.player.playing) this.ed.player.pause(); this.setTab('effects'); }
   get effectsPanel(): EffectsPanel { return this.panels.effects as EffectsPanel; }

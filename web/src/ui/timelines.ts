@@ -372,6 +372,7 @@ abstract class TimeCanvas {
 export interface MainHost extends Clock, Things {
   doc(): ProjectDocument; lib: Library; selected(): string | null; select(id: string | null): void;
   /** Choosing what to caption: a tap picks, nothing moves. */ picking(): boolean; pick(c: TimelineClip): void;
+  /** The change into this clip, touched between the two. */ openCut(id: string): void;
   trim(id: string, edge: Edge): Drag | null; reorder(id: string, to: number): void; moveAudio(id: string, start: number, layer: number, fresh: boolean): void;
 }
 const LANE = 26, LANE_H = 56, ROWS = 90, ROW = 48, ROW_H = 44, FULL = 200;
@@ -383,6 +384,9 @@ export class MainTimeline extends TimeCanvas {
   /** The sound that is held: as `lifted`. */
   private ghost: { id: string; start: number; row: number; fresh: boolean; x: number; y: number } | null = null;
   constructor(host: MainHost) { super(host, 'Timeline'); this.host = host; }
+
+  /** The cuts with a button between their clips: all with a transition, the others where there is room. */
+  private cutsShown(): TimelineClip[] { const d = this.host.doc(), v = d.videoClips; return d.footage ? [] : v.filter((c, i) => i > 0 && (c.transition || Math.min(duration(c), duration(v[i - 1]!)) * this.pps > 44)); }
 
   /** 1 = full size. A low timeline draws everything smaller, down to thin lines; from FULL px on it only gets more room. */
   private get k(): number { return clamp(this.h / Math.min(FULL, ROWS + rowCount(this.host.things()) * THING + Math.max(1, layerCount(this.host.doc())) * ROW), 0.15, 1); }
@@ -422,6 +426,8 @@ export class MainTimeline extends TimeCanvas {
     }
     const thing = y >= this.top0 && !this.host.picking() ? this.hitThings(this.host, x, y, () => this.top0 - this.scrollY, 0, THING * this.k) : null;
     if (thing) return thing;
+    const between = !this.host.picking() && Math.abs(y - this.lane - this.laneH / 2) < 14 && this.cutsShown().find(q => Math.abs(this.x(q.timelineStart) - x) < 12);
+    if (between) return { tap: () => this.host.openCut(between.id) };
     const c = this.clipAt(x, y);
     if (!c) return y < this.lane ? { tap: () => { this.host.begin(); this.host.scrub(this.t(x)); this.host.done(); } } : { tap: () => { this.host.select(null); this.host.pickThing(null); } };
     if (this.host.picking()) return { tap: () => this.host.pick(c) };
@@ -492,7 +498,7 @@ export class MainTimeline extends TimeCanvas {
       const one = (c: TimelineClip) => this.clip(g, doc, c, this.x(c.timelineStart), this.lane + 1, duration(c) * this.pps, this.laneH - 2, c.id === sel, 1);
       v.filter(c => c.id !== sel).forEach(one);
       v.filter(c => c.id === sel).forEach(one);
-      for (const c of v.slice(1)) if (c.transition) { const x = this.x(c.timelineStart); g.fillStyle = C.text; g.beginPath(); g.roundRect(x - 9, this.lane + this.laneH / 2 - 9, 18, 18, 5); g.fill(); this.icon(g, 'transition', x - 6, this.lane + this.laneH / 2 - 6, 12, C.back); }
+      for (const c of this.cutsShown()) { const x = this.x(c.timelineStart); g.fillStyle = c.transition ? C.text : '#8b8b95'; g.beginPath(); g.roundRect(x - 9, this.lane + this.laneH / 2 - 9, 18, 18, 5); g.fill(); this.icon(g, 'transition', x - 6, this.lane + this.laneH / 2 - 6, 12, C.back); }
     }
     // what is held, and the line of a new layer, lie over everything: the video row too
     this.paintThings(g, this.host, this.top0 - this.scrollY, 0, THING * this.k, 'held');

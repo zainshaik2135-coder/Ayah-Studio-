@@ -60,9 +60,6 @@ export class Samples {
   constructor(h: SampleHost, add: { thing(kind: ProjectElement['kind'], sticker?: (typeof STICKERS)[number]): void; frame(): void; camera(): void }) {
     this.h = h;
     const kind = (label: string, look: Partial<ProjectElement> & { kind: ProjectElement['kind'] }) => this.box(label, g => thing(g, h, look), () => add.thing(look.kind));
-    kind('Surah', { kind: 'surah' });
-    this.boxes[0]!.draw = g => thing(g, h, { kind: 'surah', surah: surahOf(h.doc(), newElement('surah')) || 1 });
-    kind('Reciter', { kind: 'reciter', text: 'Reciter', arabic: 'القارئ' });
     kind('Text', { kind: 'text', text: 'Your text' });
     this.box('Picture', g => picture(g, h.picture()), () => add.thing('logo'));
     for (const s of STICKERS) this.box(s.name, g => thing(g, h, { ...s.look, kind: 'logo', mediaAssetId: s.id }), () => add.thing('logo', s));

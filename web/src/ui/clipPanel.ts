@@ -1,13 +1,14 @@
 // The settings of a stock clip, opened by picking the clip on the timeline: the library, its picture, colours, the change
 // into it, and how often the clips change. The same panel in the project and on the captions screen.
 import type { ClipLook, ProjectDocument } from '../model/document.ts';
-import { ALL, CHANGES, MINE, NEVER, OFTEN, OWN, SCENE, SECONDS, SETS, STOCK, USUAL, begin, chooseSet, clipLength, clipName, clipsOf, duplicate, findStock, isStill, lie, clipSize, lock, lookOf, removeScene, replaceClip, rhythm, sceneAt, scenesOf, setLook, shuffle, splitAt, timedByHand, type Scene } from '../rules/footage.ts';
+import { ALL, MINE, NEVER, OFTEN, OWN, SCENE, SECONDS, SETS, STOCK, USUAL, begin, chooseSet, clipLength, clipName, clipsOf, duplicate, findStock, isStill, lie, clipSize, lock, lookOf, removeScene, replaceClip, rhythm, sceneAt, scenesOf, setLook, shuffle, splitAt, timedByHand, type Scene } from '../rules/footage.ts';
 import { ratioOf } from '../rules/timeline.ts';
 import { offered, posterOf } from '../media/footage.ts';
 import { button, choices, el, hands, iconButton, notice, numberRow, row, setText, toast, toggle } from './kit.ts';
-import { keepScroll, tenths, type ElementHost } from './panels.ts';
+import { keepScroll, tenths } from './panels.ts';
+import { TransitionsPanel, type TransitionHost } from './transitionsPanel.ts';
 
-export interface ClipHost extends ElementHost { pickMedia(done: (mediaId: string) => void): void; /** Effects chosen now go on this stretch only. */ effectsOver(from: number, to: number): void }
+export interface ClipHost extends TransitionHost { pickMedia(done: (mediaId: string) => void): void; /** Effects chosen now go on this stretch only. */ effectsOver(from: number, to: number): void }
 type Page = 'library' | 'picture' | 'colours' | 'change' | 'timing';
 let page: Page = 'library', everyone = false, group = '', words = '';
 const COLOURS: readonly { label: string; look: ClipLook }[] = [
@@ -21,7 +22,8 @@ export class ClipPanel {
   private readonly h: ClipHost;
   private seen = '';
   private sync: (() => void)[] = [];
-  constructor(h: ClipHost) { this.h = h; this.root.append(this.body); }
+  private readonly transitions: TransitionsPanel;
+  constructor(h: ClipHost) { this.h = h; this.transitions = new TransitionsPanel(h, true); this.root.append(this.body); }
   private get doc(): ProjectDocument { return this.h.doc(); }
   private scene(): Scene | undefined { const id = this.h.selected(); return id?.startsWith(SCENE) ? scenesOf(this.doc).find(s => SCENE + s.key === id) : undefined; }
   /** The playhead's clip, when none is chosen. */
@@ -30,6 +32,7 @@ export class ClipPanel {
   show(): void { this.take(); this.build(); }
   private key(): string { return [JSON.stringify(this.doc.footage), this.h.selected(), this.doc.metadata.aspectRatio, scenesOf(this.doc).length, page, everyone].join('|'); }
   tick(): void {
+    if (this.transitions.body.isConnected) this.transitions.tick();
     if (this.key() !== this.seen) { if (!hands.dragging && !this.body.querySelector(':active, input[type=search]:focus')) this.build(); } else this.sync.forEach(f => f());
   }
   /** One undo step; `then` = the clip that is chosen afterwards. */
@@ -51,7 +54,7 @@ export class ClipPanel {
     const pages: { value: Page; label: string }[] = [{ value: 'library', label: 'Clips' }, ...(s ? [{ value: 'picture' as const, label: 'Picture' }, { value: 'colours' as const, label: 'Colours' }, { value: 'change' as const, label: 'Transition' }] : []), ...(f ? [{ value: 'timing' as const, label: 'Timing' }] : [])];
     const now = pages.some(p => p.value === page) ? page : 'library';
     if (pages.length > 1) this.body.append(choices(pages, () => now, p => { page = p; this.build(); this.body.scrollTop = 0; }, 'chips'));
-    if (now === 'library') this.library(s); else if (now === 'timing') this.timing(); else if (s) { this.whom(); this[now](s); }
+    if (now === 'library') this.library(s); else if (now === 'timing') this.timing(); else if (now === 'change') { this.transitions.show(); this.body.append(this.transitions.body); } else if (s) { this.whom(); this[now](s); }
   }
   private head(s: Scene): void {
     const doc = this.doc, says = () => { const list = scenesOf(doc), i = list.findIndex(x => x.key === s.key), x = list[i]; return x ? `Clip ${i + 1} of ${list.length}, ${tenths(x.start)} to ${tenths(x.end)}` : ''; }, when = el('span.value', says()), locked = !!doc.footage!.hand[s.key]?.locked;
@@ -120,11 +123,6 @@ export class ClipPanel {
     this.body.append(choices(COLOURS.map(c => ({ value: JSON.stringify(whole(c.look)), label: c.label })), () => now, v => this.set(s, JSON.parse(v) as ClipLook, true), 'chips'),
       el('section.group', this.number(s, 'Darkness', 'dark', 0, 90, v => Math.round(v) + '%'), this.number(s, 'Brightness', 'bright', -100, 100, pc), this.number(s, 'Contrast', 'contrast', -100, 100, pc), this.number(s, 'Colour', 'colour', -100, 100, pc), this.number(s, 'Warmth', 'warm', -100, 100, pc),
         el('div.pills', this.back(s, [...all, 'dark']), ...(everyone ? [] : [button('Effects on this clip', () => { const x = this.scene(); if (x) this.h.effectsOver(x.start, x.end >= this.h.end() - 0.02 ? -1 : x.end); }, '', 'effects')]))));
-  }
-  private change(s: Scene): void {
-    const doc = this.doc, first = scenesOf(doc)[0]?.key === s.key, see = () => { const x = (everyone && first ? scenesOf(doc)[1] : this.scene()) ?? s; if (x.start > 0) this.h.watch(Math.max(0, x.start - 0.8), x.start + lookOf(doc, x.key).length + 0.6); };
-    if (first && !everyone) { this.body.append(el('p.muted', 'This is the first clip: nothing changes into it. Choose the next clip, or All clips.')); return; }
-    this.body.append(el('section.group', row('Into the clip', choices(CHANGES, () => lookOf(doc, s.key).change, v => { this.set(s, { change: v }, true); see(); })), ...(lookOf(doc, s.key).change ? [this.number(s, 'Length', 'length', 2, 20, v => (v / 10).toFixed(1) + ' s', 10), el('div.pills', button('Watch', see, '', 'play'))] : [])));
   }
   private timing(): void {
     const doc = this.doc, f = doc.footage!, own = timedByHand(doc);

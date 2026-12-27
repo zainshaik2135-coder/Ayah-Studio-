@@ -95,7 +95,7 @@ export function fontReady(family: string): boolean {
   return false;
 }
 export const needFonts = (families: Iterable<string>): Promise<unknown> => Promise.all([...new Set(families)].map(f => loadFont(f)));
-export const HAFS = 'hafs', NUMBERS = 'tr-arabic-Regular', COMMON = 'quran-common', SURAH_NAME = 'surah-name';
+export const HAFS = 'hafs', NUMBERS = 'tr-arabic-Regular', COMMON = 'quran-common', BRACKET_FONT = 'ayah-brackets', SURAH_NAME = 'surah-name';
 /** How a surah's name is written. The first has the word surah as a sign of its own, the second none, the third has it in every name. */
 export const NAME_STYLES = [{ value: '', label: 'Modern' }, { value: 'v1', label: 'Plain' }, { value: 'v2', label: 'Fine' }] as const;
 export type NameStyle = (typeof NAME_STYLES)[number]['value'];
@@ -231,6 +231,13 @@ class Quran {
         : { text: String(r.a).replace(/\d/g, x => String.fromCharCode(0x660 + Number(x))), font: HAFS, marker: true });
     }
     return out;
+  }
+  /** The caption goes to the end of its ayah. */
+  finishes(c: Caption): boolean { const r = this.range(c); return !!r && c.kind === CapKind.Words && this.ends(r.s, r.a, r.to); }
+  /** The number sign of the caption's ayah, whether or not the ayah ends in it. */
+  markerOf(c: Caption, script: number): Run {
+    const r = this.range(c), last = r && this.hafs(r.s, r.a).length - 1, whole = r ? this.runs({ ...c, startWord: 0, endWord: last! }, script).filter(x => x.marker) : [];
+    return whole.at(-1) ?? { text: '', font: HAFS, marker: true };
   }
   /** The recited words each drawn word covers, counted from the caption's first word. */
   units(c: Caption, script: number): [number, number][] {

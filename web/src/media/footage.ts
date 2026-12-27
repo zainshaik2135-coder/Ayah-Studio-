@@ -2,6 +2,8 @@
 // the next) on one canvas of the picture's shape. Preview and export both draw through `paint`.
 import type { ClipLook, ProjectDocument } from '../model/document.ts';
 import { MINE, coming, isStill, lie, scenesOf, shapeOf, showing, type Shot } from '../rules/footage.ts';
+import { eased, mixOf } from '../rules/transitions.ts';
+import { mixPictures, sheet } from '../render/mixer.ts';
 import { local } from '../cloud/config.ts';
 import type { Library } from './library.ts';
 
@@ -59,38 +61,15 @@ function grade(g: Ctx, l: Look): void {
   g.globalCompositeOperation = 'source-over';
   g.globalAlpha = 1;
 }
-let spare: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null = null;
-/** Fills the canvas with the clip; during a change `over` comes over `under`, `mix` = how far it is (0..1). */
+/** Fills the canvas with the clip in its own colours. */
+function lay(g: Ctx, l: Layer): void { const { width: W, height: H } = g.canvas, r = lie(l.w, l.h, W, H, l.look); g.imageSmoothingQuality = 'high'; g.drawImage(l.source, r.x, r.y, r.w, r.h); if (graded(l.look)) grade(g, l.look); }
+/** During a change `over` comes over `under`, `mix` = how far it is (0..1). */
 export function paint(g: Ctx, under: Layer | null, over: Layer | null, mix: number, change = 'melt'): void {
-  const { width: W, height: H } = g.canvas, both = under && over, e = mix * mix * (3 - 2 * mix);
-  const one = (l: Layer, a = 1, dx = 0, dy = 0, k = 1) => {
-    const r = lie(l.w, l.h, W, H, l.look);
-    let from: CanvasImageSource = l.source, q: { x: number; y: number; w: number; h: number } = r;
-    if (graded(l.look) && (a < 1 || dx || dy || k !== 1 || both)) { // its colours are its own: made apart
-      spare ??= (typeof OffscreenCanvas === 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(2, 2)).getContext('2d', { alpha: false }) as typeof spare;
-      const c = spare!.canvas;
-      if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-      spare!.imageSmoothingQuality = 'high';
-      spare!.drawImage(l.source, r.x, r.y, r.w, r.h);
-      grade(spare!, l.look);
-      from = c; q = { x: 0, y: 0, w: W, h: H };
-    }
-    g.globalAlpha = a;
-    g.drawImage(from, W / 2 + (q.x - W / 2) * k + dx, H / 2 + (q.y - H / 2) * k + dy, q.w * k, q.h * k);
-    g.globalAlpha = 1;
-    if (from === l.source && graded(l.look)) grade(g, l.look);
-  }, veil = (colour: string, a: number) => { g.globalAlpha = Math.max(0, Math.min(1, a)); g.fillStyle = colour; g.fillRect(0, 0, W, H); g.globalAlpha = 1; };
-  g.imageSmoothingQuality = 'high';
-  if (!both) { const l = over ?? under; if (l) one(l); return; }
-  switch (change) {
-    case 'black': one(mix < 0.5 ? under : over); veil('#000', mix < 0.5 ? mix * 2 : 2 - mix * 2); break;
-    case 'flash': one(mix < 0.25 ? under : over); veil('#fff', mix < 0.25 ? mix * 4 : (1 - mix) / 0.75); break;
-    case 'slide': one(under, 1, -e * W); one(over, 1, (1 - e) * W); break;
-    case 'up': one(under, 1, 0, -e * H); one(over, 1, 0, (1 - e) * H); break;
-    case 'zoom': one(under, 1, 0, 0, 1 + e * 0.7); one(over, e, 0, 0, 1.25 - e * 0.25); break;
-    case 'wipe': one(under); g.save(); g.beginPath(); g.rect(0, 0, e * W, H); g.clip(); one(over); g.restore(); break;
-    default: one(under); one(over, e);
-  }
+  const { width: W, height: H } = g.canvas, l = over ?? under;
+  if (!under || !over) { if (l) lay(g, l); return; }
+  const a = sheet(0, W, H), b = sheet(1, W, H), def = mixOf(change) ?? mixOf('melt')!;
+  lay(a, under); lay(b, over);
+  mixPictures(g, a.canvas, b.canvas, { id: def.id, p: eased(mix, over.look.ease), colour: over.look.tint || def.colour || '#000000' });
 }
 
 interface Lane { clip: string; url: string; el: HTMLVideoElement; seen: number; failed: boolean }

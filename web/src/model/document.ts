@@ -31,6 +31,7 @@ export interface TimelineClip {
   textApart?: boolean;
   /** Web only: the colour of 'Fade to colour'. */
   transitionColour?: string;
+  /** Web only: how fast it goes when (rules/transitions.ts). */ transitionEase?: string;
 }
 /** Web only: how the whole video begins and ends. Seconds, 0 = no fade. */
 export interface VideoEnds { fadeIn: number; fadeOut: number; colour: string; textApart: boolean }
@@ -92,6 +93,7 @@ export interface CaptionLook { arabic: Overrides; translation: Overrides; transl
 export interface ProjectElement {
   id: string; kind: 'surah' | 'reciter' | 'text' | 'logo'; text: string; arabic: string; surah: number;
   showArabic: boolean; showLatin: boolean; mediaAssetId: string; start: number; end: number;
+  /** Web only, surah and reciter: sizes of the two lines (1 = usual), space between them, the second line's own colour. */ arabicSize?: number; latinSize?: number; gap?: number; latinColor?: string;
   /** Web only, the surah's name: which calligraphy (none = the first one). */ nameStyle?: '' | 'v1' | 'v2';
   x: number; y: number; size: number; opacity: number; color: string; font: string; bold: boolean; shadow: boolean;
   /** Web only, pictures: degrees turned per second; drawn in `color`. */
@@ -115,7 +117,7 @@ export interface ClipLook {
   /** Second of the clip it starts at (one clip only). */ from?: number; speed?: number;
   /** The picture: size, and where it stands, -1..1 of the room there is. */ zoom?: number; x?: number; y?: number;
   /** %. */ dark?: number; bright?: number; contrast?: number; colour?: number; warm?: number;
-  /** How it comes in, and for how many seconds. */ change?: string; length?: number;
+  /** How it comes in, and for how many seconds. */ change?: string; length?: number; ease?: string; /** Colour of a change that has one; '' = its own. */ tint?: string;
 }
 /** What the user did to one clip, by the clip's key. at = its own start; a key with `x` = a clip added by hand. */
 export interface Hand { at?: number; gone?: true; clip?: string; look?: ClipLook; locked?: true }

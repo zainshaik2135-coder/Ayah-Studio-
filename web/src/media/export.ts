@@ -2,6 +2,8 @@
 // (WebCodecs). Real progress, real failures: a file is only offered when it is finished.
 import { allClips, paint, type Layer } from './footage.ts';
 import { MINE, clipLength, isStill, scenesOf, showing, type Shot } from '../rules/footage.ts';
+import { LONGEST, mixAt } from '../rules/transitions.ts';
+import { mixWhole, type Picture } from '../render/mixer.ts';
 import {
   AudioBufferSink, AudioSample, AudioSampleSource, BufferTarget, CanvasSink, CanvasSource, Mp4OutputFormat, Output, VideoSampleSink, canEncodeAudio,
   getFirstEncodableVideoCodec, type Input, type InputVideoTrack, type VideoSample,
@@ -15,7 +17,7 @@ import { drawOrder } from '../rules/layers.ts';
 import { framePose } from '../rules/motion.ts';
 import { elementFonts, elementsKey, motionKey, motionOf } from '../render/captionDraw.ts';
 import { Compositor, hides, movesByItself } from '../render/compositor.ts';
-import { COMMON, NUMBERS, needFonts, quran, scriptOf, translationFont } from '../quran/quran.ts';
+import { BRACKET_FONT, COMMON, NUMBERS, needFonts, quran, scriptOf, translationFont } from '../quran/quran.ts';
 import { openInput, type Library, BUILT_IN } from './library.ts';
 
 export interface ExportOptions { edge: 720 | 1080; rate: number; signal: AbortSignal; progress: (part: number, words: string) => void }
@@ -39,6 +41,7 @@ export function fontsNeeded(doc: ProjectDocument): string[] {
     out.push(...quran.fontsFor(c, script));
     if (resolveStyle(doc, c, 'arabic').raw('basmalaStyle') === 'Calligraphy') out.push(COMMON);
     if (resolveStyle(doc, c, 'arabic').raw('ayahSign') !== "Script's sign") out.push(NUMBERS);
+    if (resolveStyle(doc, c, 'arabic').raw('ayahSign') === 'Brackets' || resolveStyle(doc, c, 'arabic').on('ayBrackets') || resolveStyle(doc, c, 'translation').raw('trNumber') === 'Brackets') out.push(BRACKET_FONT);
     if (info) { const s = resolveStyle(doc, c, 'translation'); out.push(translationFont(fontKey(s.raw('font'), info.font), s.on('bold'))); }
   }
   return [...new Set(out)];
@@ -200,6 +203,7 @@ export async function exportVideo(live: ProjectDocument, lib: Library, o: Export
     let sound = 0, last = '', serial = 0, told = 0;
     // Stock footage: the same drawing as in the preview, each scene read in order.
     const sheet = scenes.length ? new OffscreenCanvas(w, h).getContext('2d', { alpha: false })! : null;
+    const blend = doc.videoClips.some(x => x.transition) ? new OffscreenCanvas(w, h).getContext('2d', { alpha: false })! : null;
     let melted = '';
     const shotOf = async (s: Shot | null): Promise<Layer | null> => {
       if (!s) return null;
@@ -233,9 +237,14 @@ export async function exportVideo(live: ProjectDocument, lib: Library, o: Export
         }
       } else if (hidden) { /* nothing of the video can be seen: it is not even read */ }
       else if (c) {
-        for (const [key, v] of videos) if (v.clip !== c && clipEnd(v.clip) <= time && key === v.clip.id) { v.close(); videos.delete(key); serial++; }
-        const still = lib.still(c.mediaAssetId);
-        if (still) { picture = still; size = [still.width, still.height]; } else await from(c.id, c, sourceTime(c, time));
+        for (const [key, v] of videos) if (key !== c.id && clipEnd(v.clip) <= time && key === v.clip.id) { v.close(); videos.delete(key); serial++; }
+        const read = async (x: TimelineClip, at: number): Promise<Picture | null> => { // a little further than the clip goes: a transition may show it behind the next one
+          const still = lib.still(x.mediaAssetId);
+          if (still) { picture = still; size = [still.width, still.height]; } else await from(x.id, { ...x, sourceOut: x.sourceOut + LONGEST }, at);
+          return picture && { source: picture as CanvasImageSource, w: size[0], h: size[1] };
+        };
+        const change = blend && mixAt(doc, time), before = change ? await read(change.before, change.at) : null, now = await read(c, sourceTime(c, time));
+        if (blend && change && before) { mixWhole(blend, before, now, change.mix); serial++; picture = blend.canvas; size = [w, h]; }
       } else if (behind) { picture = behind; size = [behind.width, behind.height]; }
       else if (loop && lib.has(loop.id)) {
         const round = Math.floor(time / loop.durationSeconds), key = 'back' + round;

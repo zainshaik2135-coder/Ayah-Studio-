@@ -3,17 +3,21 @@
 // CaptionOverlay, WordLooks and ElementsView.
 import { CapKind, type Caption, type Placement, type ProjectDocument, type ProjectElement } from '../model/document.ts';
 import { effectivePlacement, wordEdges, wordEnds } from '../rules/captions.ts';
-import { ALIGN, BASMALA, CAPS, POSITION, ayahNumber, fontKey, look, numbered, resolveStyle, type Values } from '../rules/style.ts';
+import { ALIGN, AY_PLACE, AY_WHEN, BASMALA, BRACKETS, CAPS, NUM_PLACE, POSITION, SIGN, ayahNumber, fontKey, look, resolveStyle, trNumber, type Values } from '../rules/style.ts';
 import { isMoved, placeOf, thingPose } from '../rules/moves.ts';
 import { projectEnd } from '../rules/timeline.ts';
 import { ELEMENT_LABEL, elementShows, surahOf } from '../rules/effects.ts';
 import { Motions, tokens, translationStarts, wordsOfTokens, type Motion, type Pose, type Side } from '../rules/motion.ts';
-import { COMMON, NUMBERS, fontReady, fonts, gapEm, nameFont, nameText, quran, scriptOf, translationFont, type Run } from '../quran/quran.ts';
+import { BRACKET_FONT, COMMON, NUMBERS, fontReady, fonts, gapEm, nameFont, nameText, quran, scriptOf, translationFont, type Run } from '../quran/quran.ts';
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 export interface Rect { x: number; y: number; w: number; h: number }
-interface Piece { text: string; font: string; size: number; x: number; y: number; w: number; h: number; base: number; gapL: number; gapR: number; line: number; colour: string; marker: boolean }
-interface Block { rect: Rect; pieces: Piece[]; size: number; opacity: number; style: Values; rtl: boolean; spacing: number }
+interface Piece { text: string; font: string; size: number; x: number; y: number; w: number; h: number; base: number; gapL: number; gapR: number; line: number; colour: string; marker: boolean; /** Where the letters begin (brackets come before them). */ tx: number; orns: Orn[]; alpha: number }
+/** A bracket: its glyph, size, left edge and base line in the block. */
+interface Orn { text: string; size: number; x: number; base: number }
+/** The brackets of an item: pair, size and space (px at full size), up (px). */
+interface Wrap { left: string; right: string; size: number; gap: number; up: number; /** Middle over the base line. */ mid: number }
+interface Block { /** Everything it draws, with what stands apart from it. */ reach: Rect; /** Brackets around all of it, and a number at a place of its own. */ sides: Orn[]; free: Piece | null; rect: Rect; pieces: Piece[]; size: number; opacity: number; style: Values; rtl: boolean; spacing: number }
 export interface Layout { ar: Block; tr: Block | null; canvas: [number, number]; placement: Placement; starts: number[]; trStarts: number[]; motions: Motions; caption: Caption }
 
 const probe = new OffscreenCanvas(8, 8).getContext('2d')!;
@@ -21,27 +25,31 @@ const SPACING = 'letterSpacing' in probe;
 const fontOf = (family: string, px: number, italic = false): string => `${italic ? 'italic ' : ''}${px}px "${family}"`;
 const segmenter = 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'word' }) : null;
 
-interface Item { text: string; font: string; size: number; gap: number; marker: boolean; glued: boolean }
+interface Item { text: string; font: string; size: number; gap: number; marker: boolean; glued: boolean; wrap?: Wrap; /** Begins a line of its own. */ alone?: boolean; up?: number; alpha?: number; colour?: string }
+const pairOf = (name: string): [string, string] => { const n = Math.max(0, BRACKETS.indexOf(name as never)); return [String.fromCharCode(0xe000 + n * 2), String.fromCharCode(0xe001 + n * 2)]; };
+function ornWidth(text: string, size: number): number { if (!text) return 0; if (SPACING) (probe as unknown as { letterSpacing: string }).letterSpacing = '0px'; probe.font = fontOf(BRACKET_FONT, size); return probe.measureText(text).width; }
 /** Wraps items into lines inside `room`; the largest factor that keeps them within `limit` lines shrinks the text. */
 function flow(items: Item[], room: number, limit: number, italic: boolean, spacing: number, lineSpacing: number, align: string, rtl: boolean, colour: (i: Item) => string): { pieces: Piece[]; height: number; fit: number } {
   const measure = (fit: number) => items.map(i => {
     probe.font = fontOf(i.font, i.size * fit, italic);
     if (SPACING) (probe as unknown as { letterSpacing: string }).letterSpacing = `${spacing * fit}px`;
-    const m = probe.measureText(i.text);
-    return { w: m.width + (SPACING ? 0 : spacing * fit * [...i.text].length), up: m.fontBoundingBoxAscent, down: m.fontBoundingBoxDescent, gap: i.gap * fit };
+    const m = probe.measureText(i.text), text = m.width + (SPACING ? 0 : spacing * fit * [...i.text].length), q = i.wrap, l = q ? ornWidth(q.left, q.size * fit) : 0, r = q ? ornWidth(q.right, q.size * fit) : 0;
+    const lead = l ? l + q!.gap * fit : 0;
+    return { l, lead, w: text + lead + (r ? r + q!.gap * fit : 0), up: m.fontBoundingBoxAscent, down: m.fontBoundingBoxDescent, gap: i.gap * fit };
   });
   const lines = (sizes: ReturnType<typeof measure>): number[][] => {
     const out: number[][] = [[]];
     let x = 0;
     sizes.forEach((s, k) => {
       const w = s.w + s.gap * 2;
+      if (x > 0 && (items[k]!.alone || items[k - 1]?.alone)) { out.push([]); x = 0; }
       if (x > 0 && x + w > room + 0.5 && !(items[k]!.glued && x + s.w <= room)) { out.push([]); x = 0; }
       out[out.length - 1]!.push(k);
       x += w;
     });
     // An ayah number never stands alone on the last line: the word before it comes along.
     const end = out.at(-1)!, before = out.at(-2), k = end[0]!, full = (i: number) => sizes[i]!.w + sizes[i]!.gap * 2;
-    if (before && before.length > 1 && end.length === 1 && items[k]!.marker && full(k) + full(before.at(-1)!) <= room) end.unshift(before.pop()!);
+    if (before && before.length > 1 && end.length === 1 && items[k]!.marker && !items[k]!.alone && full(k) + full(before.at(-1)!) <= room) end.unshift(before.pop()!);
     return out;
   };
   let fit = 1, sizes = measure(1), rows = lines(sizes);
@@ -58,7 +66,8 @@ function flow(items: Item[], room: number, limit: number, italic: boolean, spaci
     let x = align === ALIGN[1] ? room - total : align === ALIGN[2] ? 0 : (room - total) / 2;
     for (const k of rtl ? [...row].reverse() : row) {
       const s = sizes[k]!, i = items[k]!, own = s.up + s.down;
-      pieces[k] = { text: i.text, font: i.font, size: i.size * fit, x: x + s.gap, y: y + (h - own) / 2, w: s.w, h: own, base: s.up, gapL: s.gap, gapR: s.gap, line, colour: colour(i), marker: i.marker };
+      const q = i.wrap, at = x + s.gap, py = y + (h - own) / 2 - (i.up ?? 0) * fit, z = q ? q.size * fit : 0, ob = py + s.up - (q ? (q.mid + q.up) * fit : 0) + z * 0.35, orns = q ? [...(q.left ? [{ text: q.left, size: z, x: at, base: ob }] : []), ...(q.right ? [{ text: q.right, size: z, x: at + s.w - ornWidth(q.right, z), base: ob }] : [])] : [];
+      pieces[k] = { text: i.text, font: i.font, size: i.size * fit, x: at, tx: at + s.lead, orns, alpha: i.alpha ?? 1, y: py, w: s.w, h: own, base: s.up, gapL: s.gap, gapR: s.gap, line, colour: colour(i), marker: i.marker };
       x += s.w + s.gap * 2;
     }
     y += h;
@@ -68,28 +77,48 @@ function flow(items: Item[], room: number, limit: number, italic: boolean, spaci
 
 export function layoutCaption(doc: ProjectDocument, c: Caption, W: number, H: number, placed?: Placement): Layout | null {
   if (c.kind === CapKind.Silence) return null;
-  const script = scriptOf(doc.captionScript), p = placed ?? effectivePlacement(doc, c), side = Math.min(W, H), u = H / 640;
+  const script = scriptOf(doc.captionScript), p = { ...(placed ?? effectivePlacement(doc, c)) }, side = Math.min(W, H), u = H / 640;
   const ar = resolveStyle(doc, c, 'arabic'), tr = resolveStyle(doc, c, 'translation'), motions = new Motions(doc, c);
   let runs: Run[] = quran.runs(c, script);
   if (!runs.length) return null;
   const words = runs.filter(r => !r.marker).length;
   const size = side * 0.1 * p.scale * Math.min(1, Math.max(0.62, 1 - 0.035 * (runs.length - 5))) * (ar.num('size') / 100);
-  if (c.kind === CapKind.Phrase && c.phraseKey === 'bismillah' && !c.phraseWords && ar.raw('basmalaStyle') === BASMALA[1] && fontReady(COMMON))
+  const bismillah = c.kind === CapKind.Phrase && c.phraseKey === 'bismillah';
+  if (bismillah && !c.phraseWords && ar.raw('basmalaStyle') === BASMALA[1] && fontReady(COMMON))
     runs = [{ text: '\uFDFD', font: COMMON, marker: false, basmala: true }];
-  runs = runs.flatMap(r => {
-    const own = r.marker ? ayahNumber(ar.raw('ayahSign'), ar.raw('digits'), r.n ?? c.ayah) : null;
-    return own === null ? [r] : own && fontReady(NUMBERS) ? [{ text: own, font: NUMBERS, marker: true }] : [];
-  });
+  const numbered = (r: Run): Run[] => { const own = ayahNumber(ar.raw('ayahSign'), ar.raw('digits'), r.n ?? c.ayah); return own === null ? [r] : own && fontReady(NUMBERS) ? [{ text: own, font: NUMBERS, marker: true }] : []; };
+  runs = runs.flatMap(r => (r.marker ? numbered(r) : [r]));
 
   const box = (s: Values, x: number, y: number) => { const b = s.on('textBox') ? s.num('textBoxPadding') * u : 0; return { x: x * u + b, y: y * u + b }; };
   const build = (items: Item[], s: Values, width: number, pad: { x: number; y: number }, rtl: boolean, spacing: number, base: number): Block => {
     const colour = s.raw('color'), number = s.on('numberColorOn') ? s.raw('numberColor') : colour;
-    const f = flow(items, Math.max(8, width - pad.x * 2), Number(s.raw('maxLines')) || 0, s.on('italic'), spacing, s.num('lineSpacing') / 100, s.raw('lineAlign'), rtl, i => (i.marker ? number : colour));
-    for (const q of f.pieces) { q.x += pad.x; q.y += pad.y; }
-    return { rect: { x: 0, y: 0, w: width, h: f.height + pad.y * 2 }, pieces: f.pieces, size: base * f.fit, opacity: s.num('opacity') / 100, style: s, rtl, spacing: spacing * f.fit };
+    const f = flow(items, Math.max(8, width - pad.x * 2), Number(s.raw('maxLines')) || 0, s.on('italic'), spacing, s.num('lineSpacing') / 100, s.raw('lineAlign'), rtl, i => i.colour ?? (i.marker ? number : colour));
+    for (const q of f.pieces) { q.x += pad.x; q.tx += pad.x; q.y += pad.y; for (const n of q.orns) { n.x += pad.x; n.base += pad.y; } }
+    return { reach: { x: 0, y: 0, w: 0, h: 0 }, sides: [], free: null, rect: { x: 0, y: 0, w: width, h: f.height + pad.y * 2 }, pieces: f.pieces, size: base * f.fit, opacity: s.num('opacity') / 100, style: s, rtl, spacing: spacing * f.fit };
   };
   const gap = (size * gapEm(script) * 0.5 * ar.num('wordGap')) / 100;
-  const A = build(runs.map(r => ({ text: r.text, font: r.font, size: r.basmala ? (size * ar.num('basmalaSize')) / 100 : size, gap, marker: r.marker, glued: false })), ar,
+  /** The number as an item: its size, brackets and place, for the Arabic and the translation alike. */
+  const numberItem = (text: string, font: string, px: number, s: Values, space: number, framed: boolean): Item => {
+    const z = (px * s.num('numSize')) / 100, [left, right] = pairOf(s.raw('numBracket')), wrap = framed && fontReady(BRACKET_FONT);
+    probe.font = fontOf(font, z);
+    const m = probe.measureText(text), mid = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2, tall = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    return { text, font, size: z, gap: space + (px * s.num('numGap')) / 200, marker: true, glued: false, alone: s.raw('numPlace') === NUM_PLACE[1], up: (px * s.num('numRaise')) / 100, alpha: s.num('numOpacity') / 100,
+      ...(wrap ? { wrap: { left, right, size: (Math.max(tall, z * 0.45) * 1.9 * s.num('numBracketSize')) / 100, gap: (z * s.num('numBracketGap')) / 100, up: 0, mid } } : {}) };
+  };
+  /** The number at a place of its own on the picture, as long as its ayah is recited. */
+  const freely = (b: Block, i: Item, s: Values): void => {
+    const f = flow([{ ...i, up: 0, alone: false }], 1e6, 0, false, 0, 1, ALIGN[2], false, () => (s.on('numberColorOn') ? s.raw('numberColor') : s.raw('color'))).pieces[0]!;
+    b.free = f;
+  };
+  const framed = ar.raw('ayahSign') === SIGN[1], away = ar.raw('numPlace') === NUM_PLACE[2] && c.kind === CapKind.Words, sign = away ? (runs.find(r => r.marker) ?? numbered(quran.markerOf(c, script))[0]) : undefined;
+  const items: Item[] = runs.filter(r => !away || !r.marker).map(r => (r.marker ? numberItem(r.text, r.font, size, ar, gap, framed) : { text: r.text, font: r.font, size: bismillah ? (size * ar.num('basmalaSize')) / 100 : size, gap, marker: false, glued: false, ...(bismillah && ar.on('basmalaColorOn') ? { colour: ar.raw('basmalaColor') } : {}) }));
+  const around = ar.on('ayBrackets') && c.kind === CapKind.Words && items.length > 0 && fontReady(BRACKET_FONT), whole = ar.raw('ayWhen') !== AY_WHEN[1], [ayL, ayR] = pairOf(ar.raw('ayBracket')), opens = around && (whole || quran.starts(c)), closes = around && (whole || quran.finishes(c));
+  if (around && ar.raw('ayPlace') === AY_PLACE[1]) {
+    const put = (i: Item, left: string, right: string) => { i.wrap = { left: left || (i.wrap?.left ?? ''), right: right || (i.wrap?.right ?? ''), size: (size * 1.25 * ar.num('aySize')) / 100, gap: (size * ar.num('ayGap')) / 100, up: (size * ar.num('ayRaise')) / 100, mid: size * 0.22 }; }, plain = items.filter(i => !i.marker);
+    if (opens) put(plain[0]!, '', ayR);
+    if (closes) put(plain.at(-1)!, ayL, plain.length === 1 && opens ? ayR : '');
+  }
+  const A = build(items, ar,
     Math.max(20 * u, p.width * W), box(ar, 10, 6), true, 0, size);
 
   // The translation.
@@ -101,7 +130,8 @@ export function layoutCaption(doc: ProjectDocument, c: Caption, W: number, H: nu
     const font = fontReady(family) ? family : fontReady(regular) ? regular : 'sans-serif', px = side * 0.042 * (p.trDetached ? p.trScale : p.scale) * (tr.num('size') / 100);
     const spacing = tr.num('letterSpacing') * u, caps = tr.raw('caps');
     // The ayah's number once, on the caption that starts the ayah; not while its words light up one by one.
-    let text = !split && quran.starts(c) ? numbered(line.text, tr.raw('trNumber'), tr.raw('digits'), c.surah, c.ayah) : line.text;
+    let text = line.text;
+    const no = trNumber(tr.raw('trNumber'), tr.raw('digits'), c.surah, c.ayah), trAway = tr.raw('numPlace') === NUM_PLACE[2], numbers = !!no && c.kind === CapKind.Words && (trAway || (!split && quran.starts(c)));
     if (caps === CAPS[1]) text = text.toUpperCase(); else if (caps === CAPS[2]) text = text.toLowerCase();
     const toks = tokens(text);
     probe.font = fontOf(font, px, tr.on('italic'));
@@ -112,10 +142,14 @@ export function layoutCaption(doc: ProjectDocument, c: Caption, W: number, H: nu
         for (const s of segmenter.segment(t)) items.push({ text: s.segment, font, size: px, gap: 0, marker: false, glued: true });
       else items.push({ text: t, font, size: px, gap: space, marker: false, glued: false });
     }
+    const sayNo = numbers ? numberItem(no, font, px, tr, space, tr.raw('trNumber') === 'Brackets') : null;
+    if (sayNo && !trAway) items.unshift(sayNo);
     T = build(items, tr, room, pad, info.rtl, spacing, px);
+    if (sayNo && trAway) freely(T, sayNo, tr);
     if (split) trStarts = translationStarts(toks, wordsOfTokens(toks, line.glosses, line.meanings), e, ends, starts);
   }
 
+  if (bismillah && ar.on('basmalaFree')) { p.centerX = ar.num('basmalaX') / 100; p.centerY = ar.num('basmalaY') / 100; }
   // Place both boxes: one stack around the placement's centre until the user moves one of them.
   const at = (b: Block, cx: number, cy: number) => { b.rect.x = cx - b.rect.w / 2; b.rect.y = cy - b.rect.h / 2; };
   if (T && p.trDetached) { at(A, p.centerX * W, p.centerY * H); at(T, p.trX * W, p.trY * H); }
@@ -123,6 +157,18 @@ export function layoutCaption(doc: ProjectDocument, c: Caption, W: number, H: nu
     const space = T ? tr.num('gap') * u : 0, total = A.rect.h + space + (T?.rect.h ?? 0), top = p.centerY * H - total / 2, above = !!T && tr.raw('position') === POSITION[1];
     at(A, p.centerX * W, top + (above ? T!.rect.h + space : 0) + A.rect.h / 2);
     if (T) at(T, p.centerX * W, top + (above ? 0 : A.rect.h + space) + T.rect.h / 2);
+  }
+  if (sign) freely(A, numberItem(sign.text, sign.font, size, ar, 0, framed), ar);
+  if (around && ar.raw('ayPlace') === AY_PLACE[0] && A.pieces.length) { // as high as the words, at both ends of the longest line
+    const x0 = Math.min(...A.pieces.map(q => q.x)), x1 = Math.max(...A.pieces.map(q => q.x + q.w)), y0 = Math.min(...A.pieces.map(q => q.y + q.base - A.size * 0.95)), y1 = Math.max(...A.pieces.map(q => q.y + q.base + A.size * 0.5)), z = ((y1 - y0) * ar.num('aySize')) / 100, base = (y0 + y1) / 2 - (A.size * ar.num('ayRaise')) / 100 + z * 0.35, far = (A.size * ar.num('ayGap')) / 100;
+    if (closes) A.sides.push({ text: ayL, size: z, x: x0 - far - ornWidth(ayL, z), base });
+    if (opens) A.sides.push({ text: ayR, size: z, x: x1 + far, base });
+  }
+  for (const [b, s] of [[A, ar], [T, tr]] as const) if (b) { // what it reaches, and the free number in its own coordinates
+    const f = b.free, r = { ...b.rect }, grow = (x: number, y: number, w: number, h: number) => { const X = Math.min(r.x, x), Y = Math.min(r.y, y); r.w = Math.max(r.x + r.w, x + w) - X; r.h = Math.max(r.y + r.h, y + h) - Y; r.x = X; r.y = Y; };
+    if (f) { const dx = (s.num('numX') / 100) * W - f.w / 2 - b.rect.x - f.x, dy = (s.num('numY') / 100) * H - f.h / 2 - b.rect.y - f.y; f.x += dx; f.tx += dx; f.y += dy; for (const n of f.orns) { n.x += dx; n.base += dy; } grow(b.rect.x + f.x, b.rect.y + f.y, f.w, f.h); }
+    for (const n of [...b.sides, ...b.pieces.flatMap(q => q.orns), ...(f?.orns ?? [])]) grow(b.rect.x + n.x, b.rect.y + n.base - n.size * 0.85, n.size, n.size);
+    b.reach = r;
   }
   return { ar: A, tr: T, canvas: [W, H], placement: p, starts, trStarts, motions, caption: c };
 }
@@ -151,28 +197,41 @@ function pose(ctx: Ctx, p: Pose, unit: number, cx: number, cy: number): boolean 
 }
 function glyphs(ctx: Ctx, q: Piece, b: Block, fill: string, shadow: { colour: string; blur: number; d: number } | null, u: number): void {
   const s = b.style, spaced = b.spacing !== 0;
-  ctx.font = fontOf(q.font, q.size, s.on('italic'));
+  const write = () => {
+    ctx.font = fontOf(q.font, q.size, s.on('italic'));
+    ctx.direction = b.rtl && !(q.marker && q.font === NUMBERS) ? 'rtl' : 'ltr';
+    if (SPACING) (ctx as unknown as { letterSpacing: string }).letterSpacing = `${b.spacing}px`;
+  };
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
-  ctx.direction = b.rtl && !(q.marker && q.font === NUMBERS) ? 'rtl' : 'ltr';
-  if (SPACING) (ctx as unknown as { letterSpacing: string }).letterSpacing = `${b.spacing}px`;
+  ctx.globalAlpha *= q.alpha;
+  write();
   const draw = (stroke: boolean) => {
     const put = (t: string, x: number) => (stroke ? ctx.strokeText(t, x, q.y + q.base) : ctx.fillText(t, x, q.y + q.base));
-    if (SPACING || !spaced) { put(q.text, q.x); return; }
-    let x = q.x;
+    if (SPACING || !spaced) { put(q.text, q.tx); return; }
+    let x = q.tx;
     for (const ch of q.text) { put(ch, x); x += ctx.measureText(ch).width + b.spacing; }
   };
   const cast = () => { if (shadow) { ctx.shadowColor = shadow.colour; ctx.shadowBlur = shadow.blur; ctx.shadowOffsetX = ctx.shadowOffsetY = shadow.d; } };
+  const letters = draw;
+  const all = (stroke: boolean) => {
+    if (q.text) letters(stroke);
+    if (!q.orns.length) return;
+    ctx.direction = 'ltr';
+    if (SPACING) (ctx as unknown as { letterSpacing: string }).letterSpacing = '0px';
+    for (const n of q.orns) { ctx.font = fontOf(BRACKET_FONT, n.size); if (stroke) ctx.strokeText(n.text, n.x, n.base); else ctx.fillText(n.text, n.x, n.base); }
+    write();
+  };
   if (s.on('outlineOn')) {
     cast();
     ctx.strokeStyle = s.raw('outlineColor');
     ctx.lineWidth = s.num('outlineWidth') * u * 2;
     ctx.lineJoin = 'round';
-    draw(true);
+    all(true);
     ctx.shadowColor = 'transparent';
   } else cast();
   ctx.fillStyle = fill;
-  draw(false);
+  all(false);
   ctx.shadowColor = 'transparent';
 }
 
@@ -197,6 +256,8 @@ function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion
       for (const [x0, x1, base] of rows.values()) if (x1 - x0 + more * 2 > 0) { ctx.beginPath(); ctx.roundRect(x0 - more, base - b.size * (0.2 + s.num('barPlace') / 100) - high / 2, x1 - x0 + more * 2, high, Math.min(s.num('barRadius') * u, high / 2)); ctx.fill(); }
     }
     const n = side?.poses.length ?? 0;
+    if (b.sides.length) { ctx.save(); glyphs(ctx, { ...b.pieces[0]!, text: '', orns: b.sides, marker: true, alpha: s.num('ayOpacity') / 100 }, b, s.on('ayColorOn') ? s.raw('ayColor') : s.raw('color'), shadow, u); ctx.restore(); }
+    if (b.free) { ctx.save(); glyphs(ctx, b.free, b, b.free.colour, shadow, u); ctx.restore(); }
     let word = -1; // a riwayah may end an ayah between two words: that number goes with the word before it
     b.pieces.forEach((q, piece) => {
       if (!q.marker) word++;
@@ -275,15 +336,15 @@ export function drawElement(ctx: Ctx | null, doc: ProjectDocument, e: ProjectEle
     if (ctx) { ctx.save(); ctx.globalAlpha = e.opacity; ctx.translate(cx, cy); ctx.rotate((turned(e, time) * Math.PI) / 180); ctx.imageSmoothingQuality = 'high'; const pic = e.tint ? inColour(img, e.mediaAssetId, e.color) : img; shine(ctx, e, side, () => ctx.drawImage(pic, -w / 2, -h / 2, w, h)); ctx.drawImage(pic, -w / 2, -h / 2, w, h); ctx.restore(); }
     return { x: cx - w / 2, y: cy - h / 2, w, h };
   }
-  const latin = translationFont(fontKey(e.font, 'latin'), e.bold), lines: { text: string; font: string; px: number }[] = [];
+  const latin = translationFont(fontKey(e.font, 'latin'), e.bold), lines: { text: string; font: string; px: number; colour?: string | undefined }[] = [], kA = e.arabicSize ?? 1, kL = e.latinSize ?? 1;
   if (e.kind === 'surah') {
     const n = surahOf(doc, e);
     if (n < 1) return null;
-    if (e.showArabic) lines.push({ text: nameText(e.nameStyle, n), font: nameFont(e.nameStyle), px: px * 2.2 });
-    if (e.showLatin) lines.push({ text: 'Surah ' + quran.surah(n)!.transliteration, font: latin, px: px * 0.8 });
+    if (e.showArabic) lines.push({ text: nameText(e.nameStyle, n), font: nameFont(e.nameStyle), px: px * 2.2 * kA });
+    if (e.showLatin) lines.push({ text: 'Surah ' + quran.surah(n)!.transliteration, font: latin, px: px * 0.8 * kL, colour: e.latinColor });
   } else if (e.kind === 'reciter') {
-    if (e.arabic.trim()) lines.push({ text: e.arabic, font: NUMBERS, px: px * 1.1 });
-    if (e.text.trim()) lines.push({ text: e.text, font: latin, px: px * 0.85 });
+    if (e.arabic.trim()) lines.push({ text: e.arabic, font: NUMBERS, px: px * 1.1 * kA });
+    if (e.text.trim()) lines.push({ text: e.text, font: latin, px: px * 0.85 * kL, colour: e.latinColor });
   } else for (const part of e.text.split('\n')) {
     probe.font = fontOf(latin, px);
     let row = '';
@@ -292,7 +353,7 @@ export function drawElement(ctx: Ctx | null, doc: ProjectDocument, e: ProjectEle
   }
   if (!lines.some(l => l.text)) return null;
   if (!lines.map(l => fontReady(l.font)).every(Boolean)) return null; // never a stand-in font: its glyphs could be other letters
-  const rows = lines.map(l => { probe.font = fontOf(l.font, l.px); const m = probe.measureText(l.text); return { ...l, w: m.width, up: m.fontBoundingBoxAscent, h: m.fontBoundingBoxAscent + m.fontBoundingBoxDescent + l.px * 0.1 }; });
+  const rows = lines.map((l, i) => { probe.font = fontOf(l.font, l.px); const m = probe.measureText(l.text); return { ...l, w: m.width, up: m.fontBoundingBoxAscent, h: m.fontBoundingBoxAscent + m.fontBoundingBoxDescent + l.px * 0.1 + (i < lines.length - 1 && (e.kind === 'surah' || e.kind === 'reciter') ? px * (e.gap ?? 0) : 0) }; });
   const w = Math.max(...rows.map(r => r.w)), h = rows.reduce((n, r) => n + r.h, 0);
   if (ctx) {
     ctx.save();
@@ -303,6 +364,7 @@ export function drawElement(ctx: Ctx | null, doc: ProjectDocument, e: ProjectEle
     let y = cy - h / 2;
     for (const r of rows) {
       ctx.font = fontOf(r.font, r.px);
+      ctx.fillStyle = r.colour ?? e.color;
       ctx.direction = r.font === NUMBERS ? 'rtl' : 'ltr';
       shine(ctx, e, side, () => ctx.fillText(r.text, cx, y + r.up));
       if (e.shadow) { ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = r.px * 0.25; ctx.shadowOffsetY = r.px * 0.06; }

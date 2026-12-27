@@ -334,3 +334,6 @@ textarea.field { min-height: 48px; height: 48px; resize: vertical; }
 .tiles.clips { max-height: 230px; } .clips > p { grid-column: 1 / -1; } .clips .tile img { width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 7px; display: block; } .clips .tile > span { overflow: hidden; text-overflow: ellipsis; }
 .template-parts dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; margin: 0; font-size: 12.5px; } .template-parts dt { color: var(--soft); } .template-parts dd { margin: 0; overflow-wrap: anywhere; }
 .brings { margin: -2px 2px 4px; font-size: 11.5px; } .clip-acts .btn.on { background: var(--accent); }
+.panel-body .panel-body { padding: 0; overflow: visible; flex: none; } .cut-at { flex: 1; text-align: center; }
+@font-face { font-family: "ayah-brackets-ui"; src: url("fonts/ayah-brackets.woff2"); font-display: block; }
+.brackets { max-height: none; } .brackets .tile { padding: 6px 2px 4px; } .brackets i { font: normal 30px/1.25 "ayah-brackets-ui"; color: var(--text); display: flex; justify-content: center; align-items: center; gap: 2px; } .brackets em { font: normal 15px/1 system-ui; }

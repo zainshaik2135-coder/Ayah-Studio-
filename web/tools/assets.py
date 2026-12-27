@@ -48,6 +48,7 @@ def main():
     jobs += [(f, OUT / 'fonts/translation' / (f.stem + '.woff2')) for f in (RES / 'fonts/translation').glob('*.ttf')]
     jobs += [(f, OUT / f'fonts/{f.stem}.woff2') for f in (ROOT / 'AssetSources/fonts/digital-khatt').glob('*.otf')]
     jobs += [(f, OUT / f'fonts/{f.stem}.woff2') for f in (ROOT / 'AssetSources/fonts/riwayat').glob('*.ttf')]
+    jobs.append((ROOT / 'AssetSources/fonts/brackets/ayah-brackets.ttf', OUT / 'fonts/ayah-brackets.woff2'))
     for f in (ROOT / 'AssetSources/fonts/surah-names').glob('*.woff2'): copy(f, OUT / 'fonts' / f.name)
     copy(ROOT / 'AssetSources/fonts/digital-khatt/OFL.txt', OUT / 'licenses/DigitalKhatt-OFL.txt')
     jobs += [(ROOT / f'AssetSources/fonts/copper/{f}.ttf', OUT / f'fonts/translation/copper-{w}.woff2') for f, w in (('AyahCopper-Light', 'Regular'), ('CopperplateCC-Bold', 'Bold'))]

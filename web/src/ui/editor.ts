@@ -1,9 +1,9 @@
 // The editor of one project: preview, timeline, clip tools, import, the Others tool, the captions screen and export.
 import { LEVELS, Pace, type Level } from './pace.ts';
-import { Backdrop, CapKind, MediaKind, clipEnd, findMedia, newClip, type Caption, type EffectMask, type OverlayEffect, type Placement, type ProjectDocument, type ProjectElement, type TapTake, type TimelineClip } from '../model/document.ts';
+import { Backdrop, CapKind, MediaKind, clipEnd, findMedia, newClip, type Caption, type EffectMask, type OverlayEffect, type Placement, type ProjectDocument, type ProjectElement, type TapTake, type Target, type TimelineClip } from '../model/document.ts';
 import * as T from '../rules/timeline.ts';
 import { ClipMap, captionsOf, shownAt } from '../rules/captions.ts';
-import { look } from '../rules/style.ts';
+import { look, resolveStyle, writeStyle } from '../rules/style.ts';
 import { EFFECTS, TEMPLATES, addedBy, brought, applyTemplate, coversAll, frameShape, isFrame, shapeFrame, effectDef, effectKey, effectLabel, effectShows, inOthers, isCamera, placedEffects, removeEffect, wholeMask } from '../rules/effects.ts';
 import { FX, drawOrder, moveThing, roomFor, settleLayers, thingLayers } from '../rules/layers.ts';
 import { cameraBox, keepPoints, placeOf, putThing, shapeCamera, type Place } from '../rules/moves.ts';
@@ -16,11 +16,13 @@ import { Player } from '../media/player.ts';
 import { store } from '../media/store.ts';
 import { FootagePlayer, offered, posterOf } from '../media/footage.ts';
 import { MINE, SCENE, clipName, clipSize, lie, lookOf, moveCut, removeScene, reorder, sceneAt, scenesOf, setLook, splitAt } from '../rules/footage.ts';
+import { mixWhole } from '../render/mixer.ts';
+import { TransitionsPanel, type TransitionHost } from './transitionsPanel.ts';
 import { ClipPanel, type ClipHost } from './clipPanel.ts';
 import { defaultEdge, defaultRate, exportSupported, exportVideo, framesAt, type Exported } from '../media/export.ts';
 import { CaptionsScreen } from './captionsScreen.ts';
 import { Modal, button, choices, colourPicker, colourRow, el, hands, iconButton, modalOpen, notice, numberRow, row, setIcon, setText, show, toast, toggle } from './kit.ts';
-import { EffectsPanel, effectSpan, ElementsPanel, cameraView, chooseEffect, elementName, independent, type ElementHost, type PanelHost } from './panels.ts';
+import { EffectsPanel, NUMBER_ID, effectSpan, ElementsPanel, cameraView, chooseEffect, elementName, independent, type ElementHost, type PanelHost } from './panels.ts';
 import { MainTimeline, THING, rowCount, zoomButtons, type Drag, type Things } from './timelines.ts';
 import { framePose, type Pose } from '../rules/motion.ts';
 
@@ -62,6 +64,7 @@ export class Editor {
   private elements: ElementsPanel | null = null;
   private effects: EffectsPanel | null = null;
   private clips: ClipPanel | null = null;
+  private cuts: TransitionsPanel | null = null;
   private selected: string | null = null;
   private picking = false;
   private past: string[] = [];
@@ -98,7 +101,8 @@ export class Editor {
     seek: t => { this.stopWatch(); this.player.pause(); this.player.seekTo(T.clamp(t, 0, this.player.end)); this.stale = true; }, watch: (from, to) => this.watch(from, to), playing: () => this.player.playing, end: () => this.player.end,
     select: id => { this.thing = id; this.redraw(); this.timeline.dirty = true; if (this.captions) this.captions.timeline.dirty = true; },
   };
-  readonly clipHost: ClipHost = { ...this.thingHost, pickMedia: d => this.pickImage('image/*,video/*', d), effectsOver: (from, to) => { this.thingHost.select(null); effectSpan.on = null; if (this.captions) this.captions.openEffect(); else this.section('effects'); effectSpan.on = { from, to }; (this.captions?.effectsPanel ?? this.effects)?.rebuild(); } };
+  readonly cutHost: TransitionHost = { ...this.thingHost, edit: (k, f) => { this.editThing(k, f); this.player.edited(); }, chosenClip: () => this.selected, chooseClip: id => this.select(id) };
+  readonly clipHost: ClipHost = { ...this.cutHost, edit: this.thingHost.edit, pickMedia: d => this.pickImage('image/*,video/*', d), effectsOver: (from, to) => { this.thingHost.select(null); effectSpan.on = null; if (this.captions) this.captions.openEffect(); else this.section('effects'); effectSpan.on = { from, to }; (this.captions?.effectsPanel ?? this.effects)?.rebuild(); } };
   /** The effects panel outside the captions screen: whole project, the timeline's own undo. */
   private readonly effectHost: PanelHost = {
     doc: () => this.doc, current: () => null, mark: () => this.remember(this.snap()), edited: () => this.touched(), play: () => {}, playing: () => this.player.playing, layout: () => null, place: () => {},
@@ -122,7 +126,7 @@ export class Editor {
     this.timeline = new MainTimeline({
       time: () => this.player.time, from: () => 0, to: () => this.player.end, begin: () => this.beginScrub(), scrub: t => this.scrubTo(t), done: () => this.endScrub(),
       ...this.things, doc: () => doc, lib, selected: () => this.selected, select: id => this.select(id), picking: () => this.picking, pick: c => this.pickClip(c),
-      trim: (id, edge) => this.trim(id, edge), reorder: (id, to) => this.run('Move clip', () => T.reorder(doc, id, to)), moveAudio: (id, start, layer, fresh) => this.run('Move clip', () => T.moveAudio(doc, id, start, layer, fresh)),
+      trim: (id, edge) => this.trim(id, edge), openCut: id => { this.select(id); this.section('cuts'); }, reorder: (id, to) => this.run('Move clip', () => T.reorder(doc, id, to)), moveAudio: (id, start, layer, fresh) => this.run('Move clip', () => T.moveAudio(doc, id, start, layer, fresh)),
     });
     this.stage.append(this.canvas, this.frame.root, this.empty);
     const add = button('Add media', () => this.import(), 'add', 'plus');
@@ -156,13 +160,13 @@ export class Editor {
   private readonly fontArrived = () => { this.stale = true; this.captions?.fontsChanged(); };
 
   // ---------------------------------------------------------------- screens
-  private section(what: 'main' | 'text' | 'effects' | 'captions' | 'clips'): void {
+  private section(what: 'main' | 'text' | 'effects' | 'captions' | 'clips' | 'cuts'): void {
     this.effects?.close();
     this.effects = null;
     if (what === 'main' && this.thing) this.thing = null;
     const help = button('Shortcuts', () => shortcuts(), 'plain pc');
     const icons = button('Export', () => this.exportSheet(), 'export', 'export');
-    this.root.dataset['section'] = what === 'effects' || what === 'clips' ? 'text' : what; // the same layout
+    this.root.dataset['section'] = what === 'effects' || what === 'clips' || what === 'cuts' ? 'text' : what; // the same layout
     setText(this.title, '');
     if (what === 'captions') {
       this.title.append(el('b', 'Captions'));
@@ -177,8 +181,10 @@ export class Editor {
       if (what === 'effects') { this.effects = new EffectsPanel(this.effectHost); this.effects.rebuild(); }
       this.clips = what === 'clips' ? new ClipPanel(this.clipHost) : null;
       this.clips?.show();
-      const panel = this.elements ?? this.effects ?? this.clips;
-      this.lower.replaceChildren(this.divider, this.mainPane, ...(panel ? [this.splitter, el('div.section', el('div.section-head', el('b', this.effects ? 'Effects' : this.clips ? 'Stock clips' : 'Others'), iconButton('Close', 'close', () => this.section('main'))), panel.root)] : []), this.tools);
+      this.cuts = what === 'cuts' ? new TransitionsPanel(this.cutHost) : null;
+      this.cuts?.show();
+      const panel = this.elements ?? this.effects ?? this.clips ?? this.cuts;
+      this.lower.replaceChildren(this.divider, this.mainPane, ...(panel ? [this.splitter, el('div.section', el('div.section-head', el('b', this.effects ? 'Effects' : this.clips ? 'Stock clips' : this.cuts ? 'Transitions' : 'Others'), iconButton('Close', 'close', () => this.section('main'))), panel.root)] : []), this.tools);
       this.fillTools();
     }
     this.relayout();
@@ -186,14 +192,14 @@ export class Editor {
   private fillTools(): void {
     const f = T.findClip(this.doc, this.selected), tool = (label: string, ic: Parameters<typeof iconButton>[1], act: () => void, on = false) => { const b = button(label, act, 'tool' + (on ? ' on' : ''), ic); return b; };
     show(this.tools, !this.picking);
-    if (!f) { this.tools.replaceChildren(tool('Quran captions', 'captions', () => this.openCaptions()), tool('Others', 'more', () => this.section(this.elements ? 'main' : 'text'), !!this.elements), tool('Effects', 'effects', () => this.section(this.effects ? 'main' : 'effects'), !!this.effects), ...(offered || this.doc.footage ? [tool('Stock clips', 'video', () => { if (this.player.end <= 0) { notice('No media yet', 'Add your recitation first. Stock clips then lie over it, behind the text.'); return; } this.section(this.clips ? 'main' : 'clips'); }, !!this.clips)] : [])); return; }
+    if (!f) { this.tools.replaceChildren(tool('Quran captions', 'captions', () => this.openCaptions()), tool('Others', 'more', () => this.section(this.elements ? 'main' : 'text'), !!this.elements), tool('Effects', 'effects', () => this.section(this.effects ? 'main' : 'effects'), !!this.effects), tool('Transitions', 'transition', () => this.section(this.cuts ? 'main' : 'cuts'), !!this.cuts), ...(offered || this.doc.footage ? [tool('Stock clips', 'video', () => { if (this.player.end <= 0) { notice('No media yet', 'Add your recitation first. Stock clips then lie over it, behind the text.'); return; } this.section(this.clips ? 'main' : 'clips'); }, !!this.clips)] : [])); return; }
     const m = findMedia(this.doc, f.clip.mediaAssetId), id = f.clip.id, has = (x: string) => this.lib.has(x);
     this.tools.replaceChildren(
       ...(m && m.kind !== MediaKind.Image ? [tool('Captions', 'captions', () => this.pickClip(f.clip))] : []),
       tool('Split', 'split', () => this.run("Can't split", () => T.split(this.doc, id, this.player.time, has))),
       tool('Duplicate', 'duplicate', () => this.run("Can't duplicate", () => T.duplicate(this.doc, id, has))),
       ...(m && m.kind !== MediaKind.Image ? [tool('Volume', 'volume', () => this.volume(f.clip))] : []),
-      ...(f.lane === 'video' ? [tool('Transition', 'transition', () => this.transition(f.clip))] : []),
+      ...(f.lane === 'video' ? [tool('Transitions', 'transition', () => this.section(this.cuts ? 'main' : 'cuts'), !!this.cuts)] : []),
       tool('Delete', 'trash', () => this.run("Can't delete", () => T.remove(this.doc, id))));
   }
   private select(id: string | null): void { if (id) this.thing = null; this.selected = id; this.timeline.dirty = true; if (!this.captions) this.fillTools(); }
@@ -294,6 +300,7 @@ export class Editor {
     this.elements?.build();
     this.effects?.rebuild();
     this.clips?.build();
+    this.cuts?.build();
     this.relayout();
     this.clipsChanged();
   }
@@ -426,22 +433,6 @@ export class Editor {
     m.actions.append(button('Done', () => m.close(), 'primary'));
     m.onclose = () => { if (this.snap() !== before) { this.remember(before); this.touched(); } };
   }
-  private transition(c: TimelineClip): void {
-    const m = new Modal('Transition'), before = this.snap(), change = (f: () => void, at = c.timelineStart) => { f(); this.player.seekTo(at); this.touched(); };
-    const apply = (get: () => boolean, set: (v: boolean) => void, name = 'Apply to') => row(name, choices([{ value: false, label: 'Video and text' }, { value: true, label: 'Video only' }], get, set)), time = (v: number) => (v ? v.toFixed(1) + ' s' : 'Off');
-    if (this.doc.videoClips[0] !== c) {
-      const colour = colourRow('Fade colour', c.transitionColour ?? T.WARM_GREY, hex => change(() => { c.transitionColour = hex; })), see = () => show(colour, c.transition === 'colour');
-      m.body.append(row('Into this clip', choices(T.CLIP_TRANSITIONS.map(([value, label]) => ({ value, label })), () => c.transition, v => { change(() => { c.transition = v; }); see(); })), numberRow('Length', 0.2, 2, 0.1, () => c.transitionLength, v => change(() => { c.transitionLength = v; }), time), colour, apply(() => !!c.textApart, v => change(() => { c.textApart = v; })));
-      see();
-    }
-    // How the whole video begins and ends, with its first and last clip.
-    const e = this.doc.ends, first = this.doc.videoClips[0] === c, last = this.doc.videoClips.at(-1) === c, to = () => (last && (!first || e.fadeOut > 0 || !e.fadeIn) ? T.pictureEnd(this.doc) - e.fadeOut / 2 : e.fadeIn / 2); // to a fade that is really there
-    if (first) m.body.append(numberRow('Fade in at start', 0, 3, 0.1, () => e.fadeIn, v => change(() => { e.fadeIn = v; }, v / 2), time));
-    if (last) m.body.append(numberRow('Fade out at end', 0, 3, 0.1, () => e.fadeOut, v => change(() => { e.fadeOut = v; }, T.pictureEnd(this.doc) - v / 2), time));
-    if (first || last) m.body.append(colourRow('Start/end colour', e.colour, hex => change(() => { e.colour = hex; }, to())), apply(() => e.textApart, v => change(() => { e.textApart = v; }, to()), 'Start/end affects'));
-    m.actions.append(button('Done', () => m.close(), 'primary'));
-    m.onclose = () => { if (this.snap() !== before) { this.remember(before); this.touched(); } };
-  }
   private background(): void {
     const b = this.doc.captionBackdrop, m = new Modal('Background'), before = this.snap(), hex = '#' + [b.colour.r, b.colour.g, b.colour.b].map(v => v.toString(16).padStart(2, '0')).join(''), set = (kind: number, id = '') => { b.kind = kind; b.mediaAssetId = id; this.touched(); };
     m.body.append(colourPicker(hex.toUpperCase(), h => { b.colour = { r: parseInt(h.slice(1, 3), 16), g: parseInt(h.slice(3, 5), 16), b: parseInt(h.slice(5, 7), 16) }; if (b.kind === Backdrop.None) b.kind = Backdrop.Colour; this.touched(); }),
@@ -508,7 +499,7 @@ export class Editor {
     const was = this.frame.selected ?? this.thing;
     this.frame.select(null);
     this.thingHost.select(null);
-    if (!was && !this.captions?.styling && !this.elements && !this.effects && !this.clips && this.player.end > 0) { if (this.captions) this.captions.toggle(); else this.player.toggle(); }
+    if (!was && !this.captions?.styling && !this.elements && !this.effects && !this.clips && !this.cuts && this.player.end > 0) { if (this.captions) this.captions.toggle(); else this.player.toggle(); }
   }
 
   // ---------------------------------------------------------------- drawing
@@ -539,10 +530,20 @@ export class Editor {
     }
     return { picture: null, size: [1, 1], serial: 0 };
   }
+  private readonly mixed = document.createElement('canvas').getContext('2d', { alpha: false })!;
+  private mixKey = '';
+  private mixCount = 0;
   rawPicture(): Pick<FrameInput, 'picture' | 'pictureSize' | 'serial' | 'back'> | null {
     const b = this.doc.captionBackdrop.colour;
     if (this.doc.footage) { const f = this.footage.picture(this.doc, this.player.time, this.canvas.width, this.canvas.height, this.player.playing, this.player.speed); return { picture: f?.source ?? null, pictureSize: [this.canvas.width, this.canvas.height], serial: f?.serial ?? 0, back: '#000000' }; }
-    const p = this.player.picture();
+    const p = this.player.picture(), from = p && this.player.leaving();
+    if (p && from?.source) {
+      const { width: w, height: h } = this.canvas, g = this.mixed;
+      if (g.canvas.width !== w || g.canvas.height !== h) { g.canvas.width = w; g.canvas.height = h; }
+      const key = [p.serial, from.mix.id, from.mix.p, from.mix.colour, w, h].join();
+      if (key !== this.mixKey) { this.mixKey = key; this.mixCount++; mixWhole(g, { source: from.source as CanvasImageSource, w: from.size[0], h: from.size[1] }, { source: p.source as CanvasImageSource, w: p.size[0], h: p.size[1] }, from.mix); }
+      return { picture: g.canvas, pictureSize: [w, h], serial: 3e9 + this.mixCount, back: '#000000' };
+    }
     if (p) return { picture: p.source, pictureSize: p.size, serial: p.serial, back: '#000000' };
     const d = this.backdrop();
     return { picture: d.picture, pictureSize: d.size, serial: d.serial, back: '#' + [b.r, b.g, b.b].map(v => v.toString(16).padStart(2, '0')).join('') };
@@ -584,7 +585,7 @@ export class Editor {
     const serial = this.player.serial, before = this.player.time;
     this.player.tick(now);
     if (this.watched && (!this.player.playing || this.player.time >= this.watched.to)) { const w = this.watched; this.watched = null; const ran = this.player.time >= w.to - 0.02; this.player.pause(); if (ran) this.player.seekTo(w.back); }
-    if (this.captions) this.captions.tick(dt); else { this.timeline.tick(dt); this.elements?.tick(); this.effects?.tick(); this.clips?.tick(); }
+    if (this.captions) this.captions.tick(dt); else { this.timeline.tick(dt); this.elements?.tick(); this.effects?.tick(); this.clips?.tick(); this.cuts?.tick(); }
     if (this.player.playing || serial !== this.drawn || before !== this.player.time) this.stale = true;
     const gap = now - this.drewAt, busy = this.heavy;
     if (busy && !this.player.playing && this.warmed !== look.version && !this.gpu.warm(this.doc)) this.warmed = look.version;
@@ -636,14 +637,15 @@ export class Editor {
   /** A new gesture = a new undo step, however soon it follows. */
   newGesture(): void { this.burst.key = ''; this.captions?.newGesture(); }
   /** Moved, sized or turned on the picture; with points of its own, this moment gets one. */
-  putThing(id: string, to: Partial<Place>): void { this.editThing(id + 'drag', () => { const e = this.doc.elements.find(q => q.id === id); if (e) putThing(e, this.player.time, to); }); }
+  putThing(id: string, to: Partial<Place>): void { const t = NUMBER_ID[id]; if (t) { this.editThing(id + 'drag', () => { for (const [k, v] of [['numX', to.x], ['numY', to.y], ['numSize', to.size]] as const) if (v !== undefined) writeStyle(this.doc, null, t, k, String(v * 100)); }); return; } this.editThing(id + 'drag', () => { const e = this.doc.elements.find(q => q.id === id); if (e) putThing(e, this.player.time, to); }); }
+  numberPlace(t: Target): { x: number; y: number; size: number; angle: number } { const s = resolveStyle(this.doc, null, t); return { x: s.num('numX') / 100, y: s.num('numY') / 100, size: s.num('numSize') / 100, angle: 0 }; }
   /** Selected with a tap: its settings open. */
   pickThing(id: string | null): void {
     this.thingHost.select(id);
     if (!id) return;
     this.selected = null;
     this.showThing(id);
-    if (id.startsWith(SCENE)) { if (this.captions) this.captions.openClip(); else if (this.clips) this.clips.build(); else this.section('clips'); this.fillTools(); return; }
+    if (id.startsWith(SCENE)) { if (this.captions) this.captions.openClip(); else if (this.clips) this.clips.build(); else if (this.cuts) this.cuts.build(); else this.section('clips'); this.fillTools(); return; }
     if (id.startsWith(FX) && !inOthers(id.slice(FX.length))) { chooseEffect(id.slice(FX.length)); if (this.captions) this.captions.openEffect(); else if (this.effects) this.effects.rebuild(); else this.section('effects'); this.fillTools(); return; }
     if (this.captions) this.captions.openOthers(); else if (this.elements) this.elements.build(); else this.section('text');
   }
@@ -746,6 +748,7 @@ export class Editor {
     const effect = (e: OverlayEffect) => { if (effectDef(e.type)!.section === 'text') return; /* lies on the captions: they are held themselves */ if (isCamera(e.type)) { const k = effectKey(e); if (this.view === k) { const m = cameraBox(this.doc, k, cameraView.side); out.push({ id: FX + k, mask: m, whole: false, corners: true, rect: { x: m.x * W - (m.w * side) / 2, y: m.y * H - (m.h * side) / 2, w: m.w * side, h: m.h * side } }); } return; } const frame = isFrame(e.type), m = frame ? frameShape(this.doc, effectKey(e)) : e.mask ?? wholeMask(this.aspect); out.push({ id: FX + effectKey(e), mask: m, whole: frame || !e.mask || m.invert, rect: { x: m.x * W - (m.w * side) / 2, y: m.y * H - (m.h * side) / 2, w: m.w * side, h: m.h * side } }); };
     const steps = (list: typeof o.below) => { for (const s of [...list].reverse()) if (s.effect) effect(s.effect); else { const r = thingRect(this.doc, s.element, W, H, this.lib.still, this.player.time); if (r) out.push({ id: s.element.id, rect: r.rect, turn: r.turn, mask: null, whole: false }); } };
     const view = this.view, cam = view && this.effectOf(this.thing);
+    for (const [id, b] of [['tn', l?.tr], ['an', l?.ar]] as const) if (b?.free) out.push({ id, rect: { x: b.rect.x + b.free.x, y: b.rect.y + b.free.y, w: b.free.w, h: b.free.h }, mask: null, whole: false });
     if (cam && !effectShows(cam, this.player.time)) effect(cam); // its view is chosen at any time
     steps(o.above);
     [...o.text].reverse().forEach(effect);
@@ -918,7 +921,7 @@ class Frame {
     if (!q) return; // the stage takes it: nothing selected, play or pause
     e.stopPropagation();
     this.root.setPointerCapture(e.pointerId);
-    const l = this.ed.layout, thing = this.ed.doc.elements.find(x => x.id === q.id), el0 = thing && placeOf(thing, this.ed.player.time), text = !el0 && !q.mask, r = q.id === 'tr' ? l?.tr?.rect : l?.ar.rect, c = this.ed.canvas_.getBoundingClientRect(), k = this.ed.box.k;
+    const l = this.ed.layout, thing = this.ed.doc.elements.find(x => x.id === q.id), number = NUMBER_ID[q.id], el0 = number ? this.ed.numberPlace(number) : thing && placeOf(thing, this.ed.player.time), text = !el0 && !q.mask, r = q.id === 'tr' ? l?.tr?.rect : l?.ar.rect, c = this.ed.canvas_.getBoundingClientRect(), k = this.ed.box.k;
     if (thing) this.ed.player.pause();
     this.drag = {
       angle: el0?.angle ?? 0,

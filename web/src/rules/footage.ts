@@ -16,9 +16,7 @@ export const MINE = 'own:';
 export const SCENE = 'scene:';
 export const SECONDS = -1, NEVER = -2;
 export const OFTEN: readonly { value: number; label: string }[] = [{ value: 1, label: 'Every ayah' }, { value: 2, label: '2 ayahs' }, { value: 3, label: '3 ayahs' }, { value: 0, label: 'Every caption' }, { value: SECONDS, label: 'Every few seconds' }, { value: NEVER, label: 'Only by hand' }];
-/** How one clip changes into the next. */
-export const CHANGES: readonly { value: string; label: string }[] = [{ value: '', label: 'Hard cut' }, { value: 'melt', label: 'Melt' }, { value: 'black', label: 'Through black' }, { value: 'flash', label: 'Flash' }, { value: 'slide', label: 'Slide' }, { value: 'up', label: 'Slide up' }, { value: 'zoom', label: 'Zoom' }, { value: 'wipe', label: 'Wipe' }];
-export const USUAL: Readonly<Required<ClipLook>> = { from: 0, speed: 1, zoom: 1, x: 0, y: 0, dark: 0, bright: 0, contrast: 0, colour: 0, warm: 0, change: 'melt', length: 0.7 };
+export const USUAL: Readonly<Required<ClipLook>> = { from: 0, speed: 1, zoom: 1, x: 0, y: 0, dark: 0, bright: 0, contrast: 0, colour: 0, warm: 0, change: 'melt', length: 0.7, ease: '', tint: '' };
 export const LEAST = 0.3;
 const ALONE = 8, AGAIN = 0.7;
 
@@ -104,7 +102,7 @@ export const lookOf = (doc: ProjectDocument, key: string): Required<ClipLook> =>
 // ---------------------------------------------------------------- what shows
 /** at = seconds in the clip; id = this run of it (a clip that is too short begins again, melting into itself). */
 export interface Shot { id: string; clip: string; at: number; look: Required<ClipLook> }
-export interface Showing { now: Shot | null; under: Shot | null; /** How far the change is, 0..1. */ mix: number; change: string }
+export interface Showing { now: Shot | null; under: Shot | null; /** How far the change is, 0..1. */ mix: number; /** A transition (rules/transitions.ts). */ change: string }
 /** The run of a scene at t, and the one before while it begins again. */
 function run(doc: ProjectDocument, s: Scene, t: number): { shot: Shot; under: Shot | null; mix: number; left: number } {
   const look = lookOf(doc, s.key), len = clipLength(doc, s.clip), from = len === Infinity ? 0 : clamp(look.from, 0, Math.max(0, len - 1)), has = Math.max(0.2, len - from), melt = Math.min(AGAIN, has / 4), round = has - melt, gone = Math.max(0, t - s.start) * look.speed;

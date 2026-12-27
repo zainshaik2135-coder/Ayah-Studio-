@@ -2,11 +2,14 @@
 // sound) and holds while that one loads, so picture, sound, playhead and captions never drift apart. Everything else
 // reads `time`. The next clip is loaded ahead of its cut.
 import { MediaKind, clipEnd, findMedia, gain, type ProjectDocument, type TimelineClip } from '../model/document.ts';
-import { clamp, goesOn, projectEnd, sourceTime, videoAt } from '../rules/timeline.ts';
+import { clamp, goesOn as follows, projectEnd, sourceTime, videoAt } from '../rules/timeline.ts';
+import { mixAt, mixOf } from '../rules/transitions.ts';
 import type { Library } from './library.ts';
 
 /** want = the place in the file it should stand at. */
 interface Lane { want: number; clip: TimelineClip; el: HTMLVideoElement | HTMLAudioElement; asked: number; frame: number; failed: boolean; started: boolean; /** When it was told to play in the course of playing (0 = with the Play button). */ since: number }
+/** One player goes on into the other part of a split clip, unless a transition shows both at once. */
+const goesOn = (a: TimelineClip, b: TimelineClip): boolean => follows(a, b) && !mixOf(b.transition);
 const AHEAD = 4, RUN_UP = 0.3;
 
 export class Player {
@@ -86,7 +89,9 @@ export class Player {
   }
   private seekLanes(): void {
     const near = this.clips().filter(c => this.time >= c.timelineStart - 0.001 && this.time <= clipEnd(c) + 0.001), shown = this.at();
-    for (const c of near) { const l = this.lane(c); if (l && (c === shown || this.kind(c) !== MediaKind.Video)) this.seek(l, sourceTime(c, this.time)); }
+    const tail = this.tail(), back = tail && this.lane(tail.before);
+    if (back) this.seek(back, tail.at);
+    for (const c of near) { if (c === tail?.before) continue; const l = this.lane(c); if (l && (c === shown || this.kind(c) !== MediaKind.Video)) this.seek(l, sourceTime(c, this.time)); }
   }
   /** The clip in the picture; parked at the very end, the last one keeps showing its last frame. */
   private at(): TimelineClip | undefined {
@@ -95,6 +100,16 @@ export class Player {
     return videoAt(this.doc, this.time) ?? (last && Math.abs(this.time - clipEnd(last)) < 0.001 ? last : undefined);
   }
 
+  /** The clip before, while a transition is under way. */
+  private tail(): ReturnType<typeof mixAt> { return this.solo && this.doc.audioClips.some(c => c.id === this.solo) ? null : mixAt(this.doc, this.time); }
+  /** The picture of the clip before, and the transition out of it. */
+  leaving(): { source: TexImageSource | null; size: [number, number]; mix: NonNullable<ReturnType<typeof mixAt>>['mix'] } | null {
+    const t = this.tail();
+    if (!t) return null;
+    if (this.kind(t.before) === MediaKind.Image) { const b = this.lib.still(t.before.mediaAssetId); return { source: b, size: b ? [b.width, b.height] : [1, 1], mix: t.mix }; }
+    const el = this.lane(t.before)?.el as HTMLVideoElement | undefined, ok = !!el && el.readyState >= 2 && !!el.videoWidth;
+    return { source: ok ? el : null, size: ok ? [el.videoWidth, el.videoHeight] : [1, 1], mix: t.mix };
+  }
   /** What to draw under the captions now. null = no picture here (the backdrop). */
   picture(): { source: TexImageSource; size: [number, number]; serial: number } | null {
     const c = this.at(), m = c && findMedia(this.doc, c.mediaAssetId);
@@ -152,6 +167,12 @@ export class Player {
       const g = gain(c);
       l.el.volume = g;
       l.el.muted = g === 0;
+      const tail = !on && this.time >= clipEnd(c) ? this.tail() : null;
+      if (tail?.before === c) { // it goes on unheard behind the transition; at the end of its file it stands still
+        l.el.muted = true;
+        if (!l.started && !l.el.ended && (l.el.duration || 0) - tail.at > 0.1) { this.seek(l, tail.at); l.el.playbackRate = this.speed; l.started = true; l.el.play().catch(() => { l.started = false; }); }
+        continue;
+      }
       if (!on) {
         const wait = c.timelineStart - this.time;
         if (wait > 0 && wait < RUN_UP && c.sourceIn >= RUN_UP && !near.some(x => goesOn(x, c)) && l.el.readyState >= 3 && !l.el.seeking) { // a run-up, unheard: it is in full flow when its turn comes

@@ -667,7 +667,7 @@ export class Compositor {
     const shared = SHARED.flatMap(d => doc.overlays.filter(o => o.type === d.type && effectShows(o, input.time)).map(o => resolveEffect(doc, effectKey(o), c))).filter(e => e.raw('layer') === TEXT_ONLY).filter(e => e.onArabic || (tr.any && e.onTranslation));
     shared.sort((a, b) => at(b) - at(a));
     if (!shared.length && !Object.values(fx).some(e => e.enabled)) {
-      const near = (b: { rect: Rect; size: number }): Rect | null => (m ? null : { x: b.rect.x - b.size - h * 0.12, y: b.rect.y - b.size - h * 0.12, w: b.rect.w + b.size * 2 + h * 0.24, h: b.rect.h + b.size * 2 + h * 0.24 }); // shadow, line and overhanging marks
+      const near = (b: { reach: Rect; size: number }): Rect | null => (m ? null : { x: b.reach.x - b.size - h * 0.12, y: b.reach.y - b.size - h * 0.12, w: b.reach.w + b.size * 2 + h * 0.24, h: b.reach.h + b.size * 2 + h * 0.24 }); // shadow, line and overhanging marks
       this.over(ar.tex, base, fades ? real.arabic.alpha : 1, l.ar.style.num('barLength') > 60 ? null : near(l.ar));
       if (tr.any && l.tr) this.over(tr.tex, base, fades ? real.translation.alpha : 1, l.tr.style.num('barLength') > 60 ? null : near(l.tr));
       return base;
