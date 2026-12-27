@@ -211,7 +211,7 @@ export class Player {
         if (lead.since && now - lead.since < 400) { this.time += dt * this.speed; return; } // the next clip takes a breath to start: the picture does not stop for it
         if (this.stuck > 8) { this.pause(); this.onstop('This clip stopped loading. Press Play to try again.'); }
         return; // the clock waits
-      } else if (Math.abs(off) > 0.3) this.time = clamp(at, lead.clip.timelineStart, clipEnd(lead.clip)); else this.time += dt * this.speed + off * 0.12;
+      } else if (Math.abs(off) > 0.3) this.time = clamp(at, lead.clip.timelineStart, clipEnd(lead.clip)); else this.time += dt * this.speed + off * 0.04; // softly: the sound's own clock comes in small steps, the picture would tremble with them
       this.stuck = 0;
       for (const l of on) if (l !== lead && !l.el.seeking && !l.el.paused) { // the other sounds keep to the clock
         const o = l.el.currentTime - sourceTime(l.clip, this.time);

@@ -77,3 +77,9 @@ test('the text is as large on the screen as the user makes it, in every camera; 
   const stop = (k: number) => planOf(words(EVEN).map(w => ({ ...w, w: w.w * k, h: w.h * k })), 8, W, H, style({ followZoom: '600' }), k).stops[1]!.shot.zoom * k; assert.ok(Math.abs(stop(0.5) / stop(1) - 0.5) < 0.05);
 });
 test('flying through is a choice, not the usual way', () => { for (const s of Object.values(FOLLOWS)) assert.ok(!('followFly' in s)); assert.equal(film(TIMES, 10).f.fly, false); });
+test('no two pictures of a gliding camera count as the same: words must not stand still and then jump', async () => {
+  (globalThis as { OffscreenCanvas?: unknown }).OffscreenCanvas ??= class { getContext(): object { return {}; } };
+  const { motionKey } = await import('../src/render/captionDraw.ts');
+  const { f } = film(TIMES, 10); let last = '';
+  for (let t = 1; t < 8; t += 1 / 60) { const key = motionKey({ follow: filmAt(f, 10, t) } as unknown as Parameters<typeof motionKey>[0]); assert.notEqual(key, last, `at ${t}`); last = key; }
+});

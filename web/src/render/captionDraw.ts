@@ -308,8 +308,44 @@ function glyphs(ctx: Ctx, q: Piece, b: Block, fill: string, shadow: { colour: st
   ctx.shadowColor = 'transparent';
 }
 
+type Shadow = Parameters<typeof glyphs>[4];
+/** Words written once and then only moved, the last used at the end; together at most ROOM pixels. */
+const tiles = new Map<string, { canvas: OffscreenCanvas; x: number; y: number }>(), ROOM = 16e6, STEP = 2 ** 0.25;
+let held = 0;
+/**
+ * A word under the gliding camera. Browsers put letters on whole pixels, every word by itself, so written anew for each picture the words
+ * shiver (up to 0.9 pixel, measured; no setting stops it). A picture of the word glides. It is written again when the camera is 9 % closer
+ * or further away, so it stays sharp. `zoom` = how close; the shadow comes in pixels of the screen at that zoom.
+ */
+function placed(ctx: Ctx, q: Piece, b: Block, fill: string, shadow: Shadow, u: number, zoom: number): void {
+  const s = b.style, line = s.on('outlineOn') ? s.num('outlineWidth') * u * 2 : 0, far = shadow ? (shadow.blur * 2 + Math.abs(shadow.d)) / zoom : 0, pad = q.size * 0.6 + line + far, base = q.y + q.base;
+  let x0 = q.text ? Math.min(q.x, q.tx) : Infinity, x1 = q.text ? q.x + q.w : -Infinity, y0 = q.text ? base - q.size * 1.4 : Infinity, y1 = q.text ? base + q.size * 0.9 : -Infinity;
+  for (const n of q.orns) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x + n.size); y0 = Math.min(y0, n.base - n.size); y1 = Math.max(y1, n.base + n.size * 0.5); }
+  if (!(x1 > x0)) return;
+  x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  const z = Math.min(STEP ** Math.round(Math.log(zoom) / Math.log(STEP)), 4096 / (x1 - x0), 4096 / (y1 - y0));
+  const key = [q.text, q.font, q.size, q.x, q.tx, base, q.w, q.alpha, fill, z, shadow ? [shadow.colour, ((shadow.blur / zoom) * 1e4) | 0, ((shadow.d / zoom) * 1e4) | 0, !!shadow.away] : '', line, s.raw('outlineColor'), s.on('italic'), b.rtl, b.spacing, q.marker, ...q.orns.flatMap(n => [n.text, n.size, n.x, n.base])].join('|');
+  let t = tiles.get(key);
+  if (t) tiles.delete(key);
+  else {
+    const canvas = new OffscreenCanvas(Math.ceil((x1 - x0) * z) + 2, Math.ceil((y1 - y0) * z) + 2), g = canvas.getContext('2d')!, whole = (v: number, from: number) => Math.round((v - from) * z) - v * z; // the letters begin on a whole pixel of it
+    t = { canvas, x: whole(q.tx, x0), y: whole(base, y0) };
+    g.setTransform(z, 0, 0, z, t.x - (shadow?.away ? FAR : 0), t.y);
+    glyphs(g, q, b, fill, shadow && { ...shadow, blur: (shadow.blur / zoom) * z, d: (shadow.d / zoom) * z }, u);
+    held += canvas.width * canvas.height;
+  }
+  tiles.set(key, t);
+  for (const [k, old] of tiles) { if (held <= ROOM || k === key) break; tiles.delete(k); held -= old.canvas.width * old.canvas.height; }
+  ctx.save();
+  if (shadow?.away) { const m = ctx.getTransform(); ctx.setTransform(m.a, m.b, m.c, m.d, m.e + FAR, m.f); }
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(t.canvas, -t.x / z, -t.y / z, t.canvas.width / z, t.canvas.height / z);
+  ctx.restore();
+}
+
 function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion | null, canvas: [number, number], look: Look | null = null, others = '', clear = false): void {
   const { rect: r, style: s } = b, u = canvas[1] / 640, near = look?.shot.zoom ?? 1; // shadows do not grow with the canvas: they are told
+  const write = (q: Piece, fill: string, shade: Shadow) => (look ? placed(ctx, q, b, fill, shade, u, near) : glyphs(ctx, q, b, fill, shade, u));
   ctx.save();
   ctx.globalAlpha *= b.opacity;
   if (s.on('textBox')) {
@@ -341,7 +377,7 @@ function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion
       for (const [x0, x1, base] of rows.values()) if (x1 - x0 + more * 2 > 0) { ctx.beginPath(); ctx.roundRect(x0 - more, base - b.size * (0.2 + s.num('barPlace') / 100) - high / 2, x1 - x0 + more * 2, high, Math.min(s.num('barRadius') * u, high / 2)); ctx.fill(); }
     }
     const n = side?.poses.length ?? 0;
-    const beside = (q: Piece, fill: string) => aside(gone, soft => { ctx.save(); glyphs(ctx, q, b, fill, soft ? { colour: fill, blur: b.size * 0.16 * near, d: 0, away: FAR } : shadow, u); ctx.restore(); }, q.y + q.h / 2);
+    const beside = (q: Piece, fill: string) => aside(gone, soft => { ctx.save(); write(q, fill, soft ? { colour: fill, blur: b.size * 0.16 * near, d: 0, away: FAR } : shadow); ctx.restore(); }, q.y + q.h / 2);
     if (b.sides.length) beside({ ...b.pieces[0]!, text: '', orns: b.sides, marker: true, alpha: s.num('ayOpacity') / 100 }, s.on('ayColorOn') ? s.raw('ayColor') : s.raw('color'));
     if (b.free) beside(b.free, b.free.colour);
     let word = -1; // a riwayah may end an ayah between two words: that number goes with the word before it
@@ -370,7 +406,7 @@ function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion
           }
         }
         const fill = mark > 0 && kind === 'Colour' ? mix(q.colour, colour, mark) : mark > 0 && kind === 'Glow' ? mix(q.colour, colour, mark * 0.5) : q.colour;
-        aside(gone * (1 - (look?.lit[Math.min(i, look.lit.length - 1)] ?? 1)), soft => glyphs(ctx, q, b, fill, soft ? { colour: fill, blur: b.size * 0.16 * near, d: 0, away: FAR } : mark > 0 && kind === 'Glow' ? { colour: rgba(colour, mark), blur: b.size * 0.5 * near, d: 0 } : shadow, u), q.y + q.h / 2);
+        aside(gone * (1 - (look?.lit[Math.min(i, look.lit.length - 1)] ?? 1)), soft => write(q, fill, soft ? { colour: fill, blur: b.size * 0.16 * near, d: 0, away: FAR } : mark > 0 && kind === 'Glow' ? { colour: rgba(colour, mark), blur: b.size * 0.5 * near, d: 0 } : shadow), q.y + q.h / 2);
       }
       ctx.restore();
     });
@@ -386,7 +422,8 @@ export function motionOf(l: Layout, local: number | null): Motion | null {
   if (look) m.follow = l.follow!.film || l.motions.words.raw('followOthers') !== 'Come when recited' ? look : { ...look, lit: look.lit.map((v, i) => (i < l.follow!.stops[look.stop]!.from ? 1 : v)) };
   return m;
 }
-export const motionKey = (m: Motion | null): string => (m ? JSON.stringify(m, (_, v) => (typeof v === 'number' ? Math.round(v * 500) / 500 : v)) : 'rest');
+/** Same key = same picture, not written anew. Fine enough for a camera at 600 %: with 1/500 the words stood still and then jumped 8 pixels. */
+export const motionKey = (m: Motion | null): string => (m ? JSON.stringify(m, (_, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v)) : 'rest');
 const WORD_FONT: Record<string, string> = { ur: 'urdu', bn: 'bengali' };
 export const wordFont = (tr: Values, lang: string): string => translationFont(fontKey(tr.raw('font'), WORD_FONT[lang] ?? 'latin'), tr.on('bold'));
 export function drawArabic(ctx: Ctx, l: Layout, m: Motion | null): void {
@@ -394,7 +431,7 @@ export function drawArabic(ctx: Ctx, l: Layout, m: Motion | null): void {
   ctx.save();
   // The film camera: a transition moves what is on the screen, not the middle of a line that may be far away.
   if (f && film && !pose(ctx, own, Math.min(W, H) * 0.12, film.eye[0] * W, film.eye[1] * H)) { ctx.restore(); return; }
-  if (f) { ctx.translate(W / 2, H / 2); ctx.scale(f.shot.zoom, f.shot.zoom); ctx.translate(-f.shot.x * W, -f.shot.y * H); ctx.globalAlpha *= f.alpha ?? 1; } // written anew at its size: always sharp
+  if (f) { ctx.translate(W / 2, H / 2); ctx.scale(f.shot.zoom, f.shot.zoom); ctx.translate(-f.shot.x * W, -f.shot.y * H); ctx.globalAlpha *= f.alpha ?? 1; } // written at its size (`placed`): always sharp
   drawBlock(ctx, l.ar, f && film ? REST_POSE : own, m?.ar ?? null, m, l.canvas, f ?? null, others, !!l.tr && l.motions.words.raw('followTr') !== 'Hidden');
   if (l.under.length) { // the meanings go with their words
     const s = l.tr?.style ?? l.ar.style, near = f?.shot.zoom ?? 1, u = H / 640, shadow = s.on('shadowOn') ? { colour: s.raw('shadowColor'), blur: s.num('shadowBlur') * u * near, d: s.num('shadowDistance') * u * near } : null;
@@ -408,7 +445,8 @@ export function drawArabic(ctx: Ctx, l: Layout, m: Motion | null): void {
         if (f && outside(f, q.x - w / 2, y - q.px, w, q.px * 1.3, q.px, l.canvas)) return;
         ctx.save();
         ctx.globalAlpha *= a;
-        glyphs(ctx, { text, font: q.font, size: q.px, x: q.x - w / 2, tx: q.x - w / 2, y: y - q.px, w, h: q.px * 1.3, base: q.px, gapL: 0, gapR: 0, line: 0, colour: s.raw('color'), marker: false, orns: [], alpha: s.num('opacity') / 100 }, { ...l.ar, style: s, rtl: q.rtl, spacing: 0 }, s.raw('color'), shadow, u);
+        const word: Piece = { text, font: q.font, size: q.px, x: q.x - w / 2, tx: q.x - w / 2, y: y - q.px, w, h: q.px * 1.3, base: q.px, gapL: 0, gapR: 0, line: 0, colour: s.raw('color'), marker: false, orns: [], alpha: s.num('opacity') / 100 }, b = { ...l.ar, style: s, rtl: q.rtl, spacing: 0 };
+        if (f) placed(ctx, word, b, s.raw('color'), shadow, u, near); else glyphs(ctx, word, b, s.raw('color'), shadow, u);
         ctx.restore();
       });
     });
