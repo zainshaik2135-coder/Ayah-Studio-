@@ -686,8 +686,8 @@ export class Compositor {
     return this.gone.l;
   }
   /** What the camera does between two moments, as the shutter sees it; null = too little to blur. */
-  private smear(a: CamShot, b: CamShot, edge: boolean): number[] | null {
-    const ln = Math.log(b.zoom / a.zoom), z = Math.sqrt(a.zoom * b.zoom), x = -(b.x - a.x) * z, y = (b.y - a.y) * z;
+  private smear(a: CamShot, b: CamShot, edge: boolean, ratio: number): number[] | null {
+    const ln = Math.log(b.zoom / a.zoom), z = Math.sqrt(a.zoom * b.zoom), t = ((a.angle + b.angle) * Math.PI) / 360, dx = (b.x - a.x) * z, dy = (b.y - a.y) * z, x = -(dx * Math.cos(t) + (dy / ratio) * Math.sin(t)), y = dy * Math.cos(t) - dx * ratio * Math.sin(t); // the way on the screen, also when the camera is turned
     return Math.abs(x) + Math.abs(y) + Math.abs(ln) * 0.5 < 0.0025 ? null : [x, y, ln, edge ? 1 : 0];
   }
   private smeared(tex: WebGLTexture, s: number[] | null, w: number, h: number): Target | null { if (!s) return null; const t = this.take(w, h); this.pass('smear', t, { _MainTex: tex, _Smear: s }); return t; }
@@ -724,11 +724,11 @@ export class Compositor {
         if (was?.follow?.film) {
           const wm = motionOf(was, long + local);
           this.sheet(this.text.old, 'old' + this.gone.key + motionKey(wm), w, h, ctx => { drawArabic(ctx, was, wm); return true; });
-          const b = this.smeared(this.text.old.tex, open > 0 ? this.smear(this.filmShot(was, long + Math.max(0, local - open / 2)), this.filmShot(was, long + local + open / 2), false) : null, w, h);
+          const b = this.smeared(this.text.old.tex, open > 0 ? this.smear(this.filmShot(was, long + Math.max(0, local - open / 2)), this.filmShot(was, long + local + open / 2), false, w / h) : null, w, h);
           this.over(b?.tex ?? this.text.old.tex, base);
           this.free(b);
         }
-        const b = this.smeared(ar.tex, open > 0 ? this.smear(this.filmShot(l, Math.max(0, local - open / 2)), this.filmShot(l, local + open / 2), false) : null, w, h);
+        const b = this.smeared(ar.tex, open > 0 ? this.smear(this.filmShot(l, Math.max(0, local - open / 2)), this.filmShot(l, local + open / 2), false, w / h) : null, w, h);
         this.over(b?.tex ?? ar.tex, base);
         this.free(b);
       } else
@@ -737,7 +737,7 @@ export class Compositor {
       return base;
     }
     // Text in linear light: gold on the letters, glow kept while the text stands still, then sweep and glitch.
-    const f = real?.follow?.shot, shownAt = (r: Rect): Rect => (f ? { x: w / 2 + (r.x - f.x * w) * f.zoom, y: h / 2 + (r.y - f.y * h) * f.zoom, w: r.w * f.zoom, h: r.h * f.zoom } : r);
+    const f = real?.follow?.shot, shownAt = (r: Rect): Rect => (l.follow?.film?.curve ? { x: 0, y: 0, w, h } : f ? { x: w / 2 + (r.x - f.x * w) * f.zoom, y: h / 2 + (r.y - f.y * h) * f.zoom, w: r.w * f.zoom, h: r.h * f.zoom } : r);
     const boxes = { _ArBox: this.box(shownAt(l.ar.rect), w, h), _TrBox: this.box(l.tr?.rect, w, h) }, who = (e: Effect, k = 1) => [e.onArabic ? k : 0, tr.any && e.onTranslation ? k : 0, 0, 0];
     const gk = key + look.version + [...golds, ...glows].map(e => e.key).join();
     if (changed || gk !== this.keys.glow || !this.kept.layer) {
@@ -893,7 +893,7 @@ export class Compositor {
         const t = input.local, open = film.blur / 40;
         if (film.depth > 0) {
           move(this.backShot(doc, l, t, w, h));
-          const b = open > 0 ? this.smeared(frame.tex, this.smear(this.backShot(doc, l, Math.max(0, t - open / 2), w, h), this.backShot(doc, l, t + open / 2, w, h), true), w, h) : null;
+          const b = open > 0 ? this.smeared(frame.tex, this.smear(this.backShot(doc, l, Math.max(0, t - open / 2), w, h), this.backShot(doc, l, t + open / 2, w, h), true, w / h), w, h) : null;
           if (b) { this.free(frame); frame = b; }
           this.rested = null;
         }

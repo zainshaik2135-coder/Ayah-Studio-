@@ -83,3 +83,15 @@ test('no two pictures of a gliding camera count as the same: words must not stan
   const { f } = film(TIMES, 10); let last = '';
   for (let t = 1; t < 8; t += 1 / 60) { const key = motionKey({ follow: filmAt(f, 10, t) } as unknown as Parameters<typeof motionKey>[0]); assert.notEqual(key, last, `at ${t}`); last = key; }
 });
+test('bent line: words keep their distance, are in the picture while they are said, the camera never jumps, preview and file agree', async () => {
+  const { LINE_SHAPES } = await import('../src/rules/curve.ts');
+  for (const shape of LINE_SHAPES.slice(1)) for (const amount of ['20', '60', '100']) for (const turn of ['0', '100']) {
+    const name = `${shape} ${amount} ${turn}`, make = (k: number) => { const l = line(TIMES).map(w => ({ ...w, x: w.x * k, y: w.y * k, w: w.w * k, h: w.h * k })), x0 = l.at(-1)!.x; return { l, f: filmOf(l, { x: x0, w: 580 * k - x0 }, 10, W * k, H * k, style({ ...FOLLOWS['Film']!, followCurve: shape, followBend: amount, followTurn: turn }), { before: false, after: false, turn: 0, em: 103 * k }) }; }, { l, f } = make(1), small = make(0.4).f, c = f.curve!;
+    let long = 0; for (let x = l.at(-1)!.x; x < 580; x += 1) { const a = c.at(x), b = c.at(x + 1); long += Math.hypot(b.x - a.x, b.y - a.y); } assert.ok(Math.abs(long - (580 - l.at(-1)!.x)) < 1, name + ' length');
+    const see = (t: number, x: number, y: number) => { const s = filmAt(f, 10, t).shot, a = (s.angle * Math.PI) / 180, dx = (x - s.x * W) * s.zoom, dy = (y - s.y * H) * s.zoom; return [0.5 + (dx * Math.cos(a) + dy * Math.sin(a)) / W, 0.5 + (dy * Math.cos(a) - dx * Math.sin(a)) / H] as const; };
+    l.forEach((w, i) => { const t = Math.min(w.start + 0.3, 9.8), p = c.at(w.x + w.w / 2), [x, y] = see(t, p.x, p.y); assert.ok(x > 0.02 && x < 0.98 && y > 0.05 && y < 0.95, `${name} word ${i}: ${x.toFixed(2)} ${y.toFixed(2)}`); });
+    let last = filmAt(f, 10, 0).shot;
+    for (let t = 1 / 60; t <= 10; t += 1 / 60) { const s = filmAt(f, 10, t).shot; assert.ok(Math.abs(s.angle - last.angle) < 6 && Math.hypot((s.x - last.x) * s.zoom, (s.y - last.y) * s.zoom * (H / W)) < 0.12, `${name} jump at ${t.toFixed(2)}: ${s.angle - last.angle}`); last = s; const q = filmAt(small, 10, t).shot; assert.ok(Math.abs(q.x - s.x) * s.zoom < 0.01 && Math.abs(q.y - s.y) * s.zoom < 0.01 && Math.abs(q.angle - s.angle) < 0.2, name + ' small'); }
+  }
+  assert.equal(film(TIMES, 10).f.curve, null);
+});
