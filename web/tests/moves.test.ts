@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { clone, newProject, openDocument, type ProjectElement } from '../src/model/document.ts';
 import { CAMERA, FEELS, effectKey, inOthers, newElement, placedEffects, removeEffect, resolveEffect, writeEffect } from '../src/rules/effects.ts';
 import { drawOrder } from '../src/rules/layers.ts';
-import { CAMERAS, LOOPS, MOST, addCamera, addPoint, cameraAt, cameraBox, cameraName, chooseCamera, ease, isMoved, keepPoints, loopOf, movePoint, placeOf, pointAt, putThing, removePoint, shapeCamera, shiftThing, stopPath, thingPose } from '../src/rules/moves.ts';
+import { CAMERAS, LOOPS, MOST, addCamera, addPoint, cameraAt, cameraBox, cameraName, chooseCamera, ease, isMoved, keepPoints, loopOf, movePoint, placeOf, pointAt, putThing, removePoint, shapeCamera, standsStill, stopPath, thingPose } from '../src/rules/moves.ts';
 
 const text = (more: Partial<ProjectElement> = {}): ProjectElement => ({ ...newElement('text'), x: 0.5, y: 0.25, start: 2, ...more });
 const close = (a: number, b: number, by = 1e-6, why = '') => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b} ${why}`);
@@ -38,16 +38,18 @@ test('drag at two moments: it goes from one place to the other', () => {
   close(placeOf(e, 4).x, 0.1);
   close(placeOf(e, 3).x, 0.5); close(placeOf(e, 5).x, 0.9); // the others did not move
 });
-test('its sliders take the whole way along, and points can be moved in time and taken away', () => {
+test('its sliders write the point of that moment, as a drag does; points can be moved in time and taken away', () => {
   const e = text();
   addPoint(e, 3); putThing(e, 5, { x: 0.9, size: 2 });
-  shiftThing(e, 3, { x: 0.4, size: 0.5 });
-  assert.deepEqual(round(e.move!.path.map(p => [p.x, p.size])), [[0.4, 0.5], [0.8, 1]]);
+  putThing(e, 3, { x: 0.4, size: 0.5 });
+  assert.deepEqual(round(e.move!.path.map(p => [p.x, p.size])), [[0.4, 0.5], [0.9, 2]], 'the other point stays');
+  assert.equal(standsStill(e), false);
+  const still = text(); addPoint(still, 3); assert.equal(standsStill(still), false); putThing(still, 9, { y: still.y - 0.004 }); assert.equal(standsStill(still), true);
   const last = pointAt(e, 5)!;
   movePoint(e, last, 0);
   assert.ok(last.t > e.move!.path[0]!.t); // never past its neighbour
   movePoint(e, last, 6);
-  close(placeOf(e, 8).x, 0.8);
+  close(placeOf(e, 8).x, 0.9);
   removePoint(e, last);
   assert.equal(e.move!.path.length, 1);
   removePoint(e, e.move!.path[0]!);

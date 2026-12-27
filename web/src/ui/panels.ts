@@ -9,7 +9,7 @@ import {
   TEXT_ONLY, TOGETHER, VIDEO_ONLY, REPLACED, addFrame, closeFrame, frameIn, isFrame, newMask, resolveEffect, setEffect, setLayer, surahOf, inOthers, isCamera, usesColour, writeEffect, type Effect, type EffectDef, type Preset,
 } from '../rules/effects.ts';
 import { poseOf, type Part } from '../rules/motion.ts';
-import { CAMERAS, EVERY, FEELS, IN_TIME, LOOPS, addCamera, addPoint, cameraName, chooseCamera, keepPoints, loopOf, movePoint, placeOf, pointAt, removePoint, shiftThing, stopPath, type Side } from '../rules/moves.ts';
+import { CAMERAS, EVERY, FEELS, IN_TIME, LOOPS, addCamera, addPoint, cameraName, chooseCamera, keepPoints, loopOf, movePoint, placeOf, pointAt, putThing, removePoint, standsStill, stopPath, type Side } from '../rules/moves.ts';
 import { clock } from '../rules/timeline.ts';
 import type { Layout } from '../render/captionDraw.ts';
 import { Compositor, type FrameInput } from '../render/compositor.ts';
@@ -619,7 +619,7 @@ export class ElementsPanel {
     if (!e) { if (!things.length) this.body.append(el('p.muted.center', 'Add your own text, a picture, a sticker or a frame.')); return; }
     const set = <K extends keyof ProjectElement>(k: K, again = false) => (v: ProjectElement[K]) => { this.h.edit(e.id + k, () => { e[k] = v; }); if (again) this.build(); else this.mine(); };
     const live = <T extends { refresh(): void }>(r: T): T => { this.sync.push(() => r.refresh()); return r; };
-    const pc = (label: string, k: 'size' | 'opacity' | 'x' | 'y', min: number, max: number) => live(numberRow(label, min, max, 1, () => Math.round((k === 'opacity' ? e.opacity : placeOf(e, this.h.time())[k]) * 100), v => { if (k === 'opacity') set(k)(v / 100); else { this.h.edit(e.id + k, () => shiftThing(e, this.h.time(), { [k]: v / 100 })); this.mine(); } }, v => v + '%'));
+    const pc = (label: string, k: 'size' | 'opacity' | 'x' | 'y', min: number, max: number) => live(numberRow(label, min, max, 1, () => Math.round((k === 'opacity' ? e.opacity : placeOf(e, this.h.time())[k]) * 100), v => { if (k === 'opacity') set(k)(v / 100); else { this.h.edit(e.id + k, () => putThing(e, this.h.time(), { [k]: v / 100 })); this.mine(); } }, v => v + '%'));
     const head = el('div.part-head', el('h3', elementName(e)), iconButton('Delete ' + elementName(e), 'trash', () => { this.h.edit('delete' + e.id, () => { doc.elements = doc.elements.filter(x => x !== e); }); this.select(null); }, 'sq red'));
     const m = e.move, dot = (label: string, on: unknown) => label + (on && on !== NONE ? ' \u2022' : '');
     this.body.append(head, choices<ThingPage>([{ value: 'look', label: 'Look' }, { value: 'path', label: dot('Animate', m?.path.length) }, { value: 'in', label: dot('Comes in', m?.in) }, { value: 'loop', label: dot('While there', m?.loop) }, { value: 'out', label: dot('Goes out', m?.out) }], () => page, p => { page = p; this.build(); }, 'chips'));
@@ -636,7 +636,7 @@ export class ElementsPanel {
       ...(e.cutFrom ? [button('Bring background back', () => picture(e.cutFrom!))] : e.mediaAssetId.startsWith('builtin:') ? [] : [button('Remove background', () => this.h.cutOut(e.mediaAssetId, false, id => picture(id, e.mediaAssetId)))])),
       numberRow('Turning', -90, 90, 0.5, () => e.spin ?? 0, v => set('spin')(v), v => (v ? `${v}°/s` : 'Off')), toggle('One colour', !!e.tint, set('tint', true)));
     const s2 = (v: number) => (v ? `${v} s` : 'Off'), fade = (label: string, k: 'fadeIn' | 'fadeOut') => numberRow(label, 0, 3, 0.1, () => e[k] ?? 0, v => set(k)(v), s2);
-    g.append(pc('Size', 'size', 20, 400), pc('Opacity', 'opacity', 10, 100), pc('Horizontal position', 'x', 0, 100), pc('Vertical position', 'y', 0, 100), live(numberRow('Rotation', -180, 180, 1, () => Math.round(placeOf(e, this.h.time()).angle), v => { this.h.edit(e.id + 'angle', () => shiftThing(e, this.h.time(), { angle: v })); this.mine(); }, v => v + '°')), fade('Fade in', 'fadeIn'), fade('Fade out', 'fadeOut'), numberRow('Glow', 0, 200, 5, () => Math.round((e.glow ?? 0) * 100), v => set('glow')(v / 100), v => (v ? v + '%' : 'Off')));
+    g.append(pc('Size', 'size', 20, 400), pc('Opacity', 'opacity', 10, 100), pc('Horizontal position', 'x', 0, 100), pc('Vertical position', 'y', 0, 100), live(numberRow('Rotation', -180, 180, 1, () => Math.round(placeOf(e, this.h.time()).angle), v => { this.h.edit(e.id + 'angle', () => putThing(e, this.h.time(), { angle: v })); this.mine(); }, v => v + '°')), fade('Fade in', 'fadeIn'), fade('Fade out', 'fadeOut'), numberRow('Glow', 0, 200, 5, () => Math.round((e.glow ?? 0) * 100), v => set('glow')(v / 100), v => (v ? v + '%' : 'Off')));
     if (e.kind === 'logo' && (e.tint || e.glow)) g.append(colourRow('Colour', e.color, set('color')));
     if (e.kind !== 'logo') g.append(row('Font', choices(FONTS.map(f => ({ value: f as string, label: f })), () => e.font, set('font'))), toggle('Bold', e.bold, set('bold')), toggle('Shadow', e.shadow, set('shadow')), colourRow('Colour', e.color, set('color')));
     g.append(this.shows(e.id, e));
@@ -684,7 +684,7 @@ export class ElementsPanel {
       }, 'primary'))), g));
       return;
     }
-    g.append(el('p.muted', path.length === 1 ? 'Point 1 is set. Go to another moment, then drag, resize or turn it on the video.' : 'Move it at any moment to add or change a point.'));
+    g.append(el('p.muted', standsStill(e) ? 'All points are at the same place, so it does not move. Tap a point below, then drag it on the video or use the sliders under Look.' : path.length === 1 ? 'Point 1 is set. Go to another moment, then drag, resize or turn it on the video.' : 'Move it at any moment to add or change a point.'));
     g.append(row('Points', choices(path.map(q => ({ value: q, label: tenths(e.start + q.t) })), () => here ?? null!, q => { this.h.seek(e.start + q.t); this.build(); }, 'pills')));
     g.append(el('div.pills', here ? button('Delete point', () => edit('less', () => removePoint(e, here), true)) : button('Add point here', () => edit('more', () => { addPoint(e, now()); }, true)), ...(path.length > 1 ? [watch('path')] : []), button('Remove movement', () => edit('none', () => stopPath(e, now()), true))));
     if (here && path.length > 1) g.append(live(numberRow('Moment', 0, Math.max(1, (e.end < 0 ? this.h.end() : e.end) - e.start), 0.05, () => here.t, v => { edit('when', () => movePoint(e, here, v)); this.h.seek(e.start + here.t); this.mine(); }, v => tenths(e.start + v))));

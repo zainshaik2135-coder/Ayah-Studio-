@@ -137,7 +137,7 @@ export class Editor {
     this.stage.addEventListener('wheel', e => { if (!this.sceneKey) return; e.preventDefault(); this.sizeClip(Math.exp(-e.deltaY / 600)); }, { passive: false });
     // While a slider of a panel moves, nothing lies over the picture; let go = the box is back.
     this.root.addEventListener('input', e => { if ((e.target as HTMLElement).matches('.panel-body .slider')) this.frame.root.classList.add('away'); });
-    for (const k of ['change', 'pointerup', 'pointercancel']) this.root.addEventListener(k, () => this.frame.root.classList.remove('away'));
+    for (const k of ['change', 'pointerup', 'pointercancel']) addEventListener(k, () => this.frame.root.classList.remove('away'), { signal: this.off.signal, capture: true }); // also when the slider itself has gone meanwhile
     this.dragSizes();
     show(this.banner, false);
     this.section('main');
@@ -886,7 +886,9 @@ class Frame {
       }
       // Grips of a side that reaches past the picture stand just inside it, always in reach.
       const foot = (H - r.y - r.h) * k, inset = (v: number) => (angle ? 0 : Math.max(0, 16 - v * k)).toFixed(1) + 'px';
-      const css = `left:${(r.x * k).toFixed(1)}px;top:${(r.y * k).toFixed(1)}px;width:${(r.w * k).toFixed(1)}px;height:${(r.h * k).toFixed(1)}px;--l:${inset(r.x)};--t:${inset(r.y)};--r:${inset(W - r.x - r.w)};--b:${inset(H - r.y - r.h)};--s:${angle || foot >= 54 ? '0px' : (68 + Math.max(0, 16 - foot)).toFixed(1) + 'px'}${mask || angle ? `;rotate:${angle}deg` : ''}`;
+// How far a grip reaches into the box: on a small one hardly at all, or a drag in its middle would size it instead of moving it.
+      const cut = [r.x, r.y, W - r.x - r.w, H - r.y - r.h].some(v => v * k < 16) && !angle, inside = cut ? 20 : Math.min(14, Math.max(2, Math.min(r.w, r.h) * k * 0.16));
+      const css = `left:${(r.x * k).toFixed(1)}px;top:${(r.y * k).toFixed(1)}px;width:${(r.w * k).toFixed(1)}px;height:${(r.h * k).toFixed(1)}px;--l:${inset(r.x)};--t:${inset(r.y)};--r:${inset(W - r.x - r.w)};--b:${inset(H - r.y - r.h)};--s:${angle || foot >= 54 ? '0px' : (68 + Math.max(0, 16 - foot)).toFixed(1) + 'px'}${mask || angle ? `;rotate:${angle}deg` : ''};--in:${inside.toFixed(1)}px`;
       if (b.dataset['css'] !== css) { b.style.cssText = css; b.dataset['css'] = css; }
       b.classList.toggle('on', id === on);
     }

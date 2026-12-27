@@ -82,13 +82,8 @@ export function putThing(e: ProjectElement, t: number, to: Partial<Place>): void
   Object.assign(e, rest);
   if (angle !== undefined) { if (angle) e.angle = angle; else delete e.angle; }
 }
-/** From its settings: the whole way goes along. */
-export function shiftThing(e: ProjectElement, t: number, to: Partial<Place>): void {
-  const path = e.move?.path ?? [], was = placeOf(e, t);
-  if (!path.length) { putThing(e, t, to); return; }
-  for (const m of path) for (const k of ['x', 'y', 'angle'] as const) if (to[k] !== undefined) m[k] += to[k]! - was[k];
-  if (to.size !== undefined) for (const m of path) m.size *= to.size / was.size;
-}
+/** Two points or more, all at one place, size and turn: nothing would be seen moving. */
+export const standsStill = (e: ProjectElement): boolean => { const p = e.move?.path ?? [], a = p[0]; return p.length > 1 && p.every(m => Math.abs(m.x - a!.x) < 0.01 && Math.abs(m.y - a!.y) < 0.01 && Math.abs(m.size - a!.size) < 0.02 * a!.size && Math.abs(m.angle - a!.angle) < 1); };
 export function removePoint(e: ProjectElement, p: MovePoint): void { if (!e.move) return; if (e.move.path.length < 2) { stopPath(e, e.start + p.t); return; } e.move.path = e.move.path.filter(m => m !== p); }
 /** No points any more: it stays where it is now. */
 export function stopPath(e: ProjectElement, t: number): void { const at = placeOf(e, t); if (e.move) e.move.path = []; putThing(e, t, at); }
