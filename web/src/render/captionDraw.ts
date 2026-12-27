@@ -2,7 +2,8 @@
 // preview and export: everything is a part of the canvas size, so both show the same picture. Rules from the app's
 // CaptionOverlay, WordLooks and ElementsView.
 import { CapKind, type Caption, type Placement, type ProjectDocument, type ProjectElement } from '../model/document.ts';
-import { effectivePlacement, wordEdges, wordEnds } from '../rules/captions.ts';
+import { effectivePlacement, timed, wordCount, wordEdges, wordEnds } from '../rules/captions.ts';
+import { lookAt, planOf, type Look, type Plan } from '../rules/follow.ts';
 import { ALIGN, AY_PLACE, AY_WHEN, BASMALA, BRACKETS, CAPS, NUM_PLACE, POSITION, SIGN, ayahNumber, fontKey, look, resolveStyle, trNumber, type Values } from '../rules/style.ts';
 import { isMoved, placeOf, thingPose } from '../rules/moves.ts';
 import { projectEnd } from '../rules/timeline.ts';
@@ -18,7 +19,7 @@ interface Orn { text: string; size: number; x: number; base: number }
 /** The brackets of an item: pair, size and space (px at full size), up (px). */
 interface Wrap { left: string; right: string; size: number; gap: number; up: number; /** Middle over the base line. */ mid: number }
 interface Block { /** Everything it draws, with what stands apart from it. */ reach: Rect; /** Brackets around all of it, and a number at a place of its own. */ sides: Orn[]; free: Piece | null; rect: Rect; pieces: Piece[]; size: number; opacity: number; style: Values; rtl: boolean; spacing: number }
-export interface Layout { ar: Block; tr: Block | null; canvas: [number, number]; placement: Placement; starts: number[]; trStarts: number[]; motions: Motions; caption: Caption }
+export interface Layout { ar: Block; tr: Block | null; canvas: [number, number]; placement: Placement; starts: number[]; trStarts: number[]; motions: Motions; caption: Caption; /** The camera that follows the words; `says` = what the words of each stop mean. */ follow: Plan | null; says: (Block | null)[] }
 
 const probe = new OffscreenCanvas(8, 8).getContext('2d')!;
 const SPACING = 'letterSpacing' in probe;
@@ -170,8 +171,28 @@ export function layoutCaption(doc: ProjectDocument, c: Caption, W: number, H: nu
     for (const n of [...b.sides, ...b.pieces.flatMap(q => q.orns), ...(f?.orns ?? [])]) grow(b.rect.x + n.x, b.rect.y + n.base - n.size * 0.85, n.size, n.size);
     b.reach = r;
   }
-  return { ar: A, tr: T, canvas: [W, H], placement: p, starts, trStarts, motions, caption: c };
+  // The follow camera goes by real word times only: evenly shared ones would show the wrong word.
+  const w = motions.words, plain = A.pieces.filter(q => !q.marker), follow = w.raw('follow') === 'On' && (timed(c) || wordCount(c) < 2) && plain.length > 0 && plain.length === starts.length
+    ? planOf(plain.map((q, i) => ({ x: A.rect.x + q.x, y: A.rect.y + q.y + q.base - q.size * 0.95, w: q.w, h: q.size * 1.45, line: q.line, start: starts[i]! })), c.end - c.start, W, H, w) : null;
+  let says: (Block | null)[] = [];
+  if (follow && info && T && w.raw('followTr') === 'Meaning of the word' && line?.meanings) {
+    const units = quran.units(c, script), base = side * 0.06 * (tr.num('size') / 100), family = T.pieces.find(q => !q.marker)!.font;
+    probe.font = fontOf(family, base, tr.on('italic'));
+    const space = probe.measureText(' ').width / 2;
+    says = follow.stops.map(s => {
+      const at = units.slice(s.from, s.to + 1).flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, k) => a + k)), text = [...new Set(at)].map(k => line.meanings![k] ?? '').filter(Boolean).join(' ');
+      if (!text) return null;
+      const b = build(tokens(text).map(t => ({ text: t, font: family, size: base, gap: space, marker: false, glued: false })), tr, W * 0.86, box(tr, 6, 0), info.rtl, 0, base);
+      at0(b, W / 2, H * LOW);
+      return b;
+    });
+    if (!says.some(Boolean)) says = [];
+  }
+  return { ar: A, tr: T, canvas: [W, H], placement: p, starts, trStarts, motions, caption: c, follow, says };
 }
+/** Where the translation stands while the camera is close, in heights of the canvas. */
+const LOW = 0.84;
+const at0 = (b: Block, cx: number, cy: number): void => { b.rect.x = cx - b.rect.w / 2; b.rect.y = cy - b.rect.h / 2; };
 export const layoutKey = (doc: ProjectDocument, c: Caption, W: number, H: number): string =>
   [c.id, c.surah, c.ayah, c.startWord, c.endWord, c.phraseKey, c.phraseWords, c.start, c.end, c.wordCuts.length, doc.captionScript, look.version, fonts.version, W, H].join(':');
 
@@ -195,7 +216,7 @@ function pose(ctx: Ctx, p: Pose, unit: number, cx: number, cy: number): boolean 
   }
   return true;
 }
-function glyphs(ctx: Ctx, q: Piece, b: Block, fill: string, shadow: { colour: string; blur: number; d: number } | null, u: number): void {
+function glyphs(ctx: Ctx, q: Piece, b: Block, fill: string, shadow: { colour: string; blur: number; d: number; /** Only its soft shadow is seen: the letters themselves are drawn this far beside the canvas. */ away?: number } | null, u: number): void {
   const s = b.style, spaced = b.spacing !== 0;
   const write = () => {
     ctx.font = fontOf(q.font, q.size, s.on('italic'));
@@ -212,7 +233,7 @@ function glyphs(ctx: Ctx, q: Piece, b: Block, fill: string, shadow: { colour: st
     let x = q.tx;
     for (const ch of q.text) { put(ch, x); x += ctx.measureText(ch).width + b.spacing; }
   };
-  const cast = () => { if (shadow) { ctx.shadowColor = shadow.colour; ctx.shadowBlur = shadow.blur; ctx.shadowOffsetX = ctx.shadowOffsetY = shadow.d; } };
+  const cast = () => { if (shadow) { ctx.shadowColor = shadow.colour; ctx.shadowBlur = shadow.blur; ctx.shadowOffsetX = shadow.away ?? shadow.d; ctx.shadowOffsetY = shadow.away ? 0 : shadow.d; } };
   const letters = draw;
   const all = (stroke: boolean) => {
     if (q.text) letters(stroke);
@@ -222,7 +243,7 @@ function glyphs(ctx: Ctx, q: Piece, b: Block, fill: string, shadow: { colour: st
     for (const n of q.orns) { ctx.font = fontOf(BRACKET_FONT, n.size); if (stroke) ctx.strokeText(n.text, n.x, n.base); else ctx.fillText(n.text, n.x, n.base); }
     write();
   };
-  if (s.on('outlineOn')) {
+  if (s.on('outlineOn') && !shadow?.away) {
     cast();
     ctx.strokeStyle = s.raw('outlineColor');
     ctx.lineWidth = s.num('outlineWidth') * u * 2;
@@ -235,10 +256,10 @@ function glyphs(ctx: Ctx, q: Piece, b: Block, fill: string, shadow: { colour: st
   ctx.shadowColor = 'transparent';
 }
 
-function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion | null, canvas: [number, number]): void {
-  const { rect: r, style: s } = b, u = canvas[1] / 640;
+function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion | null, canvas: [number, number], look: Look | null = null, others = '', clear = false): void {
+  const { rect: r, style: s } = b, u = canvas[1] / 640, near = look?.shot.zoom ?? 1; // shadows do not grow with the canvas: they are told
   ctx.save();
-  ctx.globalAlpha = b.opacity;
+  ctx.globalAlpha *= b.opacity;
   if (s.on('textBox')) {
     ctx.fillStyle = rgba(s.raw('textBoxColor'), s.num('textBoxOpacity') / 100);
     ctx.beginPath();
@@ -247,7 +268,19 @@ function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion
   }
   ctx.translate(r.x, r.y);
   if (pose(ctx, whole, Math.min(...canvas) * 0.12, r.w / 2, r.h / 2)) {
-    const shadow = s.on('shadowOn') ? { colour: s.raw('shadowColor'), blur: s.num('shadowBlur') * u, d: s.num('shadowDistance') * u } : null;
+    const shadow = s.on('shadowOn') ? { colour: s.raw('shadowColor'), blur: s.num('shadowBlur') * u * near, d: s.num('shadowDistance') * u * near } : null;
+    /** A word the camera does not look at: q = how little it is meant now. */
+    const aside = (q: number, draw: (soft: boolean) => void, y = 0) => { // y = its middle in the block: nothing lies behind the translation at the bottom
+      const free = look && clear ? 1 - look.on * Math.min(1, Math.max(0, (0.5 + ((r.y + y) / canvas[1] - look.shot.y) * near - 0.68) / 0.07)) : 1;
+      if (free <= 0.004) return;
+      const was = ctx.globalAlpha;
+      ctx.globalAlpha = was * free;
+      const say = (a: number, soft: boolean) => { if (a <= 0.004) return; ctx.save(); ctx.globalAlpha *= a; if (soft) { const t = ctx.getTransform(); ctx.setTransform(t.a, t.b, t.c, t.d, t.e - FAR, t.f); } draw(soft); ctx.restore(); };
+      if (q <= 0.004 || others === 'Normal' || !others) say(1, false);
+      else { say(others === 'Dimmed' ? 1 - 0.74 * q : 1 - q, false); if (others === 'Blurred') say(0.6 * q, true); }
+      ctx.globalAlpha = was;
+    };
+    const gone = look ? look.on : 0;
     if (s.on('bar')) { // one strip per line of text, as long as that line
       const rows = new Map<number, [number, number, number]>();
       for (const q of b.pieces) { const was = rows.get(q.line); rows.set(q.line, [Math.min(was?.[0] ?? Infinity, q.x), Math.max(was?.[1] ?? -Infinity, q.x + q.w), Math.max(was?.[2] ?? 0, q.y + q.base)]); }
@@ -256,13 +289,15 @@ function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion
       for (const [x0, x1, base] of rows.values()) if (x1 - x0 + more * 2 > 0) { ctx.beginPath(); ctx.roundRect(x0 - more, base - b.size * (0.2 + s.num('barPlace') / 100) - high / 2, x1 - x0 + more * 2, high, Math.min(s.num('barRadius') * u, high / 2)); ctx.fill(); }
     }
     const n = side?.poses.length ?? 0;
-    if (b.sides.length) { ctx.save(); glyphs(ctx, { ...b.pieces[0]!, text: '', orns: b.sides, marker: true, alpha: s.num('ayOpacity') / 100 }, b, s.on('ayColorOn') ? s.raw('ayColor') : s.raw('color'), shadow, u); ctx.restore(); }
-    if (b.free) { ctx.save(); glyphs(ctx, b.free, b, b.free.colour, shadow, u); ctx.restore(); }
+    const beside = (q: Piece, fill: string) => aside(gone, soft => { ctx.save(); glyphs(ctx, q, b, fill, soft ? { colour: fill, blur: b.size * 0.16 * near, d: 0, away: FAR } : shadow, u); ctx.restore(); }, q.y + q.h / 2);
+    if (b.sides.length) beside({ ...b.pieces[0]!, text: '', orns: b.sides, marker: true, alpha: s.num('ayOpacity') / 100 }, s.on('ayColorOn') ? s.raw('ayColor') : s.raw('color'));
+    if (b.free) beside(b.free, b.free.colour);
     let word = -1; // a riwayah may end an ayah between two words: that number goes with the word before it
     b.pieces.forEach((q, piece) => {
       if (!q.marker) word++;
       const i = q.marker ? Math.max(0, word) : word, sign = q.marker && n > 0 && word >= n - 1, at = Math.min(i, n - 1), p = !n ? null : sign ? m!.sign : side!.poses[at]!;
       const mark = !n ? 0 : sign ? m!.signMark : side!.marks[at] ?? 0, colour = !n ? '' : sign ? m!.signColour : side!.colours[at]!, kind = m?.highlight;
+      if (look && outside(look, r.x + q.x, r.y + q.y, q.w, q.h, q.size, canvas)) return; // far beside the picture: not written at all
       ctx.save();
       if (!p || pose(ctx, p, b.size, q.x + q.w / 2, q.y + q.h / 2)) {
         if (mark > 0 && (kind === 'Box' || kind === 'Underline')) {
@@ -283,7 +318,7 @@ function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion
           }
         }
         const fill = mark > 0 && kind === 'Colour' ? mix(q.colour, colour, mark) : mark > 0 && kind === 'Glow' ? mix(q.colour, colour, mark * 0.5) : q.colour;
-        glyphs(ctx, q, b, fill, mark > 0 && kind === 'Glow' ? { colour: rgba(colour, mark), blur: b.size * 0.5, d: 0 } : shadow, u);
+        aside(gone * (1 - (look?.lit[Math.min(i, look.lit.length - 1)] ?? 1)), soft => glyphs(ctx, q, b, fill, soft ? { colour: fill, blur: b.size * 0.16 * near, d: 0, away: FAR } : mark > 0 && kind === 'Glow' ? { colour: rgba(colour, mark), blur: b.size * 0.5 * near, d: 0 } : shadow, u), q.y + q.h / 2);
       }
       ctx.restore();
     });
@@ -293,11 +328,35 @@ function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion
 
 /** local = seconds since the caption's start; null = at rest. Equal keys = the same picture. */
 export function motionOf(l: Layout, local: number | null): Motion | null {
-  return local === null || !l.motions.any ? null : l.motions.at(local, l.caption.end - l.caption.start, l.starts, l.trStarts);
+  if (local === null || !(l.motions.any || l.follow)) return null;
+  const m = l.motions.at(local, l.caption.end - l.caption.start, l.starts, l.trStarts), look = l.follow && lookAt(l.follow, local, l.starts.length);
+  if (look) m.follow = look;
+  return m;
 }
 export const motionKey = (m: Motion | null): string => (m ? JSON.stringify(m, (_, v) => (typeof v === 'number' ? Math.round(v * 500) / 500 : v)) : 'rest');
-export function drawArabic(ctx: Ctx, l: Layout, m: Motion | null): void { drawBlock(ctx, l.ar, m?.arabic ?? REST_POSE, m?.ar ?? null, m, l.canvas); }
-export function drawTranslation(ctx: Ctx, l: Layout, m: Motion | null): void { if (l.tr) drawBlock(ctx, l.tr, m?.translation ?? REST_POSE, m?.tr ?? null, m, l.canvas); }
+export function drawArabic(ctx: Ctx, l: Layout, m: Motion | null): void {
+  const f = m?.follow, [W, H] = l.canvas;
+  ctx.save();
+  if (f) { ctx.translate(W / 2, H / 2); ctx.scale(f.shot.zoom, f.shot.zoom); ctx.translate(-f.shot.x * W, -f.shot.y * H); } // written anew at its size: always sharp
+  drawBlock(ctx, l.ar, m?.arabic ?? REST_POSE, m?.ar ?? null, m, l.canvas, f ?? null, l.motions.words.raw('followOthers'), !!l.tr && l.motions.words.raw('followTr') !== 'Hidden');
+  ctx.restore();
+}
+export function drawTranslation(ctx: Ctx, l: Layout, m: Motion | null): void {
+  const f = m?.follow, b = l.tr, H = l.canvas[1], how = l.motions.words.raw('followTr');
+  if (!b) return;
+  const whole = (alpha: number, down: number) => { if (alpha <= 0.004) return; ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(0, down); drawBlock(ctx, b, m?.translation ?? REST_POSE, m?.tr ?? null, m, l.canvas); ctx.restore(); };
+  if (!f) { whole(1, 0); return; }
+  if (how === 'Hidden' || l.says.length) whole(Math.max(0, 1 - f.on * 1.6), 0);
+  else { const cy = b.rect.y + b.rect.h / 2, to = Math.min(H * LOW, H * 0.95 - b.rect.h / 2), down = Math.max(0, to - cy); if (down < 1) whole(1, 0); else { whole(Math.max(0, 1 - f.on * 2.5), 0); whole(Math.max(0, f.on * 2.5 - 1.5), down); } } // out of the way of the large words
+  const say = (i: number, alpha: number) => { const x = l.says[i]; if (!x || alpha <= 0.004) return; ctx.save(); ctx.globalAlpha *= alpha; drawBlock(ctx, x, REST_POSE, null, null, l.canvas); ctx.restore(); };
+  if (l.says.length) { const a = Math.max(0, f.on * 1.6 - 0.6); say(f.stop, a * (f.stop ? Math.max(0, f.change * 2 - 1) : 1)); if (f.change < 0.5) say(f.stop - 1, a * (1 - f.change * 2)); } // one is gone before the next one comes
+}
+const FAR = 20000;
+/** A word that cannot be seen from here, its signs and shadow included. */
+function outside(f: Look, x: number, y: number, w: number, h: number, size: number, [W, H]: [number, number]): boolean {
+  const z = f.shot.zoom, m = size * z, x0 = W / 2 + (x - f.shot.x * W) * z, y0 = H / 2 + (y - f.shot.y * H) * z;
+  return x0 > W + m || x0 + w * z < -m || y0 > H + m || y0 + h * z < -m;
+}
 const REST_POSE: Pose = { alpha: 1, x: 0, y: 0, sx: 1, sy: 1, angle: 0 };
 
 // ---------------------------------------------------------------- elements

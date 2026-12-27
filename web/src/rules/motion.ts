@@ -2,6 +2,7 @@
 // CaptionWordEffects and TranslationMatch. Pure, so preview and export give the same picture.
 import type { Caption, ProjectDocument } from '../model/document.ts';
 import { NONE, TOGETHER, resolveEffect, usesColour, type Effect } from './effects.ts';
+import type { Look } from './follow.ts';
 import { clamp } from './timeline.ts';
 
 /** Moves are in the piece's own unit (a word: its font size). Angle in degrees. */
@@ -72,7 +73,7 @@ function oneByOne(time: number, i: number, n: number, len: number): [number, num
 
 const on = (e: Effect, key: string): boolean => e.raw(key) !== NONE && e.raw(key) !== '';
 export interface Side { poses: Pose[]; marks: number[]; colours: string[]; /** Belongs to the same recited word as the next piece. */ joined: boolean[] }
-export interface Motion { arabic: Pose; translation: Pose; ar: Side; tr: Side; sign: Pose; signMark: number; signColour: string; highlight: string; moving: boolean }
+export interface Motion { arabic: Pose; translation: Pose; ar: Side; tr: Side; sign: Pose; signMark: number; signColour: string; highlight: string; moving: boolean; /** Where the follow camera is. */ follow?: Look }
 
 export class Motions {
   readonly transition: Effect; readonly words: Effect;
@@ -165,7 +166,7 @@ export function framePose(doc: ProjectDocument, caps: readonly Caption[], t: num
   return p;
 }
 
-export type Part = 'in' | 'out' | 'wordsIn' | 'wordsHighlight' | 'wordsOut';
+export type Part = 'in' | 'out' | 'wordsIn' | 'wordsHighlight' | 'wordsOut' | 'follow';
 /** The stretch of the caption (seconds after its start) that shows a part once. */
 export function demo(part: Part, m: Motions, length: number, starts: readonly number[]): [number, number] {
   const n = starts.length, w = m.words, s = m.transition;
@@ -174,6 +175,7 @@ export function demo(part: Part, m: Motions, length: number, starts: readonly nu
     case 'out': return [Math.max(0, length - s.num('outTime') - 0.25), length + 0.25];
     case 'wordsIn': return [0, Math.min(8, length, w.raw('appearWhen') !== 'One by one' && n ? starts[n - 1]! + w.num('appearTime') : oneByOneTime(w.num('appearTime'), n, length))];
     case 'wordsOut': return w.raw('leaveWhen') === 'One by one' ? [Math.max(0, length - oneByOneTime(w.num('leaveTime'), n, length) - 0.25), length + 0.25] : [0, Math.min(8, length + 0.25)];
+    case 'follow': return [0, Math.min(14, length + 0.2)];
     default: return [0, Math.min(8, length)];
   }
 }

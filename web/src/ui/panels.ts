@@ -6,9 +6,11 @@ import { CapKind, type Caption, type EffectMask, type Placement, type ProjectDoc
 import { BRACKETS, matters, FIELDS, FONTS, GROUPS, fieldsIn, hasOwn, look, resetStyle, resolveStyle, styleToAll, writeStyle, type Field } from '../rules/style.ts';
 import {
   EFFECTS, ELEMENT_LABEL, addedBy, HIGHLIGHTS, NONE, FLOWER, EARPHONES, PERSON, STICKERS, changePicture, TEMPLATES, TRANSITION, TRANSITIONS, WORDS, activeEffects, addEffect, applyPreset, capturePreset, chooseTemplate, effectDef, effectKey, effectKeys, effectLabel, effectType, originalTemplate, removeEffect, newElement, picksTarget, resetEffect,
-  TEXT_ONLY, TOGETHER, VIDEO_ONLY, REPLACED, addFrame, closeFrame, frameIn, isFrame, newMask, resolveEffect, setEffect, setLayer, surahOf, inOthers, isCamera, usesColour, writeEffect, type Effect, type EffectDef, type Preset,
+  TEXT_ONLY, TOGETHER, VIDEO_ONLY, REPLACED, addFrame, closeFrame, frameIn, isFrame, newMask, resolveEffect, sampleEffect, setEffect, setLayer, surahOf, inOthers, isCamera, usesColour, writeEffect, type Effect, type EffectDef, type Preset,
 } from '../rules/effects.ts';
 import { poseOf, type Part } from '../rules/motion.ts';
+import { FOLLOWS, followName, lookAt, planOf } from '../rules/follow.ts';
+import { timed, wordCount } from '../rules/captions.ts';
 import { addCamera, cameraName, cameraStands, chooseCamera, fitCamera, keyAt, keysOf, moveKey, removeKey, setView, viewOf, windowOf } from '../rules/camera.ts';
 import { EVERY, FEELS, IN_TIME, LOOPS, addPoint, keepPoints, loopOf, movePoint, placeOf, pointAt, putThing, removePoint, standsStill, stopPath } from '../rules/moves.ts';
 import { clock, ratioOf } from '../rules/timeline.ts';
@@ -453,27 +455,82 @@ export class TransitionPanel extends Panel {
   override tick(): void { super.tick(); this.tiles.tick(this.h.playing()); }
   protected reset(): void { resetEffect(this.h.doc(), 'transition', this.target); }
 }
-type WordSide = 'appear' | 'highlight' | 'leave';
+type WordSide = 'appear' | 'highlight' | 'leave' | 'follow';
 let wordSide: WordSide = 'highlight';
-const PART: Record<WordSide, Part> = { appear: 'wordsIn', highlight: 'wordsHighlight', leave: 'wordsOut' };
+const PART: Record<WordSide, Part> = { appear: 'wordsIn', highlight: 'wordsHighlight', leave: 'wordsOut', follow: 'follow' };
+/** The styles of the follow camera, each playing on three words. */
+class FollowTiles {
+  readonly root = el('div.tiles.follows');
+  private readonly boxes: { name: string; g: CanvasRenderingContext2D; b: HTMLElement; e: Effect }[];
+  private last = 0;
+  constructor(pick: (name: string) => void) {
+    this.boxes = ['Off', ...Object.keys(FOLLOWS)].map(name => {
+      const canvas = el<'canvas'>('canvas'), b = el<'button'>('button.tile', canvas, el('span', name)), e = sampleEffect(WORDS);
+      Object.assign(e.map, FOLLOWS[name], { followStart: '0.5', followEnd: '0.6', followZoom: name === 'Calm' ? '170' : '230' });
+      Object.assign(canvas, { width: 168, height: 104 });
+      b.type = 'button';
+      b.onclick = () => pick(name);
+      return { name, g: canvas.getContext('2d')!, b, e };
+    });
+    this.root.append(...this.boxes.map(x => x.b));
+  }
+  set(now: string): void { for (const b of this.boxes) b.b.classList.toggle('on', b.name === now); }
+  tick(playing: boolean): void {
+    const now = performance.now();
+    if (playing || now - this.last < 33 || !fontReady(HAFS) || !this.root.isConnected) return;
+    this.last = now;
+    const say = ['\u0628\u0650\u0633\u06e1\u0645\u0650', '\u0671\u0644\u0644\u0651\u064e\u0647\u0650', '\u0671\u0644\u0631\u0651\u064e\u062d\u06e1\u0645\u064e\u0670\u0646\u0650', '\u0671\u0644\u0631\u0651\u064e\u062d\u0650\u064a\u0645\u0650'], long = 4.6, t = (now / 1000) % (long + 0.6);
+    for (const { name, g, e } of this.boxes) {
+      const W = g.canvas.width, H = g.canvas.height;
+      g.reset();
+      g.fillStyle = '#101012'; g.fillRect(0, 0, W, H);
+      g.font = `26px "${HAFS}"`; g.textBaseline = 'alphabetic'; g.direction = 'rtl'; g.textAlign = 'right';
+      const wide = say.map(w => g.measureText(w).width), all = wide.reduce((a, b) => a + b + 5, -5);
+      let x = (W + all) / 2;
+      const words = say.map((_, i) => { const w = { x: x - wide[i]!, y: H / 2 - 22, w: wide[i]!, h: 36, line: 0, start: i * 1.1 }; x -= wide[i]! + 5; return w; }), f = name === 'Off' ? null : lookAt(planOf(words, long, W, H, e), Math.min(long, t), say.length);
+      if (f) { g.translate(W / 2, H / 2); g.scale(f.shot.zoom, f.shot.zoom); g.translate(-f.shot.x * W, -f.shot.y * H); }
+      g.fillStyle = '#f4f4f5';
+      words.forEach((w, i) => { const q = f ? f.on * (1 - f.lit[i]!) : 0; g.globalAlpha = name === 'Focus' ? 1 - q : 1 - 0.74 * q; g.fillText(say[i]!, w.x + w.w, H / 2 + 6); });
+    }
+  }
+}
 export class WordPanel extends Panel {
   private readonly moves = new MotionTiles(TRANSITIONS, o => this.choose(o));
   private readonly marks = new MotionTiles(HIGHLIGHTS, o => this.choose(o));
   private choose(o: string): void { this.write(wordSide, o, true); this.h.play(PART[wordSide]); }
+  private readonly follows = new FollowTiles(o => this.style(o));
+  /** A ready style of the follow camera: all of its settings at once. */
+  private style(name: string): void {
+    this.edit('words/follow' + name, () => { for (const [k, v] of Object.entries({ follow: name === 'Off' ? 'Off' : 'On', ...FOLLOWS[name] })) writeEffect(this.h.doc(), 'words', k, v, this.target); }, true);
+    if (name !== 'Off') this.h.play('follow');
+  }
+  private follow(e: Effect): void {
+    const doc = this.h.doc(), now = followName(e), c = this.target, caps = c ? [c] : doc.manualCaptions.filter(x => x.kind === CapKind.Words), without = caps.filter(x => !timed(x) && wordCount(x) > 1).length;
+    this.body.append(el('p.muted', 'The camera goes close to each word as it is recited, by the word times.'));
+    if (without) this.body.append(el('p.no-times', c ? 'This caption has no word times, so the camera stays on the whole ayah. Use AI captions, or tap the words.' : without === caps.length ? 'These captions have no word times, so the camera stays on the whole ayah. Use AI captions, or tap the words.' : `${without} of ${caps.length} captions have no word times: there the camera stays on the whole ayah. Use AI captions, or tap the words.`));
+    this.body.append(this.follows.root);
+    this.follows.set(now);
+    if (now === 'Off') return;
+    const meaning = e.raw('followTr') === 'Meaning of the word', info = quran.translation(doc.captionLook.translationId);
+    this.body.append(el('section.group', ...['followZoom', 'followBy', 'followMove', 'followOthers', 'followStart', 'followEnd', 'followBack', ...(info ? ['followTr'] : [])].map(k => fieldRow(fieldIn(WORDS, k), e.raw(k), (v, again) => { this.write(k, v, again); if (again) this.h.play('follow'); })),
+      ...(meaning && info && !info.wbw ? [el('p.muted', 'This translation has no meanings for single words: its whole line stands at the bottom.')] : []), el('div.pills', button('Watch', () => this.h.play('follow'), '', 'play'))));
+  }
   private write(key: string, v: string, again: boolean): void { this.edit('words/' + key, () => writeEffect(this.h.doc(), 'words', key, v, this.target), again); }
   protected build(): void {
-    if (!this.marks) return;
-    const e = resolveEffect(this.h.doc(), 'words', this.target), now = e.raw(wordSide), tiles = wordSide === 'highlight' ? this.marks : this.moves, play = () => this.h.play(PART[wordSide]);
+    if (!this.follows) return;
+    const e = resolveEffect(this.h.doc(), 'words', this.target), sides = choices<WordSide>([{ value: 'appear', label: 'Appear' }, { value: 'highlight', label: 'Highlight' }, { value: 'leave', label: 'Disappear' }, { value: 'follow', label: 'Follow camera' + (e.raw('follow') === 'On' ? ' \u2022' : '') }], () => wordSide, s => { wordSide = s; this.rebuild(); }, 'tabs words-tabs');
+    if (wordSide === 'follow') { this.body.append(sides); this.follow(e); return; }
+    const now = e.raw(wordSide), tiles = wordSide === 'highlight' ? this.marks : this.moves, play = () => this.h.play(PART[wordSide]);
     this.body.append(applyTo(e, ['arabic', 'translation'], (k, v) => {
       if (k === 'translation' && v === 'On' && !this.h.doc().captionLook.translationId) { notice('No translation', 'Choose a translation in the Style tab first.'); return; }
       this.write(k, v, true);
-    }), choices<WordSide>([{ value: 'appear', label: 'Appear' }, { value: 'highlight', label: 'Highlight' }, { value: 'leave', label: 'Disappear' }], () => wordSide, s => { wordSide = s; this.rebuild(); }, 'tabs'), tiles.root);
+    }), sides, tiles.root);
     tiles.set(wordSide === 'highlight' ? 'mark' : wordSide === 'leave' ? 'out' : 'in', now);
     if (now === NONE) return;
     const keys = wordSide === 'highlight' ? [...(usesColour(now) ? ['colour'] : []), 'reach', 'ramp', ...(usesColour(now) ? ['accents', ...(e.raw('accents') !== 'Off' ? ['accent1', 'accent2'] : [])] : []), 'number'] : [wordSide + 'Time', wordSide + 'When'];
     this.body.append(el('section.group', ...keys.map(k => fieldRow(fieldIn(WORDS, k), e.raw(k), (v, again) => { this.write(k, v, again); if (again) play(); }))));
   }
-  override tick(): void { super.tick(); (wordSide === 'highlight' ? this.marks : this.moves).tick(this.h.playing()); }
+  override tick(): void { super.tick(); if (wordSide === 'follow') { this.follows.tick(this.h.playing()); return; } (wordSide === 'highlight' ? this.marks : this.moves).tick(this.h.playing()); }
   protected reset(): void { resetEffect(this.h.doc(), 'words', this.target); }
 }
 

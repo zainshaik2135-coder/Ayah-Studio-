@@ -104,7 +104,11 @@ export const WORDS = setting('words', 'Word by word', cho('appear', 'Appear', M,
   cho('highlight', 'Highlight', M, HIGHLIGHTS, 0), colour('#FFD27A', 'Colour', 'colour'), cho('reach', 'Highlighted', M, ['Current word', 'All recited words'], 0),
   secs('ramp', 0.12, 0.05, 'Light up time'), cho('accents', 'Key word colours', M, ['Off', 'Every other word'], 0), colour('#39FF14', 'Key colour 1', 'accent1'), colour('#D4F03C', 'Key colour 2', 'accent2'),
   cho('leave', 'Disappear', M, TRANSITIONS, 0), secs('leaveTime', 0.3), cho('leaveWhen', 'Timing', M, ['After each word', 'One by one'], 0),
-  onAr, cho('translation', 'Translation', M, OFF_ON, 0), cho('number', 'Ayah number', M, OFF_ON, 1));
+  onAr, cho('translation', 'Translation', M, OFF_ON, 0), cho('number', 'Ayah number', M, OFF_ON, 1),
+  // Follow camera (rules/follow.ts)
+  cho('follow', 'Follow camera', M, OFF_ON, 0), pct('followZoom', 'Zoom', 220, 110, 600), cho('followBy', 'Goes to', M, ['Every word', '2 words', '3 words', 'Line by line'], 1), cho('followMove', 'Movement', M, ['Smooth', 'Quick', 'Always moving'], 0),
+  num('followStart', 'Whole ayah first', M, 1, 0, 4, 0.1, ' s'), num('followEnd', 'Whole ayah at the end', M, 1, 0, 4, 0.1, ' s'), cho('followOthers', 'Other words', M, ['Normal', 'Dimmed', 'Blurred', 'Hidden'], 1),
+  cho('followBack', 'Background', M, ['Still', 'A little depth'], 0), cho('followTr', 'Translation', M, ['At the bottom', 'Hidden', 'Meaning of the word'], 0));
 
 const BY_TYPE = new Map([...EFFECTS, TRANSITION, WORDS].map(d => [d.type, d]));
 /** What an effect is called everywhere: its type, and for another one of the same its copy too ("nvGlow~ab12"). Whatever takes a type takes this. */

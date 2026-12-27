@@ -343,3 +343,4 @@ textarea.field { min-height: 48px; height: 48px; resize: vertical; }
 .lens-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; } .lens-row:has(> .lens-box[hidden]) { grid-template-columns: 1fr; }
 .lens-box { display: grid; gap: 3px; justify-items: center; font-size: 11px; } .lens { height: 104px; width: auto; max-width: 150px; object-fit: contain; border-radius: 8px; background: #000; display: block; } .lens-box[hidden] { display: none; }
 .pills.cam-keys { flex-wrap: nowrap; } .cam-keys .btn:not(.ico) { flex: 1; } .cam-keys .ico { flex: none; width: 34px; }
+.no-times { margin: 0; padding: 7px 10px; border-radius: 10px; background: var(--fill); color: #e6c47a; font-size: 12.5px; } .words-tabs .opt { flex: 1 1 auto; } .follows { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); max-height: none; }

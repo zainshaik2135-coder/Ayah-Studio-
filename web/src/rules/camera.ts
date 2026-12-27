@@ -15,7 +15,7 @@ export interface View extends Shot { window: Window | null }
 const calm = (s: Shot): boolean => Math.abs(s.zoom - 1) < 0.005 && Math.abs(s.angle) < 0.1 && Math.abs(s.x - 0.5) < 0.005 && Math.abs(s.y - 0.5) < 0.005;
 const pathOf = (e: { path?: readonly CameraKey[] | undefined }): readonly CameraKey[] => e.path ?? [];
 /** From one view to another: the size grows evenly to the eye and one spot of the picture stays still on the way. */
-function between(a: Shot, b: Shot, k: number): Shot {
+export function between(a: Shot, b: Shot, k: number): Shot {
   const zoom = a.zoom * (b.zoom / a.zoom) ** k, turn = 1 / b.zoom - 1 / a.zoom, w = Math.abs(turn) > 1e-3 ? (1 / zoom - 1 / a.zoom) / turn : k;
   return { x: a.x + (b.x - a.x) * w, y: a.y + (b.y - a.y) * w, zoom, angle: a.angle + (b.angle - a.angle) * k };
 }

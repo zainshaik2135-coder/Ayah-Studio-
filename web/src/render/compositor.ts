@@ -647,20 +647,24 @@ export class Compositor {
   }
   private box(r: Rect | undefined, w: number, h: number): number[] { return r && r.w > 0 && r.h > 0 ? [r.x / w, 1 - (r.y + r.h) / h, r.w / w, r.h / h] : [0, 0, 1, 1]; }
 
+  /** The caption's layout, worked out once for as long as nothing in it changes. */
+  private laid({ doc, caption: c, placement }: FrameInput, w: number, h: number): Layout | null {
+    if (!c) { this.keys.layout = ''; return (this.layout = null); }
+    const lk = layoutKey(doc, c, w, h) + JSON.stringify(placement ?? c.placement ?? doc.captionPlacement);
+    if (lk !== this.keys.layout) { this.layout = layoutCaption(doc, c, w, h, placement); this.keys.layout = lk; }
+    return this.layout;
+  }
   private captions(base: Target, input: FrameInput): Target {
     const { doc, caption: c } = input, { w, h } = base;
-    if (!c) { this.layout = null; this.keys.layout = ''; return base; }
-    const lk = layoutKey(doc, c, w, h) + JSON.stringify(input.placement ?? c.placement ?? doc.captionPlacement);
-    if (lk !== this.keys.layout) { this.layout = layoutCaption(doc, c, w, h, input.placement); this.keys.layout = lk; }
-    const l = this.layout;
-    if (!l) return base;
+    const l = this.laid(input, w, h), lk = this.keys.layout;
+    if (!c || !l) return base;
     const real = motionOf(l, input.local), still = (p: Pose): boolean => !p.x && !p.y && p.sx === 1 && p.sy === 1 && !p.angle;
     // Every one that is on now, the front one last. Several of one kind work one after another.
     const { rows } = thingLayers(doc), at = (e: Effect) => rows.get(FX + e.key) ?? 0, on = (type: string): Effect[] => effectKeys(doc, type, c).filter(k => effectOnNow(doc, k, input.time)).map(k => resolveEffect(doc, k, c)).sort((a, b) => at(b) - at(a));
     const golds = on('textGold'), sweeps = on('textSweep'), glitches = on('textGlitch'), glows = on('textGlow');
     const textFx = !!(golds.length + sweeps.length + glitches.length + glows.length) || doc.overlays.some(o => o.enabled && getOv(o.values, 'layer') === TEXT_ONLY);
     // A caption that only fades is written once and laid on fainter, not written anew for every picture.
-    const fades = !!real && !real.ar && !real.tr && still(real.arabic) && still(real.translation) && !textFx && !l.ar.style.on('textBox') && !l.tr?.style.on('textBox');
+    const fades = !!real && !real.follow && !real.ar && !real.tr && still(real.arabic) && still(real.translation) && !textFx && !l.ar.style.on('textBox') && !l.tr?.style.on('textBox');
     const m = fades ? null : real, key = lk + motionKey(m);
     const changed = [this.sheet(this.text.ar, key, w, h, ctx => { drawArabic(ctx, l, m); return true; }), this.sheet(this.text.tr, key, w, h, ctx => { drawTranslation(ctx, l, m); return !!l.tr; })].some(Boolean);
     const ar = this.text.ar, tr = this.text.tr;
@@ -674,7 +678,8 @@ export class Compositor {
       return base;
     }
     // Text in linear light: gold on the letters, glow kept while the text stands still, then sweep and glitch.
-    const boxes = { _ArBox: this.box(l.ar.rect, w, h), _TrBox: this.box(l.tr?.rect, w, h) }, who = (e: Effect, k = 1) => [e.onArabic ? k : 0, tr.any && e.onTranslation ? k : 0, 0, 0];
+    const f = real?.follow?.shot, shownAt = (r: Rect): Rect => (f ? { x: w / 2 + (r.x - f.x * w) * f.zoom, y: h / 2 + (r.y - f.y * h) * f.zoom, w: r.w * f.zoom, h: r.h * f.zoom } : r);
+    const boxes = { _ArBox: this.box(shownAt(l.ar.rect), w, h), _TrBox: this.box(l.tr?.rect, w, h) }, who = (e: Effect, k = 1) => [e.onArabic ? k : 0, tr.any && e.onTranslation ? k : 0, 0, 0];
     const gk = key + look.version + [...golds, ...glows].map(e => e.key).join();
     if (changed || gk !== this.keys.glow || !this.kept.layer) {
       this.keys.glow = gk;
@@ -816,6 +821,10 @@ export class Compositor {
       frame = next;
     };
     frame = this.chain(under.slice(cover + 1), frame, t);
+    { // a little depth: the video goes a small way along with the camera that follows the words
+      const l = this.laid(input, w, h), f = l?.follow && l.motions.words.raw('followBack') !== 'Still' ? motionOf(l, input.local)?.follow : null;
+      if (f && f.on > 0) { const next = this.take(w, h), by = (v: number) => 0.5 + Math.max(-0.035, Math.min(0.035, (v - 0.5) * 0.12)); this.pass('fxCamera', next, { _MainTex: frame.tex, _Aspect: w / h, _Cam: [by(f.shot.x), by(f.shot.y), 1 + 0.08 * f.on, 0], _Tilt: [1, 0, 0, 0], _Win: [9, 9, 0, 0], _Around: [0, 0, 0, 0] }); this.free(frame); frame = next; }
+    }
     cross(true);
     if (ends?.apart) fade(ends.left, ends.colour);
     frame = this.steps(order.below, frame, input, t, 0, false);
