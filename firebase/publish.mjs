@@ -20,7 +20,7 @@ const all = d => readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirec
 for (const f of all(out)) if (/\.map$/.test(f)) rmSync(f);
 const list = all(out), rel = f => relative(out, f).replaceAll('\\', '/'), marks = ['AYV4', 'PRIVATE KEY', 'firebase-adminsdk'];
 for (const f of list) {
-  if (/(words\.bin|tokens\.txt|asr2|v3_ref|ayahstudio[-_]v3|service-account|(key|storage)\.json|\.env)/i.test(rel(f))) stop('must not be published: ' + rel(f));
+  if (/(words\.bin|tokens\.txt|asr2|v3_ref|ayahstudio[-_]v3|service-account|(key|storage)\.json|\.env|\/indopak\.)/i.test(rel(f))) stop('must not be published: ' + rel(f));
   const b = readFileSync(f); if (marks.some(m => (m === 'AYV4' ? b.subarray(0, 4).toString('latin1') === m : /\.(js|html|css|json|txt)$/.test(f) && b.includes(m)))) stop('something secret or not ours in ' + rel(f));
 }
 if (!list.some(f => rel(f) === 'studio/nano.js')) stop('AI captions have no worker in the build');

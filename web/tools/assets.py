@@ -25,7 +25,9 @@ def copy(src, dst):
 
 def main():
     copy(RES / 'quran-uthmani.json', OUT / 'data/quran-uthmani.json')
-    for f in (RES / 'scripts').glob('*.json'): copy(f, OUT / 'data/scripts' / f.name)
+    for f in (RES / 'scripts').glob('*.json'):
+        if f.stem != 'indopak': copy(f, OUT / 'data/scripts' / f.name)
+    for f in ('fonts/indopak.woff2', 'data/scripts/indopak.json'): (OUT / f).unlink(missing_ok=True)  # its owner forbids handing it out (2026-12-27); only the Unity app still has it
     for f in (ROOT / 'AssetSources/quran-scripts').glob('*.json'): copy(f, OUT / 'data/scripts' / f.name)  # Tools/build-digital-khatt.py, build-riwayat.py
     # The first ayah of every script, for the list to choose from: nobody loads all scripts for that.
     first = {f.stem: json.loads(f.read_text(encoding='utf-8'))['ayahs'][0] for f in sorted((OUT / 'data/scripts').glob('*.json')) if f.stem != 'samples'}
@@ -42,7 +44,7 @@ def main():
     if not (OUT / 'finder/quran.bin').exists():
         import finder_data
         finder_data.build(OUT / 'finder/quran.bin')
-    fonts = [(RES / 'fonts/UthmanicHafs_V22.ttf', 'hafs'), (RES / 'fonts/IndoPakNastaleeq.ttf', 'indopak'), (RES / 'fonts/quran-common.ttf', 'quran-common'),
+    fonts = [(RES / 'fonts/UthmanicHafs_V22.ttf', 'hafs'), (RES / 'fonts/quran-common.ttf', 'quran-common'),
              (RES / 'fonts/surah-name-v4.ttf', 'surah-name'), (ROOT / 'Assets/AyahStudio/UI/Fonts/Inter-Regular.ttf', 'inter-regular'), (ROOT / 'Assets/AyahStudio/UI/Fonts/Inter-SemiBold.ttf', 'inter-semibold')]
     jobs = [(s, OUT / f'fonts/{n}.woff2') for s, n in fonts]
     jobs += [(f, OUT / 'fonts/translation' / (f.stem + '.woff2')) for f in (RES / 'fonts/translation').glob('*.ttf')]

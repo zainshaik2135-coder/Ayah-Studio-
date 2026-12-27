@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { CapKind, newCaption, type Caption } from '../src/model/document.ts';
 import { Grouping, shape, wordEdges, type Segment } from '../src/rules/captions.ts';
-import { HAFS, needFonts, quran, type Run } from '../src/quran/quran.ts';
+import { HAFS, SCRIPTS as SCRIPT_LIST, needFonts, quran, scriptOf, type Run } from '../src/quran/quran.ts';
 
 const DATA = new URL('../../Assets/AyahStudio/Quran/Resources/', import.meta.url);
 const read = (path: string): Buffer => readFileSync(/\/(dk|rw)-/.test(path) ? new URL('../../AssetSources/quran-scripts/' + path.split('/').at(-1), import.meta.url) : new URL(path.replace(/^data\//, '').replace('.gz.bin', '.bytes'), DATA));
@@ -15,7 +15,7 @@ Object.assign(globalThis, {
   FontFace: class { async load(): Promise<void> {} },
   document: { fonts: { add() {} } },
 });
-const ENGLISH = 20, SCRIPTS = { 1: 'indopak', 2: 'qpc-v1', 3: 'qpc-v2', 4: 'dk-v2', 5: 'dk-v1', 6: 'dk-indopak' } as const, IDS = [1, 2, 3, 4, 5, 6];
+const ENGLISH = 20, SCRIPTS = { 2: 'qpc-v1', 3: 'qpc-v2', 4: 'dk-v2', 5: 'dk-v1', 6: 'dk-indopak' } as const, IDS = [2, 3, 4, 5, 6];
 type Row = { s: number; a: number; w: string[]; c?: number[]; m: string };
 const rows = Object.fromEntries(Object.entries(SCRIPTS).map(([id, f]) => [id, JSON.parse(read(`scripts/${f}.json`).toString()).ayahs])) as Record<string, Row[]>;
 await quran.load();
@@ -66,14 +66,14 @@ test('before a page font is here, the same words stand in', () => {
 });
 
 test('every word of every ayah draws as itself, in every script', async () => {
-  const pages = new Set<string>(['indopak', 'dk-v2', 'dk-v1', 'dk-indopak']);
+  const pages = new Set<string>(['dk-v2', 'dk-v1', 'dk-indopak']);
   for (const id of [2, 3]) for (const { s, a } of ayahs()) for (const f of quran.fontsFor(caption(s, a, 0, 0), id)) pages.add(f);
   await needFonts(pages);
   for (const id of IDS) for (const { i, s, a, at, pieces, word } of ayahs()) {
     const d = rows[id]![i]!, whole = caption(s, a, 0, pieces.length - 1), all = quran.runs(whole, id), drawn = texts(all), of: number[] = []; // of = the glyph of each printed word
     quran.units(whole, id).forEach(([x, y], g) => { for (let k = x; k <= y; k++) of[word[k]!] = g; });
-    if (id === 1) assert.equal(drawn.join('').replaceAll(' ', ''), d.w.join('').replaceAll(' ', ''), at); // cut elsewhere, not a letter changed
-    else { assert.deepEqual(drawn, d.w, `${at} ${id}`); assert.deepEqual(of, d.w.map((_, k) => k), `${at} ${id}`); }
+    assert.deepEqual(drawn, d.w, `${at} ${id}`);
+    assert.deepEqual(of, d.w.map((_, k) => k), `${at} ${id}`);
     assert.deepEqual(all.at(-1), { ...all.at(-1)!, text: d.m, marker: true }, `${at} ${id}`);
     assert.equal(quran.units(whole, id).length, drawn.length, `${at} ${id}`);
     const lastWord = pieces.findLastIndex(p => !SIGN.test(p));
@@ -146,15 +146,9 @@ test('riwayat: what makes them known', () => {
   assert.ok(words(16, 9, 100).some(w => w.startsWith('مِن ')) && !words(15, 9, 100).some(w => w.startsWith('مِن '))); // min tahtiha
 });
 
-test('IndoPak letters are those of the plain text, word by word', () => {
-  const other: string[] = [];
-  for (const { s, a, at, pieces } of ayahs()) {
-    const c = caption(s, a, 0, pieces.length - 1), drawn = texts(quran.runs(c, 1));
-    quran.units(c, 1).forEach(([x, y], u) => { if (bones(drawn[u]!) !== bones(pieces.slice(x, y + 1).join(''))) other.push(at); });
-  }
-  assert.deepEqual(other, ['21:88', '72:16']); // the same words, written with another nun
+test('IndoPak Nastaleeq is gone: projects that used it show the open IndoPak font, never nothing', () => {
+  assert.equal(scriptOf(1), 6); assert.ok(!SCRIPT_LIST.some(x => (x.id as number) === 1)); assert.equal(scriptOf(99), 3);
 });
-
 test('the meaning of every word stands at that word', () => {
   const lang = quran.translation(ENGLISH)!.wbw, own = JSON.parse(gunzipSync(read(`translations/wbw-${lang}.bytes`)).toString()).ayahs as { w?: string[] }[];
   let without = 0;

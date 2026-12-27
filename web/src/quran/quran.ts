@@ -11,36 +11,22 @@ export interface TranslationInfo { id: number; name: string; author: string; lan
 /** From 4 on web only: the app shows such a project in QPC V2. 7 draws the verified text itself, the others have a data file. */
 export const SCRIPTS = [
   { id: 3, name: 'QPC V2 (1421)' }, { id: 2, name: 'QPC V1 (1405)' }, { id: 7, name: 'Uthmanic Hafs' }, { id: 4, name: 'Digital Khatt, new Madinah' },
-  { id: 5, name: 'Digital Khatt, old Madinah' }, { id: 1, name: 'IndoPak Nastaleeq' }, { id: 6, name: 'Digital Khatt, IndoPak' },
+  { id: 5, name: 'Digital Khatt, old Madinah' }, { id: 6, name: 'Digital Khatt, IndoPak' },
   { id: 11, name: 'Warsh' }, { id: 12, name: 'Qalun' }, { id: 13, name: 'Ad-Duri' }, { id: 14, name: 'As-Susi' }, { id: 15, name: "Shu'bah" }, { id: 16, name: 'Al-Bazzi' }, { id: 17, name: 'Qunbul' },
 ] as const;
 /** Another reading than Hafs: its own words and its own ayah numbers (Tools/build-riwayat.py), never drawn in Hafs's place or font. */
 export const isRiwayah = (script: number): boolean => script > 10;
 export type ScriptId = (typeof SCRIPTS)[number]['id'];
-export const scriptOf = (stored: number): ScriptId => SCRIPTS.find(s => s.id === stored)?.id ?? 3;
-const SCRIPT_FILE = { 1: 'indopak', 2: 'qpc-v1', 3: 'qpc-v2', 4: 'dk-v2', 5: 'dk-v1', 6: 'dk-indopak', 7: '', 11: 'rw-warsh', 12: 'rw-qalun', 13: 'rw-duri', 14: 'rw-susi', 15: 'rw-shubah', 16: 'rw-bazzi', 17: 'rw-qunbul' } as const;
+/** 1 was IndoPak Nastaleeq, taken out 2026-12-27 (its owner forbids handing it out): those projects show Digital Khatt's IndoPak. */
+export const scriptOf = (stored: number): ScriptId => (stored === 1 ? 6 : SCRIPTS.find(s => s.id === stored)?.id ?? 3);
+const SCRIPT_FILE = { 2: 'qpc-v1', 3: 'qpc-v2', 4: 'dk-v2', 5: 'dk-v1', 6: 'dk-indopak', 7: '', 11: 'rw-warsh', 12: 'rw-qalun', 13: 'rw-duri', 14: 'rw-susi', 15: 'rw-shubah', 16: 'rw-bazzi', 17: 'rw-qunbul' } as const;
 /** Scripts of one font. The others have a font for every mushaf page. */
 const ONE_FONT: Partial<Record<number, string>> = { ...SCRIPT_FILE, 2: undefined, 3: undefined, 7: 'hafs' };
-/** Space between words in em: IndoPak's own space; page fonts have almost none, 0.1 reads like a printed line. */
-export const gapEm = (script: number): number => (script === 1 ? 0.295 : ONE_FONT[script] ? 0.25 : 0.1);
+/** Space between words in em: page fonts have almost none, 0.1 reads like a printed line. */
+export const gapEm = (script: number): number => (ONE_FONT[script] ? 0.25 : 0.1);
 
 /** 37:130 writes one mushaf word (il yasin) as two in the plain text: its place among the words. The only such ayah. */
 const JOINED: Record<number, number> = { 37130: 2 };
-
-/** The IndoPak file cuts these 8 ayahs in the wrong place: one word stands as two pieces and a later piece holds two words, so the
-    count fits and every word between is one off. [first half, the piece with two words]; letters and marks stay as they are. */
-const RECUT: Record<number, [number, number]> = {
-  56045: [3, 4], 59004: [0, 11], 65010: [8, 14], 74046: [0, 3], 93007: [1, 2], 103003: [3, 8], 107003: [0, 4], 109005: [0, 4],
-};
-function recut(d: ScriptAyah): ScriptAyah {
-  const at = RECUT[d.s * 1000 + d.a];
-  if (!at || !d.c) return d;
-  const w = [...d.w], c = [...d.c], [half, two] = at;
-  c[two] = 2;
-  w.splice(half, 2, w[half]! + w[half + 1]!);
-  c.splice(half, 1);
-  return { ...d, w, c };
-}
 
 /** One drawn word: its text and the font family that draws it. */
 export interface Run { text: string; font: string; marker: boolean; basmala?: boolean; /** The number a marker shows. */ n?: number }
@@ -130,7 +116,6 @@ class Quran {
     const file = SCRIPT_FILE[scriptOf(script)];
     if (!file) return;
     const f = await json<{ ayahs: ScriptAyah[] }>(`data/scripts/${file}.json`);
-    if (scriptOf(script) === 1) f.ayahs = f.ayahs?.map(recut);
     if (f.ayahs?.length !== AYAHS || !f.ayahs.every(a => (a.c?.length ? a.c.length === a.w.length && a.c.reduce((n, x) => n + x, 0) : a.w.length) === this.written(a.s, a.a).length))
       throw new Error("This script's data failed its check.");
     this.scripts.set(script, new Map(f.ayahs.map(a => [a.s * 1000 + a.a, a])));
