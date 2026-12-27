@@ -54,16 +54,18 @@ test('film camera: every word is in the picture while it is said, and none befor
   const last = filmAt(f, 10, 10); assert.ok(last.lit.every(x => x > 0.99)); const x0 = l.at(-1)!.x; assert.ok(0.5 + (x0 / W - last.shot.x) * last.shot.zoom > 0, 'at the end the last word is seen');
   const s = film([0, 1, 2, 3], 6), end = filmAt(s.f, 6, 6).shot, left = s.l.at(-1)!.x; assert.ok(0.5 + (left / W - end.x) * end.zoom > 0 && 0.5 + (580 / W - end.x) * end.zoom < 1, 'a short line is seen whole'); assert.ok(last.shot.zoom > 0.35 * filmAt(f, 10, 8).shot.zoom, 'a long one never gets tiny');
 });
-test('film camera: it never jumps and hardly ever stands', () => {
-  for (const near of [{ before: false, after: false, turn: 0 }, { before: true, after: true, turn: 0 }, { before: true, after: true, turn: 1 }]) { const { f } = film(TIMES, 10, near); let a = filmAt(f, 10, 0), still = 0, n = 0;
-    for (let t = 1 / 60; t <= 10 + FLIGHT; t += 1 / 60) { const b = filmAt(f, 10, t), z = Math.abs(Math.log(b.shot.zoom / a.shot.zoom)), d = Math.abs(b.shot.x - a.shot.x) * b.shot.zoom; assert.ok(z < 0.16 && d < 0.09, `a jump at ${t.toFixed(2)}: ${z.toFixed(3)} ${d.toFixed(3)}`); if (t > 0.6 && t < 9.9) { n++; if (z < 1e-5 && d < 1e-5) still++; } a = b; }
-    assert.ok(still / n < 0.05, `stands ${still} of ${n}`); }
+test('film camera: one zoom while the ayah is recited; slowly in at its start, back only at its end, nothing in between; never a jump', () => {
+  for (const e of [{}, { followFly: 'On' }]) for (const [opens, closes] of [[true, true], [false, true], [true, false], [false, false]]) { const l = line(TIMES), x0 = l.at(-1)!.x, f = filmOf(l, { x: x0, w: 580 - x0 }, 10, W, H, style({ ...FOLLOWS['Film']!, ...e }), { before: true, after: true, turn: 0, opens, closes }); let a = filmAt(f, 10, 0); const near = filmAt(f, 10, 5).shot.zoom;
+    for (let t = 1 / 60; t <= 10; t += 1 / 60) { const b = filmAt(f, 10, t), z = Math.abs(Math.log(b.shot.zoom / a.shot.zoom)), d = Math.abs(b.shot.x - a.shot.x) * b.shot.zoom; assert.ok(z < 0.16 && d < 0.09, `a jump at ${t.toFixed(2)}: ${z.toFixed(3)} ${d.toFixed(3)}`); if (t > (opens ? 2 : 0.55) && t < (closes ? 8.9 : 10)) assert.ok(Math.abs(b.shot.zoom / near - 1) < 1e-6, `zoom at ${t}`); a = b; }
+    if (!('followFly' in e)) assert.equal(filmAt(f, 10, 0).shot.zoom < near * 0.75, opens); assert.equal(filmAt(f, 10, 10).shot.zoom < near * 0.9, closes); }
+  const other = filmOf(line([0, 1, 2]).map((w, i) => ({ ...w, w: 90 + 60 * i })), { x: -20, w: 510 }, 4, W, H, style(FOLLOWS['Film']!), { before: true, after: true, turn: 0 }); assert.ok(Math.abs(filmAt(other, 4, 2.5).shot.zoom / filmAt(film(TIMES, 10).f, 10, 5).shot.zoom - 1) < 1e-6, 'the next caption has the same zoom');
+  const p = planOf(words(EVEN).map((w, i) => ({ ...w, w: w.w * (i % 2 ? 1 : 0.6) })), 8, W, H, style({ followZoom: '600' }), 1, { opens: false, closes: false }), z = p.stops.map(q => q.shot.zoom); assert.ok(Math.max(...z) - Math.min(...z) < 1e-9); for (let t = 0; t <= 8; t += 0.1) assert.ok(Math.abs(lookAt(p, t, 8)!.shot.zoom - z[0]!) < 1e-9);
 });
 test('film camera: the background goes the same way, never past its edge; Still = not at all', () => {
   const { f } = film(TIMES, 10); let moved = 0;
   for (let t = 0; t <= 10 + FLIGHT; t += 0.05) { const s = filmAt(f, 10, t).shot, b = behind(f, s), room = 0.5 - 0.5 / b.zoom; assert.ok(Math.abs(b.x - 0.5) <= room + 1e-9 && b.zoom >= 1); if ((b.x - 0.5) * (s.x - f.mid) > 1e-6) moved++; assert.ok((b.x - 0.5) * (s.x - f.mid) >= -1e-9); }
   assert.ok(moved > 100); assert.deepEqual(behind({ ...f, depth: 0 }, filmAt(f, 10, 4).shot), { x: 0.5, y: 0.5, zoom: 1, angle: 0 });
-  assert.equal(film([0], 2).f.keys.length, 2, 'one word: it still pushes in');
+  assert.equal(film([0], 2).f.keys.length, 2, 'one word');
 });
 test('film camera: the same picture at every size (preview = file)', () => {
   const l = line(TIMES), x0 = l.at(-1)!.x, e = style(FOLLOWS['Film']!), near = { before: true, after: true, turn: 0 }, f = filmOf(l, { x: x0, w: 580 - x0 }, 10, W, H, e, near);
@@ -80,8 +82,9 @@ test('flying through is a choice, not the usual way', () => { for (const s of Ob
 test('no two pictures of a gliding camera count as the same: words must not stand still and then jump', async () => {
   (globalThis as { OffscreenCanvas?: unknown }).OffscreenCanvas ??= class { getContext(): object { return {}; } };
   const { motionKey } = await import('../src/render/captionDraw.ts');
-  const { f } = film(TIMES, 10); let last = '';
-  for (let t = 1; t < 8; t += 1 / 60) { const key = motionKey({ follow: filmAt(f, 10, t) } as unknown as Parameters<typeof motionKey>[0]); assert.notEqual(key, last, `at ${t}`); last = key; }
+  const { f } = film(TIMES, 10); let last = '', was = -1, moved = 0;
+  for (let t = 1; t < 8; t += 1 / 60) { const look = filmAt(f, 10, t), key = motionKey({ follow: look } as unknown as Parameters<typeof motionKey>[0]); if (Math.abs(look.shot.x - was) * look.shot.zoom * W > 0.05) { moved++; assert.notEqual(key, last, `at ${t}`); } last = key; was = look.shot.x; }
+  assert.ok(moved > 200);
 });
 test('bent line: words keep their distance, are in the picture while they are said, the camera never jumps, preview and file agree', async () => {
   const { LINE_SHAPES } = await import('../src/rules/curve.ts');

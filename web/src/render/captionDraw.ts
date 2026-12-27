@@ -202,10 +202,12 @@ export function layoutCaption(doc: ProjectDocument, c: Caption, W: number, H: nu
   const made = p.scale * (ar.num('size') / 100); // the user's own text size
   let follow: Plan | null = null;
   if (w.raw('follow') === 'On' && (timed(c) || wordCount(c) < 2) && plain.length > 0 && plain.length === starts.length) {
-    if (!film) follow = planOf(seen, length, W, H, w, made);
+    const all = spoken(doc, c.mediaId), n = all.indexOf(c), before = all[n - 1], after = all[n + 1], ayah = c.kind === CapKind.Words;
+    const opens = !before || c.start - before.end >= JOIN || !ayah || quran.starts(c), closes = !after || after.start - c.end >= JOIN || !ayah || quran.finishes(c);
+    if (!film) follow = planOf(seen, length, W, H, w, made, { opens, closes });
     else {
-      const all = spoken(doc, c.mediaId), n = all.indexOf(c), before = all[n - 1], after = all[n + 1], x0 = Math.min(...A.pieces.map(q => q.x)), x1 = Math.max(...A.pieces.map(q => q.x + q.w)), too = (x?: Caption) => !!x && filmOn(doc, x);
-      follow = { stops: [], length, first: 0, last: 0, move: w.raw('followMove'), film: filmOf(seen, { x: A.rect.x + x0, w: x1 - x0 }, length, W, H, w, { before: too(before) && c.start - before!.end < JOIN, after: too(after) && after!.start - c.end < JOIN, turn: Math.max(0, n), em: size, size: made, width: Math.min(0.98, p.width * 0.956), eye: [p.centerX, (A.rect.y + (A.rect.h - deep) / 2) / H] }) };
+      const x0 = Math.min(...A.pieces.map(q => q.x)), x1 = Math.max(...A.pieces.map(q => q.x + q.w)), too = (x?: Caption) => !!x && filmOn(doc, x);
+      follow = { stops: [], length, first: 0, last: 0, move: w.raw('followMove'), film: filmOf(seen, { x: A.rect.x + x0, w: x1 - x0 }, length, W, H, w, { before: too(before) && c.start - before!.end < JOIN, after: too(after) && after!.start - c.end < JOIN, turn: Math.max(0, n), opens, closes, em: size, size: made, width: Math.min(0.98, p.width * 0.956), eye: [p.centerX, (A.rect.y + (A.rect.h - deep) / 2) / H] }) };
     }
   }
   let says: (Block | null)[] = [];
@@ -254,8 +256,8 @@ export function filmOn(doc: ProjectDocument, c: Caption, w = new Motions(doc, c)
 /** Captions this close follow on each other without a break. */
 const JOIN = 0.12;
 export const spoken = (doc: ProjectDocument, mediaId: string): Caption[] => doc.manualCaptions.filter(x => x.mediaId === mediaId && x.kind !== CapKind.Silence).sort((a, b) => a.start - b.start);
-/** The caption the camera is still flying out of while this one already comes. */
-export function flownFrom(doc: ProjectDocument, l: Layout): Caption | null { return l.follow?.film?.joined[0] && l.follow.film.fly ? spoken(doc, l.caption.mediaId).findLast(x => x.start < l.caption.start - 1e-6) ?? null : null; }
+/** The caption the camera comes from without a break: the background goes on from there, and with `Fly through` it still flies out of it. */
+export function flownFrom(doc: ProjectDocument, l: Layout): Caption | null { return l.follow?.film?.joined[0] ? spoken(doc, l.caption.mediaId).findLast(x => x.start < l.caption.start - 1e-6) ?? null : null; }
 /** Where the translation stands while the camera is close, in heights of the canvas. */
 const LOW = 0.84;
 const at0 = (b: Block, cx: number, cy: number): void => { b.rect.x = cx - b.rect.w / 2; b.rect.y = cy - b.rect.h / 2; };

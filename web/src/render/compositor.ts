@@ -694,9 +694,9 @@ export class Compositor {
   /** The film camera at a moment of the caption, on the text and on what lies behind it. */
   private filmShot(l: Layout, at: number): CamShot { return motionOf(l, at)!.follow!.shot; }
   private backShot(doc: ProjectDocument, l: Layout, at: number, w: number, h: number): CamShot {
-    const f = l.follow!.film!, own = behind(f, this.filmShot(l, at)), was = at < FLIGHT * 1.4 ? this.left(doc, l, w, h) : null;
+    const f = l.follow!.film!, own = behind(f, this.filmShot(l, at)), over = f.fly ? FLIGHT * 1.4 : Math.min(1.5, l.follow!.length * 0.8), was = at < over ? this.left(doc, l, w, h) : null;
     if (!was?.follow?.film) return own;
-    const long = was.follow.length, k = Math.min(1, Math.max(0, at / (FLIGHT * 1.4)));
+    const long = was.follow.length, k = Math.min(1, Math.max(0, at / over));
     return between(behind(was.follow.film, this.filmShot(was, long + Math.min(at, FLIGHT))), own, k * k * (3 - 2 * k)); // one background, one movement: no jump from phrase to phrase
   }
   private captions(base: Target, input: FrameInput): Target {
@@ -720,7 +720,7 @@ export class Compositor {
       const near = (b: { reach: Rect; size: number }): Rect | null => (m ? null : { x: b.reach.x - b.size - h * 0.12, y: b.reach.y - b.size - h * 0.12, w: b.reach.w + b.size * 2 + h * 0.24, h: b.reach.h + b.size * 2 + h * 0.24 }); // shadow, line and overhanging marks
       const film = l.follow?.film, local = input.local, open = (film?.blur ?? 0) / 40; // how long the shutter is open
       if (film && local !== null) {
-        const was = local < FLIGHT ? this.left(doc, l, w, h) : null, long = was?.follow?.length ?? 0;
+        const was = l.follow!.film!.fly && local < FLIGHT ? this.left(doc, l, w, h) : null, long = was?.follow?.length ?? 0;
         if (was?.follow?.film) {
           const wm = motionOf(was, long + local);
           this.sheet(this.text.old, 'old' + this.gone.key + motionKey(wm), w, h, ctx => { drawArabic(ctx, was, wm); return true; });
