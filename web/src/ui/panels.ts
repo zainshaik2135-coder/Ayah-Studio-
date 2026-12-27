@@ -1,5 +1,7 @@
 // The settings tabs of the captions screen (style, effects, transition, word by word, templates) and the Others tool.
 // All built from the rules' own lists: a new setting or effect needs no code here.
+import { WAVE, litAt } from '../rules/wave.ts';
+import { shade } from '../render/waveDraw.ts';
 import { LINE_SHAPES } from '../rules/curve.ts';
 import { SCENE } from '../rules/footage.ts';
 import { offered } from '../media/footage.ts';
@@ -427,6 +429,10 @@ class MotionTiles {
           if (lit && name === 'Glow') { g.shadowColor = '#FFD27A'; g.shadowBlur = 16; }
           if (lit && name === 'Box') { g.save(); g.fillStyle = 'rgba(255,210,122,.45)'; g.beginPath(); g.roundRect(x - mw / 2 - 5, h * 0.16, mw + 10, h * 0.7, 9); g.fill(); g.restore(); }
           if (lit && name === 'Underline') { g.save(); g.fillStyle = '#FFD27A'; g.fillRect(x - mw / 2, h * 0.86, mw, 3); g.restore(); }
+          if (name === WAVE) { // the edge goes from right to left through both words
+            const e = { front: -w * 0.92 + w * 0.95 * Math.min(1, t / 1.7), tail: -1e9 }, soft = w * 0.28;
+            g.save(); g.fillStyle = shade(g, e, x - mw / 2, mw, true, soft, '#f4f4f5', '#2fd9e6'); g.shadowBlur = 14; g.shadowColor = litAt(e, -x, soft) > 0.5 ? '#2fd9e6' : 'rgba(255,255,255,.55)'; g.fillText(word, x, y); g.restore(); g.restore(); return;
+          }
           const k = lit ? (name === 'Grow' ? 1.18 : name === 'Pop' ? 1.08 + 0.27 * Math.max(0, Math.sin(((t % 0.8) / 0.3) * Math.PI)) * Number(t % 0.8 < 0.3) : 1) : 1;
           const lift = lit && name === 'Lift' ? -9 : lit && name === 'Bounce' ? -14 * Math.abs(Math.sin((t % 0.8) * 8)) * (1 - (t % 0.8)) : 0;
           g.translate(x, y + lift); g.scale(k, k);
@@ -522,7 +528,7 @@ const BEND: Record<string, string> = { Floor: 'How flat it lies', Dome: 'How far
 export class WordPanel extends Panel {
   private readonly moves = new MotionTiles(TRANSITIONS, o => this.choose(o));
   private readonly marks = new MotionTiles(HIGHLIGHTS, o => this.choose(o));
-  private choose(o: string): void { this.write(wordSide, o, true); this.h.play(PART[wordSide]); }
+  private choose(o: string): void { this.write(wordSide, o, true, o === WAVE); this.h.play(PART[wordSide]); }
   private readonly follows = new FollowTiles(o => this.style(o));
   /** One of the ready shapes. The first one brings all settings, from one to another the user's own settings stay. */
   private style(name: string): void {
@@ -549,7 +555,8 @@ export class WordPanel extends Panel {
       ...(meaning && info && !info.wbw ? [el('p.muted', 'This translation has no meanings for single words: its whole line stands at the bottom.')] : []),
       el('p.muted', 'How one caption changes into the next: Transition.'), el('div.pills', button('Watch', () => this.h.play('follow'), '', 'play'))));
   }
-  private write(key: string, v: string, again: boolean): void { this.edit('words/' + key, () => writeEffect(this.h.doc(), 'words', key, v, this.target), again); }
+  /** `stays`: what the wave has reached keeps its colour, as long as it is not told otherwise. */
+  private write(key: string, v: string, again: boolean, stays = false): void { this.edit('words/' + key, () => { writeEffect(this.h.doc(), 'words', key, v, this.target); if (stays) writeEffect(this.h.doc(), 'words', 'reach', 'All recited words', this.target); }, again); }
   protected build(): void {
     if (!this.follows) return;
     const e = resolveEffect(this.h.doc(), 'words', this.target), sides = choices<WordSide>([{ value: 'appear', label: 'Appear' }, { value: 'highlight', label: 'Highlight' }, { value: 'leave', label: 'Disappear' }, { value: 'follow', label: 'Follow camera' + (e.raw('follow') === 'On' ? ' \u2022' : '') }], () => wordSide, s => { wordSide = s; this.rebuild(); }, 'tabs words-tabs');
@@ -561,7 +568,7 @@ export class WordPanel extends Panel {
     }), sides, tiles.root);
     tiles.set(wordSide === 'highlight' ? 'mark' : wordSide === 'leave' ? 'out' : 'in', now);
     if (now === NONE) return;
-    const keys = wordSide === 'highlight' ? [...(usesColour(now) ? ['colour'] : []), 'reach', 'ramp', ...(usesColour(now) ? ['accents', ...(e.raw('accents') !== 'Off' ? ['accent1', 'accent2'] : [])] : []), 'number'] : [wordSide + 'Time', wordSide + 'When'];
+    const keys = wordSide === 'highlight' ? [...(usesColour(now) ? ['colour'] : []), 'reach', ...(now === WAVE ? ['waveGlow', 'waveSoft', 'waveRest'] : ['ramp']), ...(usesColour(now) ? ['accents', ...(e.raw('accents') !== 'Off' ? ['accent1', 'accent2'] : [])] : []), 'number'] : [wordSide + 'Time', wordSide + 'When'];
     this.body.append(el('section.group', ...keys.map(k => fieldRow(fieldIn(WORDS, k), e.raw(k), (v, again) => { this.write(k, v, again); if (again) play(); }))));
   }
   override tick(): void { super.tick(); if (wordSide === 'follow') { this.follows.tick(this.h.playing()); return; } (wordSide === 'highlight' ? this.marks : this.moves).tick(this.h.playing()); }

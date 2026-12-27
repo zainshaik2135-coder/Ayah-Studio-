@@ -9,6 +9,8 @@ import { ALIGN, AY_PLACE, AY_WHEN, BASMALA, BRACKETS, CAPS, NUM_PLACE, POSITION,
 import { isMoved, placeOf, thingPose } from '../rules/moves.ts';
 import { projectEnd } from '../rules/timeline.ts';
 import { ELEMENT_LABEL, elementShows, surahOf, wordLang } from '../rules/effects.ts';
+import { WAVE, edges, wayOf, type Edge, type Said } from '../rules/wave.ts';
+import { light, shade } from './waveDraw.ts';
 import { Motions, tokens, translationStarts, wordsOfTokens, type Motion, type Pose, type Side } from '../rules/motion.ts';
 import { BRACKET_FONT, COMMON, NUMBERS, fontReady, fonts, gapEm, nameFont, nameText, quran, scriptOf, translationFont, type Run } from '../quran/quran.ts';
 
@@ -20,7 +22,7 @@ interface Orn { text: string; size: number; x: number; base: number }
 /** The brackets of an item: pair, size and space (px at full size), up (px). */
 interface Wrap { left: string; right: string; size: number; gap: number; up: number; /** Middle over the base line. */ mid: number }
 interface Block { /** Everything it draws, with what stands apart from it. */ reach: Rect; /** Brackets around all of it, and a number at a place of its own. */ sides: Orn[]; free: Piece | null; rect: Rect; pieces: Piece[]; size: number; opacity: number; style: Values; rtl: boolean; spacing: number }
-export interface Layout { ar: Block; tr: Block | null; canvas: [number, number]; placement: Placement; starts: number[]; trStarts: number[]; motions: Motions; caption: Caption; /** The camera that follows the words; `says` = what the words of each stop mean. */ follow: Plan | null; says: (Block | null)[]; under: Under[]; /** The drawn words on the canvas. */ seen: { x: number; y: number; w: number; h: number }[] }
+export interface Layout { ar: Block; tr: Block | null; canvas: [number, number]; placement: Placement; starts: number[]; /** How each drawn word is said (Glow wave). */ said: Said[]; trStarts: number[]; motions: Motions; caption: Caption; /** The camera that follows the words; `says` = what the words of each stop mean. */ follow: Plan | null; says: (Block | null)[]; under: Under[]; /** The drawn words on the canvas. */ seen: { x: number; y: number; w: number; h: number }[] }
 
 const probe = new OffscreenCanvas(8, 8).getContext('2d')!;
 const SPACING = 'letterSpacing' in probe;
@@ -151,6 +153,7 @@ export function layoutCaption(doc: ProjectDocument, c: Caption, W: number, H: nu
   const line = info && tr.on('show') ? quran.line(c, info.id) : null;
   let T: Block | null = null, trStarts: number[] = [];
   const e = wordEdges(c), ends = wordEnds(c, e), starts = runs[0]?.basmala ? [0] : quran.units(c, script).map(([from]) => e[from]! - e[0]!).slice(0, words);
+  const how: Said[] = quran.units(c, script).slice(0, starts.length).map(([a, b]) => { const way = a === b ? wayOf(c.letters?.[a]) : undefined; return { end: (ends[b] ?? c.end) - e[0]!, ...(way ? { way } : {}) }; });
   if (info && line?.text) {
     const split = motions.splitsTranslation, family = translationFont(fontKey(tr.raw('font'), info.font), tr.on('bold')), regular = translationFont(fontKey(tr.raw('font'), info.font), false);
     const font = fontReady(family) ? family : fontReady(regular) ? regular : 'sans-serif', px = side * 0.042 * (p.trDetached ? p.trScale : p.scale) * (tr.num('size') / 100);
@@ -225,7 +228,7 @@ export function layoutCaption(doc: ProjectDocument, c: Caption, W: number, H: nu
     });
     if (!says.some(Boolean)) says = [];
   }
-  return { ar: A, tr: T, canvas: [W, H], placement: p, starts, trStarts, motions, caption: c, follow, says, under, seen };
+  return { ar: A, tr: T, canvas: [W, H], placement: p, starts, said: how, trStarts, motions, caption: c, follow, says, under, seen };
 }
 /** A point of a word (its middle at `cx`) on the bent line, all on the canvas; the same when the line is straight. */
 export function onCurve(c: Curve | null, cx: number, x: number, y: number): [number, number] {
@@ -292,7 +295,7 @@ function pose(ctx: Ctx, p: Pose, unit: number, cx: number, cy: number): boolean 
   }
   return true;
 }
-function glyphs(ctx: Ctx, q: Piece, b: Block, fill: string, shadow: { colour: string; blur: number; d: number; /** Only its soft shadow is seen: the letters themselves are drawn this far beside the canvas. */ away?: number } | null, u: number): void {
+function glyphs(ctx: Ctx, q: Piece, b: Block, fill: string | CanvasGradient, shadow: { colour: string; blur: number; d: number; /** Only its soft shadow is seen: the letters themselves are drawn this far beside the canvas. */ away?: number } | null, u: number): void {
   const s = b.style, spaced = b.spacing !== 0;
   const write = () => {
     ctx.font = fontOf(q.font, q.size, s.on('italic'));
@@ -362,7 +365,7 @@ export function drawFlat(ctx: Ctx, l: Layout, m: Motion | null, how: Paper): voi
  * shiver (up to 0.9 pixel, measured; no setting stops it). A picture of the word glides. It is written again when the camera is 9 % closer
  * or further away, so it stays sharp. `zoom` = how close; the shadow comes in pixels of the screen at that zoom.
  */
-function placed(ctx: Ctx, q: Piece, b: Block, fill: string, shadow: Shadow, u: number, zoom: number): void {
+function placed(ctx: Ctx, q: Piece, b: Block, fill: string | CanvasGradient, shadow: Shadow, u: number, zoom: number): void {
   const s = b.style, line = s.on('outlineOn') ? s.num('outlineWidth') * u * 2 : 0, far = shadow ? (shadow.blur * 2 + Math.abs(shadow.d)) / zoom : 0, pad = q.size * 0.6 + line + far, base = q.y + q.base;
   let x0 = q.text ? Math.min(q.x, q.tx) : Infinity, x1 = q.text ? q.x + q.w : -Infinity, y0 = q.text ? base - q.size * 1.4 : Infinity, y1 = q.text ? base + q.size * 0.9 : -Infinity;
   for (const n of q.orns) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x + n.size); y0 = Math.min(y0, n.base - n.size); y1 = Math.max(y1, n.base + n.size * 0.5); }
@@ -370,17 +373,18 @@ function placed(ctx: Ctx, q: Piece, b: Block, fill: string, shadow: Shadow, u: n
   x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
   const z = Math.min(STEP ** Math.round(Math.log(zoom * paper.fine) / Math.log(STEP)), 4096 / (x1 - x0), 4096 / (y1 - y0));
   const key = [q.text, q.font, q.size, q.x, q.tx, base, q.w, q.alpha, fill, z, shadow ? [shadow.colour, ((shadow.blur / zoom) * 1e4) | 0, ((shadow.d / zoom) * 1e4) | 0, !!shadow.away] : '', line, s.raw('outlineColor'), s.on('italic'), b.rtl, b.spacing, q.marker, ...q.orns.flatMap(n => [n.text, n.size, n.x, n.base])].join('|');
-  let t = tiles.get(key);
+  const keep = typeof fill === 'string'; // a word the edge of the wave is in is another one in every picture
+  let t = keep ? tiles.get(key) : undefined;
   if (t) tiles.delete(key);
   else {
     const canvas = new OffscreenCanvas(Math.ceil((x1 - x0) * z) + 2, Math.ceil((y1 - y0) * z) + 2), g = canvas.getContext('2d')!, whole = (v: number, from: number) => Math.round((v - from) * z) - v * z; // the letters begin on a whole pixel of it
     t = { canvas, x: whole(q.tx, x0), y: whole(base, y0) };
     g.setTransform(z, 0, 0, z, t.x - (shadow?.away ? FAR : 0), t.y);
     glyphs(g, q, b, fill, shadow && { ...shadow, blur: (shadow.blur / zoom) * z, d: (shadow.d / zoom) * z }, u);
-    held += canvas.width * canvas.height;
+    if (keep) held += canvas.width * canvas.height;
   }
-  tiles.set(key, t);
-  for (const [k, old] of tiles) { if (held <= ROOM || k === key) break; tiles.delete(k); held -= old.canvas.width * old.canvas.height; }
+  if (keep) tiles.set(key, t);
+  if (keep) for (const [k, old] of tiles) { if (held <= ROOM || k === key) break; tiles.delete(k); held -= old.canvas.width * old.canvas.height; }
   ctx.save();
   if (shadow?.away) { const m = ctx.getTransform(); ctx.setTransform(m.a, m.b, m.c, m.d, m.e + FAR, m.f); }
   ctx.imageSmoothingQuality = 'high';
@@ -388,10 +392,19 @@ function placed(ctx: Ctx, q: Piece, b: Block, fill: string, shadow: Shadow, u: n
   ctx.restore();
 }
 
+/** Its letters alone, without their outline: what shines. */
+const bareStyles = new WeakMap<Block, Block>();
+function plainOf(b: Block): Block {
+  let p = bareStyles.get(b);
+  if (!p) { const style: Values = Object.create(b.style), own = b.style.on.bind(b.style); style.on = k => k !== 'outlineOn' && own(k); bareStyles.set(b, (p = { ...b, style })); }
+  return p;
+}
 function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion | null, canvas: [number, number], look: Look | null = null, others = '', clear = false, curve: Curve | null = null): void {
   if (curve?.rows && !look) curve = null;
   const { rect: r, style: s } = b, u = canvas[1] / 640, near = look?.shot.zoom ?? 1; // shadows do not grow with the canvas: they are told
-  const write = (q: Piece, fill: string, shade: Shadow) => (look ? placed(ctx, q, b, fill, shade, u, near) : glyphs(ctx, q, b, fill, shade, u));
+  const picture = ctx; // `ctx` is the small sheet of the light for a moment
+  let lights = false;
+  const write = (q: Piece, fill: string | CanvasGradient, dark: Shadow) => (lights ? glyphs(ctx, q, plainOf(b), fill, null, u) : look ? placed(ctx, q, b, fill, dark, u, near) : glyphs(ctx, q, b, fill, dark, u));
   ctx.save();
   ctx.globalAlpha *= b.opacity;
   /** A strip along the bent line, `y` = its middle on the straight one. */
@@ -419,7 +432,7 @@ function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion
       ctx.globalAlpha = was * free;
       const say = (a: number, soft: boolean) => { if (a <= 0.004) return; ctx.save(); ctx.globalAlpha *= a; if (soft) { const t = ctx.getTransform(); ctx.setTransform(t.a, t.b, t.c, t.d, t.e - FAR, t.f); } draw(soft); ctx.restore(); };
       if (q <= 0.004 || others === 'Normal' || !others) say(1, false);
-      else { say(others === 'Dimmed' ? 1 - 0.74 * q : 1 - q, false); if (others === 'Blurred') say(0.6 * q, true); }
+      else { say(others === 'Dimmed' ? 1 - 0.74 * q : 1 - q, false); if (others === 'Blurred' && !lights) say(0.6 * q, true); }
       ctx.globalAlpha = was;
     };
     const gone = look ? look.on : 0;
@@ -434,6 +447,10 @@ function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion
     const beside = (q: Piece, fill: string) => aside(gone, soft => { ctx.save(); if (curve && q !== b.free) onto(ctx, curve, q.orns.length ? q.orns[0]!.x + q.orns[0]!.size / 4 : q.x + q.w / 2, r.x, r.y); write(q, fill, soft ? { colour: fill, blur: b.size * 0.16 * near, d: 0, away: FAR } : shadow); ctx.restore(); }, q.y + q.h / 2);
     for (const orns of curve ? b.sides.map(n => [n]) : b.sides.length ? [b.sides] : []) beside({ ...b.pieces[0]!, text: '', orns, marker: true, alpha: s.num('ayOpacity') / 100 }, s.on('ayColorOn') ? s.raw('ayColor') : s.raw('color'));
     if (b.free) beside(b.free, b.free.colour);
+    const wave = side?.wave, soft = wave ? Math.max(0.05, wave.soft) * 4 * b.size : 0;
+    let edge: Edge[] = [];
+    if (wave) { let k = -1; edge = edges(b.pieces.map(q => { if (!q.marker) k++; return { line: q.line, x: q.x, w: q.w, turn: q.marker && !wave.number ? -1 : wave.turns[Math.min(Math.max(0, k), n - 1)]! }; }), wave, b.rtl, soft); }
+    const letters = () => {
     let word = -1; // a riwayah may end an ayah between two words: that number goes with the word before it
     b.pieces.forEach((q, piece) => {
       if (!q.marker) word++;
@@ -461,12 +478,21 @@ function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion
             ctx.fillRect(mid - half, q.y + q.h - thick, half * 2, thick);
           }
         }
+        if (wave) {
+          const fill = shade(ctx, edge[piece]!, q.x, q.w, b.rtl, soft, q.colour, colour || q.colour, lights ? wave.rest : 1);
+          aside(gone * (1 - (look?.lit[Math.min(i, look.lit.length - 1)] ?? 1)), blurred => write(q, fill, blurred ? { colour: q.colour, blur: b.size * 0.16 * near, d: 0, away: FAR } : wave.glow > 0 ? null : shadow), q.y + q.h / 2, q.x + q.w / 2); // light instead of a shadow, as with `Glow`
+          ctx.restore();
+          return;
+        }
         const fill = mark > 0 && kind === 'Colour' ? mix(q.colour, colour, mark) : mark > 0 && kind === 'Glow' ? mix(q.colour, colour, mark * 0.5) : q.colour;
         if (look?.hold?.glow && look.hold.word === i && look.hold.k > 0.01) { ctx.save(); ctx.globalAlpha *= Math.min(1, look.hold.k); write(q, fill, { colour: fill, blur: b.size * 0.42 * near, d: 0 }); ctx.restore(); }
         aside(gone * (1 - (look?.lit[Math.min(i, look.lit.length - 1)] ?? 1)), soft => write(q, fill, soft ? { colour: fill, blur: b.size * 0.16 * near, d: 0, away: FAR } : mark > 0 && kind === 'Glow' ? { colour: rgba(colour, mark), blur: b.size * 0.5 * near, d: 0 } : shadow), q.y + q.h / 2, q.x + q.w / 2);
       }
       ctx.restore();
     });
+    };
+    if (wave && wave.glow > 0 && !paper.bare) { const faint = ctx.globalAlpha; light(picture, b.size, (wave.glow * (side === m?.tr ? 0.4 : 1)) / (1 + Math.max(...b.pieces.map(q => q.line))) ** 0.6, g => /* rows close together light each other */ { ctx = g; g.globalAlpha = faint; lights = true; try { letters(); } finally { ctx = picture; lights = false; } }); }
+    letters();
   }
   ctx.restore();
 }
@@ -474,7 +500,7 @@ function drawBlock(ctx: Ctx, b: Block, whole: Pose, side: Side | null, m: Motion
 /** local = seconds since the caption's start; null = at rest. Equal keys = the same picture. */
 export function motionOf(l: Layout, local: number | null): Motion | null {
   if (local === null || !(l.motions.any || l.follow)) return null;
-  const m = l.motions.at(local, l.caption.end - l.caption.start, l.starts, l.trStarts), look = l.follow && lookAt(l.follow, local, l.starts.length);
+  const m = l.motions.at(local, l.caption.end - l.caption.start, l.starts, l.trStarts, l.said), look = l.follow && lookAt(l.follow, local, l.starts.length);
   if (l.follow?.film?.fly && (local < (l.caption.end - l.caption.start) / 2 ? l.follow.film.joined[0] : l.follow.film.joined[1])) m.arabic = REST_POSE; // it flies instead
   if (look) m.follow = l.follow!.film || l.motions.words.raw('followOthers') !== 'Come when recited' ? look : { ...look, lit: look.lit.map((v, i) => (i < l.follow!.stops[look.stop]!.from ? 1 : v)) };
   return m;

@@ -10,6 +10,7 @@ import {
 import { cho, col, look, normalize, num, styleFrom, Values, type Field } from './style.ts';
 import { placeAll } from './captions.ts';
 import { nearShape, ratioOf } from './timeline.ts';
+import { WAVE } from './wave.ts';
 import { clipEnd, findMedia } from '../model/document.ts';
 import { NODE_EFFECTS } from '../generated/nodeEffects.ts';
 import { NATURE_EFFECTS } from './natureEffects.ts';
@@ -98,8 +99,8 @@ export const EFFECTS: readonly EffectDef[] = LIST.map(d => (d.section === 'text'
 export const NONE = 'None';
 export const TRANSITIONS = [NONE, 'Fade', 'Appear', 'Slide up', 'Slide down', 'Slide left', 'Slide right', 'Zoom in', 'Zoom out', 'Pop', 'Bounce',
   'Elastic', 'Spin', 'Swing', 'Roll', 'Flip', 'Unfold', 'Stretch', 'Flicker', 'Soft zoom', 'Settle'] as const;
-export const HIGHLIGHTS = [NONE, 'Colour', 'Box', 'Underline', 'Glow', 'Grow', 'Pop', 'Lift', 'Bounce', 'Swing', 'Dim others', 'Only this word'] as const;
-export const usesColour = (h: string): boolean => h === 'Colour' || h === 'Box' || h === 'Underline' || h === 'Glow';
+export const HIGHLIGHTS = [NONE, WAVE, 'Colour', 'Box', 'Underline', 'Glow', 'Grow', 'Pop', 'Lift', 'Bounce', 'Swing', 'Dim others', 'Only this word'] as const;
+export const usesColour = (h: string): boolean => h === 'Colour' || h === 'Box' || h === 'Underline' || h === 'Glow' || h === WAVE;
 const secs = (key: string, def: number, min = 0.1, label = 'Duration'): Field => num(key, label, M, def, min, 2, 0.05, ' s');
 const setting = (type: string, label: string, ...fields: Field[]): EffectDef =>
   ({ type, label, group: '', fields, section: 'text', slot: 0, moves: false, sample: {}, pass: -1, node: false });
@@ -107,6 +108,7 @@ export const TRANSITION = setting('transition', 'Transition', cho('in', 'In', M,
 export const WORDS = setting('words', 'Word by word', cho('appear', 'Appear', M, TRANSITIONS, 0), secs('appearTime', 0.3), cho('appearWhen', 'Timing', M, ['As recited', 'One by one'], 0),
   cho('highlight', 'Highlight', M, HIGHLIGHTS, 0), colour('#FFD27A', 'Colour', 'colour'), cho('reach', 'Highlighted', M, ['Current word', 'All recited words'], 0),
   secs('ramp', 0.12, 0.05, 'Light up time'), cho('accents', 'Key word colours', M, ['Off', 'Every other word'], 0), colour('#39FF14', 'Key colour 1', 'accent1'), colour('#D4F03C', 'Key colour 2', 'accent2'),
+  pct('waveGlow', 'Glow', 100, 0, 200), pct('waveSoft', 'Soft edge', 50, 5, 100), pct('waveRest', 'Other words glow', 60, 0, 100), // Glow wave (rules/wave.ts)
   cho('leave', 'Disappear', M, TRANSITIONS, 0), secs('leaveTime', 0.3), cho('leaveWhen', 'Timing', M, ['After each word', 'One by one'], 0),
   onAr, cho('translation', 'Translation', M, OFF_ON, 0), cho('number', 'Ayah number', M, OFF_ON, 1),
   // Follow camera (rules/follow.ts)

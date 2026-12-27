@@ -4,6 +4,7 @@ import type { Caption, ProjectDocument } from '../model/document.ts';
 import { NONE, TOGETHER, resolveEffect, usesColour, type Effect } from './effects.ts';
 import type { Look } from './follow.ts';
 import { clamp } from './timeline.ts';
+import { WAVE, waveAt, type Said, type Wave } from './wave.ts';
 
 /** Moves are in the piece's own unit (a word: its font size). Angle in degrees. */
 export interface Pose { alpha: number; x: number; y: number; sx: number; sy: number; angle: number }
@@ -72,7 +73,7 @@ function oneByOne(time: number, i: number, n: number, len: number): [number, num
 }
 
 const on = (e: Effect, key: string): boolean => e.raw(key) !== NONE && e.raw(key) !== '';
-export interface Side { poses: Pose[]; marks: number[]; colours: string[]; /** Belongs to the same recited word as the next piece. */ joined: boolean[] }
+export interface Side { poses: Pose[]; marks: number[]; colours: string[]; /** Belongs to the same recited word as the next piece. */ joined: boolean[]; /** Glow wave: where its edge is. */ wave?: Wave }
 export interface Motion { arabic: Pose; translation: Pose; ar: Side; tr: Side; sign: Pose; signMark: number; signColour: string; highlight: string; moving: boolean; /** Where the follow camera is. */ follow?: Look }
 
 export class Motions {
@@ -87,12 +88,13 @@ export class Motions {
     return w.raw('accents') !== 'Off' && i % 2 === 1 ? w.raw(Math.floor(i / 2) % 2 === 0 ? 'accent1' : 'accent2') : w.raw('colour');
   }
   /** local = seconds since the caption's start; starts = when each drawn piece is recited. The ayah number moves and lights up as one with the last word. */
-  at(local: number, length: number, starts: readonly number[], trStarts: readonly number[]): Motion {
+  at(local: number, length: number, starts: readonly number[], trStarts: readonly number[], said?: readonly Said[]): Motion {
     const s = this.transition, w = this.words, anyWords = this.wordsOn;
     const ar = this.side(anyWords && w.raw('arabic') !== 'Off' ? starts : [], local, length);
     const tr = this.side(anyWords && w.raw('translation') !== 'Off' ? trStarts : [], local, length);
     ar.colours = ar.poses.map((_, i) => this.colour(i));
     tr.colours = tr.poses.map((_, i) => { const k = starts.findIndex(x => Math.abs(x - trStarts[i]!) < 1e-6); return k >= 0 ? this.colour(k) : w.raw('colour'); });
+    if (w.raw('highlight') === WAVE) for (const [side, at, how] of [[ar, starts, said], [tr, trStarts, undefined]] as const) if (side.poses.length) { const e = waveAt(at, how, local, length); side.wave = { ...e, tail: w.raw('reach') === 'All recited words' ? 0 : e.tail, number: w.raw('number') !== 'Off', soft: w.num('waveSoft') / 100, glow: w.num('waveGlow') / 100, rest: w.num('waveRest') / 100 }; }
     const last = ar.poses.length - 1, number = w.raw('number') !== 'Off';
     const m: Motion = {
       arabic: rest(), translation: rest(), ar, tr, highlight: w.raw('highlight'), moving: this.any,
