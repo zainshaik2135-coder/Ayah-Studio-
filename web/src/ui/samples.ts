@@ -4,7 +4,6 @@ import { CAMERA, Effect, STICKERS, effectDef, newElement, sampleEffect, surahOf 
 import { CAMERAS, cameraAt } from '../rules/moves.ts';
 import { drawElement } from '../render/captionDraw.ts';
 import type { FrameInput } from '../render/compositor.ts';
-import { offered } from '../media/footage.ts';
 import { el } from './kit.ts';
 
 export type Pic = Pick<FrameInput, 'picture' | 'pictureSize' | 'serial' | 'back'> | null;
@@ -58,7 +57,7 @@ export class Samples {
   private readonly h: SampleHost;
   private seen = '';
   private last = 0;
-  constructor(h: SampleHost, add: { thing(kind: ProjectElement['kind'], sticker?: (typeof STICKERS)[number]): void; frame(): void; camera(): void; footage(): void }) {
+  constructor(h: SampleHost, add: { thing(kind: ProjectElement['kind'], sticker?: (typeof STICKERS)[number]): void; frame(): void; camera(): void }) {
     this.h = h;
     const kind = (label: string, look: Partial<ProjectElement> & { kind: ProjectElement['kind'] }) => this.box(label, g => thing(g, h, look), () => add.thing(look.kind));
     kind('Surah', { kind: 'surah' });
@@ -69,11 +68,6 @@ export class Samples {
     for (const s of STICKERS) this.box(s.name, g => thing(g, h, { ...s.look, kind: 'logo', mediaAssetId: s.id }), () => add.thing('logo', s));
     this.box('New frame', g => frame(g, h.picture()), () => add.frame());
     this.box('Camera', g => { backdrop(g, h.picture(), 0, 0, W, H); g.strokeStyle = '#fff'; g.lineWidth = 3; g.setLineDash([7, 5]); g.strokeRect(W * 0.3, H * 0.28, W * 0.4, H * 0.4); g.setLineDash([]); g.beginPath(); for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) { g.moveTo(W * (0.06 + 0.88 * x), H * (0.08 + 0.84 * y)); g.lineTo(W * (0.25 + 0.5 * x), H * (0.24 + 0.48 * y)); } g.stroke(); return true; }, () => add.camera());
-    if (offered) this.box('Footage', g => { // three clips after one another
-      ['#5d7f93', '#c9a677', '#6b8f6e'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.roundRect(12 + i * 49, 24, 46, 56, 5); g.fill(); });
-      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(W / 2 - 8, H / 2 - 11); g.lineTo(W / 2 + 12, H / 2); g.lineTo(W / 2 - 8, H / 2 + 11); g.fill();
-      return true;
-    }, () => add.footage());
     this.tick();
   }
   private box(label: string, draw: (g: Ctx) => boolean, act: () => void): void {

@@ -110,8 +110,25 @@ export interface ProjectElement {
   layer?: number;
 }
 
-/** Web only (rules/footage.ts): stock footage behind the text. picks = clips chosen for a scene; cuts = the changes set by hand, null = they follow the ayahs. */
-export interface Footage { set: string; every: number; soft: boolean; picks: Record<string, string>; cuts: { at: number; clip: string }[] | null; /** Media ids. */ own: string[]; /** The template that brought it. */ made?: string }
+/** Web only (rules/footage.ts): how a stock clip shows. What is not there is as usual; `Footage.look` = all clips, `Hand.look` = one. */
+export interface ClipLook {
+  /** Second of the clip it starts at (one clip only). */ from?: number; speed?: number;
+  /** The picture: size, and where it stands, -1..1 of the room there is. */ zoom?: number; x?: number; y?: number;
+  /** %. */ dark?: number; bright?: number; contrast?: number; colour?: number; warm?: number;
+  /** How it comes in, and for how many seconds. */ change?: string; length?: number;
+}
+/** What the user did to one clip, by the clip's key. at = its own start; a key with `x` = a clip added by hand. */
+export interface Hand { at?: number; gone?: true; clip?: string; look?: ClipLook; locked?: true }
+/** Web only: stock clips behind the text. every = ayahs per clip, 0 = every caption, -1 = every `seconds`, -2 = never. */
+export interface Footage { set: string; every: number; seconds: number; /** Another number = another order of the clips. */ seed: number; look: ClipLook; hand: Record<string, Hand>; /** Media ids. */ own: string[]; /** The template that brought it. */ made?: string }
+/** The first form of it (2026-12-26): `soft`, `picks`, `cuts`. */
+export function openFootage(raw: unknown): Footage | null {
+  const f = raw as (Footage & { soft?: boolean; picks?: Record<string, string>; cuts?: { at: number; clip: string }[] | null }) | null | undefined;
+  if (!f || f.hand) return f ?? null;
+  const { soft, picks, cuts, ...rest } = f, hand: Record<string, Hand> = {};
+  if (cuts) cuts.forEach((c, i) => { hand[i ? 'xold' + i : 's#0'] = i ? { at: c.at, clip: c.clip } : { clip: c.clip }; }); else for (const [k, clip] of Object.entries(picks ?? {})) hand[k] = { clip };
+  return { ...rest, every: cuts ? -2 : f.every, seconds: 6, seed: 0, look: { change: soft === false ? '' : 'melt' }, hand };
+}
 /** Web only: how the user left a template, for when it is chosen again. */
 export interface TemplateLook {
   id: string; captionLook: CaptionLook; captionPlacement: Placement; overlays: OverlayEffect[]; elements: ProjectElement[];
@@ -203,6 +220,8 @@ export function openDocument(raw: unknown): ProjectDocument {
   doc.manualCaptions = doc.manualCaptions.map(c => ({ ...newCaption(), ...c }));
   doc.tapTakes = doc.tapTakes.map(t => ({ ...newTake(t.mediaId), ...t }));
   if (doc.schemaVersion < 4 && !(doc.captionScript > 0)) doc.captionScript = DEFAULT_SCRIPT;
+  doc.footage = openFootage(doc.footage);
+  for (const l of doc.templateLooks) if (l.footage) l.footage = openFootage(l.footage);
   doc.schemaVersion = SCHEMA_VERSION;
   return doc;
 }

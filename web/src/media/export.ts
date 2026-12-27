@@ -1,7 +1,7 @@
 // MP4 export on the user's own device: every frame drawn by the same Compositor as the preview, encoded by the browser
 // (WebCodecs). Real progress, real failures: a file is only offered when it is finished.
 import { allClips, paint, type Layer } from './footage.ts';
-import { clipLength, scenesOf, showing, type Shot } from '../rules/footage.ts';
+import { MINE, clipLength, isStill, scenesOf, showing, type Shot } from '../rules/footage.ts';
 import {
   AudioBufferSink, AudioSample, AudioSampleSource, BufferTarget, CanvasSink, CanvasSource, Mp4OutputFormat, Output, VideoSampleSink, canEncodeAudio,
   getFirstEncodableVideoCodec, type Input, type InputVideoTrack, type VideoSample,
@@ -203,12 +203,13 @@ export async function exportVideo(live: ProjectDocument, lib: Library, o: Export
     let melted = '';
     const shotOf = async (s: Shot | null): Promise<Layer | null> => {
       if (!s) return null;
-      const key = `scene${s.scene}/${s.round}`;
+      if (isStill(doc, s.clip)) { const p = lib.still(s.clip.slice(MINE.length)); return p && { source: p as CanvasImageSource, w: p.width, h: p.height, look: s.look }; }
+      const key = 'scene' + s.id;
       let v = videos.get(key);
-      if (!v) { const len = clipLength(doc, s.clip); v = new ClipFrames({ id: key, mediaAssetId: '', sourceIn: 0, sourceOut: len, timelineStart: 0, layerIndex: 0, volume: 0, muted: true, transition: '', transitionLength: 0 }); videos.set(key, v); await v.open(stock.get(s.clip)!, 'a background clip'); }
+      if (!v) { const len = clipLength(doc, s.clip); v = new ClipFrames({ id: key, mediaAssetId: '', sourceIn: s.at, sourceOut: len, timelineStart: 0, layerIndex: 0, volume: 0, muted: true, transition: '', transitionLength: 0 }); videos.set(key, v); await v.open(stock.get(s.clip)!, 'a background clip'); }
       const r = await v.at(s.at);
       if (r.fresh) serial++;
-      return r.source ? { source: r.source as CanvasImageSource, w: v.size[0], h: v.size[1] } : null;
+      return r.source ? { source: r.source as CanvasImageSource, w: v.size[0], h: v.size[1], look: s.look } : null;
     };
     for (let i = 0; i < total; i++) {
       stop();
@@ -223,11 +224,11 @@ export async function exportVideo(live: ProjectDocument, lib: Library, o: Export
         size = v.size;
       };
       if (sheet) {
-        const s = showing(doc, scenes, time), live = [s.now, s.under].map(x => x && `scene${x.scene}/${x.round}`);
+        const s = showing(doc, scenes, time), live = [s.now, s.under].map(x => x && 'scene' + x.id);
         for (const [key, v] of videos) if (key.startsWith('scene') && !live.includes(key)) { v.close(); videos.delete(key); }
         if (!hidden) {
-          const under = await shotOf(s.under), over = await shotOf(s.now), at = [serial, s.mix, s.now?.scene].join();
-          if (at !== melted) { melted = at; serial++; melted = [serial, s.mix, s.now?.scene].join(); paint(sheet, under, over, s.mix); }
+          const under = await shotOf(s.under), over = await shotOf(s.now), at = [serial, s.mix, s.now?.id].join();
+          if (at !== melted) { melted = at; serial++; melted = [serial, s.mix, s.now?.id].join(); paint(sheet, under, over, s.mix, s.change); }
           picture = sheet.canvas; size = [w, h];
         }
       } else if (hidden) { /* nothing of the video can be seen: it is not even read */ }

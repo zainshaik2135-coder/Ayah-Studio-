@@ -16,7 +16,7 @@ const FONT = '"inter-regular", system-ui, sans-serif';
 export interface Drag { move(time: number, y: number, x: number): void; end(commit: boolean): void; scroll?: boolean }
 /** The surah name, reciter, own texts, logos and effects: blocks in layers of their own (row 0 = the top one = in
  *  front), on both timelines. end -1 = to the end. */
-export interface Thing { id: string; start: number; end: number; name: string; icon: IconName; effect: boolean; row: number; /** The moments of its own points. */ marks?: readonly number[] }
+export interface Thing { id: string; start: number; end: number; name: string; icon: IconName; effect: boolean; row: number; /** The moments of its own points. */ marks?: readonly number[]; /** A stock clip: these lie without holes and change places. */ clip?: boolean; poster?: string; /** The template brought it. */ made?: boolean }
 export interface Things {
   things(): readonly Thing[]; /** The project's end. */ last(): number;
   thing(): string | null; pickThing(id: string | null): void; trimThing(id: string, edge: Edge): Drag | null;
@@ -232,7 +232,8 @@ abstract class TimeCanvas {
       if (part !== 'lying') blocks.push({ e: { ...held, start: q.x, end: q.x + this.lengthOf(h, held) }, ghost: true, row: clamp(q.y, -0.8, rowCount(list) - 0.2), dx: 0 });
     }
     for (const { e, ghost, row: at, dx } of blocks) {
-      const a = this.x(e.start + shift) + dx, b = this.x((e.end < 0 ? Math.max(h.last(), e.start + 0.5) : e.end) + shift) + dx, top = y + at * row, w = Math.max(3, b - a - 1), lit = e.id === on, left = a + 7;
+      const a = this.x(e.start + shift) + dx, b = this.x((e.end < 0 ? Math.max(h.last(), e.start + 0.5) : e.end) + shift) + dx, top = y + at * row, w = Math.max(3, b - a - 1), lit = e.id === on;
+      let left = a + 7;
       if (a > this.w + 20 || b < -20) continue;
       g.save();
       g.globalAlpha *= ghost ? 0.85 : 1;
@@ -244,10 +245,13 @@ abstract class TimeCanvas {
       g.clip();
       const px = Math.min(12, tall * 0.62);
       if (px > 4) {
+        const pic = e.poster ? this.poster(e.poster) : null, wide = pic ? Math.min(w, (tall * pic.naturalWidth) / pic.naturalHeight) : 0;
+        if (pic) { g.drawImage(pic, 0, 0, (pic.naturalWidth * wide * pic.naturalHeight) / (tall * pic.naturalWidth), pic.naturalHeight, a, top, wide, tall); left = a + wide + 6; }
         this.icon(g, e.icon, left, top + (tall - px) / 2, px, C.text);
         g.fillStyle = C.text; g.font = `${Math.min(11, px)}px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
         g.fillText(e.name, left + px + 6, top + tall / 2 + 0.5);
       }
+      if (e.made && w > 14 && tall > 8) { g.beginPath(); g.arc(a + w - 7, top + 7, 2.5, 0, 7); g.fillStyle = C.head; g.fill(); g.beginPath(); g.roundRect(a, top, w, tall, Math.min(6, tall / 3)); }
       g.restore();
       if (e.marks?.length && tall > 8) { // the points of its way
         const d = Math.min(4.5, tall / 4);
@@ -257,6 +261,12 @@ abstract class TimeCanvas {
       if (lit) { g.strokeStyle = C.text; g.lineWidth = 2; g.stroke(); if (!q) this.grips(g, a, a + w, top, tall); }
       g.restore();
     }
+  }
+  private readonly posters = new Map<string, HTMLImageElement>();
+  private poster(url: string): HTMLImageElement | null {
+    let i = this.posters.get(url);
+    if (!i) { i = new Image(); i.onload = () => { this.dirty = true; }; i.src = url; this.posters.set(url, i); }
+    return i.complete && i.naturalWidth ? i : null;
   }
   /** The place something held lands in. */
   protected slot(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
@@ -278,6 +288,11 @@ abstract class TimeCanvas {
       scroll: true,
       move: (t, y) => {
         const list = h.things(), n = rowCount(list), last = h.last(), long = this.lengthOf(h, e), by = t - shift - grab - e.start, to = e.start + (Math.abs(by * this.pps) < STILL ? 0 : by), at = rowAt(y);
+        if (e.clip) { // it takes the place of the clip under the pointer
+          const under = list.filter(o => o.clip).find(o => t - shift < o.end) ?? e, o = Math.abs(by * this.pps) < STILL ? e : under;
+          this.lifted = { id: e.id, start: o.start, end: o.end, row: e.row, fresh: false, x: e.start + by, y: at - deep };
+          return;
+        }
         const start = clamp(to, 0, Math.max(0, last - (e.end < 0 ? 0.2 : long))), end = e.end >= 0 ? start + long : to < 0 ? Math.max(0.2, last + to) : -1, until = end < 0 ? Infinity : end;
         const land = landing(at, n, e.row, !list.some(o => o.id !== e.id && o.row === e.row), row => list.some(o => o.id !== e.id && o.row === row && start < o.start + this.lengthOf(h, o) - 1e-6 && o.start < until - 1e-6));
         this.lifted = { id: e.id, start, end, ...land, x: e.start + by, y: at - deep };
@@ -286,7 +301,7 @@ abstract class TimeCanvas {
         const q = this.lifted;
         this.lifted = null;
         if (!q) return;
-        this.glideFrom(e.id, q.y, (q.x - (ok ? q.start : e.start)) * this.pps);
+        if (!e.clip || !ok) this.glideFrom(e.id, q.y, (q.x - (ok ? q.start : e.start)) * this.pps);
         if (!ok) return;
         if (!q.fresh && q.row === e.row && q.start === e.start && q.end === e.end) h.pickThing(e.id); /* a slow click */ else h.moveThing(e.id, q.start, q.end, q.row, q.fresh);
       },

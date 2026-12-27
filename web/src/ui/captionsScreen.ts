@@ -5,17 +5,17 @@ import { CaptionSession, ClipMap, Grouping, captionsFrom, captionsOf, placeAll, 
 import { look, resolveStyle } from '../rules/style.ts';
 import { Motions, demo, framePose, type Part, type Pose } from '../rules/motion.ts';
 import { clock } from '../rules/timeline.ts';
-import { SCENE, sceneAt, scenesOf } from '../rules/footage.ts';
 import { quran, scriptOf } from '../quran/quran.ts';
 import type { Layout } from '../render/captionDraw.ts';
 import type { Editor } from './editor.ts';
 import { button, choices, confirmBox, el, iconButton, notice, pickList, setIcon, setSlider, setText, show, sizeBox, slider, toast, type IconName } from './kit.ts';
 import { EffectsPanel, Panel, StylePanel, TemplatePanel, TransitionPanel, WordPanel, type PanelHost } from './panels.ts';
 import { aiCaptions, type AiResult } from './aiCaptions.ts';
+import { ClipPanel } from './clipPanel.ts';
 import { TapPanel } from './tapPanel.ts';
 import { CaptionTimeline, zoomButtons } from './timelines.ts';
 
-type Tab = 'captions' | 'style' | 'effects' | 'transition' | 'words' | 'templates';
+type Tab = 'captions' | 'style' | 'effects' | 'transition' | 'words' | 'templates' | /** No tab of its own: picking a stock clip opens it. */ 'clip';
 /** What Nano says about the words of a caption: why to listen again, and madds held longer than two counts, as the Nano checker shows them. */
 const WHY: Record<string, (x: string) => string> = { heard: x => `Nano wrote \u201c${x}\u201d here.`, silent: () => 'Nano wrote no word at this moment.', guessed: () => 'Its time is a guess.', short: () => 'It is very short.', stretch: () => 'Its stretch was measured much longer or shorter than the rule.' };
 function noteLines(c: Caption): string[] {
@@ -43,7 +43,7 @@ export class CaptionsScreen {
   private readonly ed: Editor;
   private readonly host: PanelHost;
   private readonly tabs: ReturnType<typeof choices<Tab>>;
-  private readonly panels: Record<Exclude<Tab, 'captions'>, StylePanel | EffectsPanel | TransitionPanel | WordPanel | TemplatePanel>;
+  private readonly panels: Record<Exclude<Tab, 'captions'>, StylePanel | EffectsPanel | TransitionPanel | WordPanel | TemplatePanel | ClipPanel>;
   private tap: TapPanel | null = null;
   private take: TapTake | null;
   private tapping: boolean;
@@ -83,7 +83,7 @@ export class CaptionsScreen {
     this.groupSize = Grouping.sizeOf(quran.text, this.session.captions);
     this.host = {
       doc: () => ed.doc, current: () => this.current(), mark: () => { this.session.mark(); this.refreshHistory(); }, edited: () => this.edited(),
-      play: p => this.showPart(p), clientLook: () => void ed.clientLook(), playing: () => ed.player.playing, layout: () => ed.layout, place: (p, all) => this.place(p, all), picture: () => ed.rawPicture(), pickColour: d => ed.pickColour(d), elements: ed.thingHost, effectChosen: t => ed.effectChosen(t), openPart: p => this.openPart(p),
+      play: p => this.showPart(p), clientLook: () => void ed.clientLook(), playing: () => ed.player.playing, layout: () => ed.layout, place: (p, all) => this.place(p, all), picture: () => ed.rawPicture(), pickColour: d => ed.pickColour(d), elements: ed.thingHost, effectChosen: t => ed.effectChosen(t),
     };
     this.timeline = new CaptionTimeline({
       time: () => this.now, from: () => this.map.from, to: () => this.map.to, begin: () => ed.beginScrub(), scrub: t => ed.scrubTo(this.map.toTimeline(this.map.clamp(t))), done: () => { ed.endScrub(); this.moved(); },
@@ -103,14 +103,14 @@ export class CaptionsScreen {
     for (const k of ['pointerup', 'pointercancel']) this.bar.addEventListener(k, () => ed.endScrub()); // pressed but not moved: no change is told
     this.bar.addEventListener('change', () => { ed.endScrub(); this.moved(); });
     this.tabs = choices<Tab>(TABS, () => tab, t => this.setTab(t), 'segments icons');
-    this.panels = { style: new StylePanel(this.host), effects: new EffectsPanel(this.host), transition: new TransitionPanel(this.host), words: new WordPanel(this.host), templates: new TemplatePanel(this.host) };
+    this.panels = { style: new StylePanel(this.host), effects: new EffectsPanel(this.host), transition: new TransitionPanel(this.host), words: new WordPanel(this.host), templates: new TemplatePanel(this.host), clip: new ClipPanel(ed.clipHost) };
     this.extra.append(this.undoB, this.redoB);
     this.modes.append(this.tabs, el('span.grow'), this.extra);
     this.groups.append(el('div.nav', button('Words', () => this.showWords(true), '', 'back'), button('AI captions', () => this.ai(), '', 'spark'), this.checkB, el('span.grow'), this.undoC, this.redoC, this.deleteB), this.size, this.list);
     this.root.append(el('div.transport', this.play, iconButton('Back 3 seconds', 'rewind', () => this.seek(this.now - 3, true), 'round'), this.bar, this.time, this.speedB), this.modes, this.content);
     if (this.tapping) this.makeTap();
     this.ownTaps = !!this.take && Grouping.fingerprint(this.session.inClip) === this.take.added;
-    this.setTab(tab);
+    this.setTab(tab === 'clip' ? 'templates' : tab);
     const last = this.session.captions.at(-1);
     this.seek(this.tapping ? this.tap!.resumeAt : last ? last.end : map.from, false, false);
     if (this.tapping) this.tap!.findOnce();
@@ -142,15 +142,9 @@ export class CaptionsScreen {
   openOthers(): void { if (this.ed.player.playing) this.ed.player.pause(); this.setTab('style'); (this.panels.style as StylePanel).openOthers(); }
   /** The settings of the effect that was picked. */
   openEffect(): void { if (this.ed.player.playing) this.ed.player.pause(); this.setTab('effects'); }
-  /** A part of the template: its own section, with its settings at the top. */
-  private openPart(part: string): void {
-    if (['arabic', 'translation', 'transition'].includes(part)) this.ed.thingHost.select(null);
-    if (part === 'transition') { this.setTab('transition'); return; }
-    if (part === 'arabic' || part === 'translation') { (this.panels.style as StylePanel).only(part); this.setTab('style'); return; }
-    this.ed.pickThing(part.startsWith(SCENE) ? SCENE + sceneAt(scenesOf(this.ed.doc), this.ed.player.time) : part);
-    const body = this.content.querySelector<HTMLElement>('.panel-body'), head = body?.querySelector('.part-head');
-    if (body && head) body.scrollTop += head.getBoundingClientRect().top - body.getBoundingClientRect().top - 2;
-  }
+  get effectsPanel(): EffectsPanel { return this.panels.effects as EffectsPanel; }
+  /** The stock clip that was picked, or the library. */
+  openClip(): void { if (this.ed.player.playing) this.ed.player.pause(); this.setTab('clip'); }
   newGesture(): void { this.burst.key = ''; }
   /** An edit of a text or logo: part of this screen's undo. */
   editThing(key: string, change: () => void): void {
@@ -338,7 +332,7 @@ export class CaptionsScreen {
     this.root.dataset['tab'] = this.timelineBox.dataset['tab'] = t;
     show(this.extra, t !== 'captions');
     if (t === 'captions') { this.content.replaceChildren(this.tapping ? this.tap!.root : this.groups); if (!this.tapping) this.fillList(); }
-    else { const p = this.panels[t]; this.content.replaceChildren(p.root); if (p instanceof Panel) p.rebuild(); else if (p instanceof TemplatePanel) p.show(); }
+    else { const p = this.panels[t]; this.content.replaceChildren(p.root); if (p instanceof Panel) p.rebuild(); else if (p instanceof TemplatePanel || p instanceof ClipPanel) p.show(); }
     this.refreshHistory();
     this.timeline.dirty = true;
     this.ed.relayout();

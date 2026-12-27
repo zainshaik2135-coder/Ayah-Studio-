@@ -26,12 +26,13 @@ def make(x):
     os.replace(f'{wide}.part', wide); os.replace(f'{tall}.part', tall)
     print(i, round((wide.stat().st_size + tall.stat().st_size) / 1e6, 1), 'MB', flush=True)
 
+words = lambda t: ', '.join([w.strip().lower() for w in t.split(',') if w.strip()][:14])  # what the library's search looks through
 OUT.mkdir(parents=True, exist_ok=True)
 items = [x for x in json.loads((HOME / 'chosen.json').read_text('utf-8')) if x['id'] not in DROP]
 for x in items:
     if not sys.argv[1:] or str(x['id']) in sys.argv[1:]: make(x)
 length = lambda i: min(float(run('ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(OUT / f'{i}-{k}.mp4'))) for k in ('wide', 'tall'))
 if not sys.argv[1:]:
-    rows = [dict(id=str(x['id']), set=x['set'], s=int(length(x['id']) * 100) / 100, by=x['user'], page=x['page']) for x in items]
+    rows = [dict(id=str(x['id']), set=x['set'], s=int(length(x['id']) * 100) / 100, by=x['user'], page=x['page'], tags=words(x['tags'])) for x in items]
     (WEB / 'src/generated/footage.json').write_text(json.dumps(rows, ensure_ascii=False, indent=0), 'utf-8', newline='\n')
     print(len(rows), 'clips,', round(sum(f.stat().st_size for f in OUT.iterdir()) / 1e6), 'MB')

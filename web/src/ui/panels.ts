@@ -1,11 +1,11 @@
 // The settings tabs of the captions screen (style, effects, transition, word by word, templates) and the Others tool.
 // All built from the rules' own lists: a new setting or effect needs no code here.
-import { MINE, OFTEN, OWN, SCENE, SETS, STOCK, addCut, chooseSet, clipsOf, followAyahs, newFootage, removeCut, sceneAt, scenesOf, swapClip } from '../rules/footage.ts';
-import { offered, posterOf } from '../media/footage.ts';
+import { SCENE } from '../rules/footage.ts';
+import { offered } from '../media/footage.ts';
 import { CapKind, type Caption, type EffectMask, type Placement, type ProjectDocument, type ProjectElement, type Target } from '../model/document.ts';
 import { FIELDS, FONTS, GROUPS, fieldsIn, hasOwn, look, resetStyle, resolveStyle, styleToAll, writeStyle, type Field } from '../rules/style.ts';
 import {
-  EFFECTS, ELEMENT_LABEL, HIGHLIGHTS, NONE, FLOWER, EARPHONES, PERSON, STICKERS, changePicture, TEMPLATES, TRANSITION, TRANSITIONS, WORDS, activeEffects, addEffect, applyPreset, brought, capturePreset, chooseTemplate, effectDef, effectKey, effectKeys, effectLabel, effectType, originalTemplate, removeEffect, newElement, picksTarget, resetEffect,
+  EFFECTS, ELEMENT_LABEL, addedBy, HIGHLIGHTS, NONE, FLOWER, EARPHONES, PERSON, STICKERS, changePicture, TEMPLATES, TRANSITION, TRANSITIONS, WORDS, activeEffects, addEffect, applyPreset, capturePreset, chooseTemplate, effectDef, effectKey, effectKeys, effectLabel, effectType, originalTemplate, removeEffect, newElement, picksTarget, resetEffect,
   TEXT_ONLY, TOGETHER, VIDEO_ONLY, REPLACED, addFrame, closeFrame, frameIn, isFrame, newMask, resolveEffect, setEffect, setLayer, surahOf, inOthers, isCamera, usesColour, writeEffect, type Effect, type EffectDef, type Preset,
 } from '../rules/effects.ts';
 import { poseOf, type Part } from '../rules/motion.ts';
@@ -25,7 +25,6 @@ export interface PanelHost {
   layout(): Layout | null; place(p: Placement, all: boolean): void;
   /** The surah name, reciter, own texts, logos. */ elements: ElementHost;
   /** The effect whose settings show (its box stands on the picture), '' = none. */ effectChosen(type: string): void;
-  /** A part of the template, in its own section: 'arabic', 'translation', 'transition', a text or picture, or `fx:` + an effect. */ openPart(part: string): void;
   /** Keeps the look of this project for the next videos of the client it is for. */ clientLook(): void;
   picture(): Pick<FrameInput, 'picture' | 'pictureSize' | 'serial' | 'back'> | null; pickColour(done: (hex: string) => void): void;
 }
@@ -265,12 +264,14 @@ type EffectPart = 'settings' | 'mask' | 'time';
 let effectGroup = '', chosen = '', effectPart: EffectPart = 'settings';
 export const chooseEffect = (type: string): void => { chosen = type; };
 const SHAPES: readonly [string, string][] = [['', 'Whole video'], ['rect', 'Rectangle'], ['ellipse', 'Circle'], ['star', 'Star'], ['heart', 'Heart'], ['polygon', 'Polygon']];
+/** Effects put on now go on this stretch only (a stock clip); null = the whole video. */
+export const effectSpan: { on: { from: number; to: number } | null } = { on: null };
 export class EffectsPanel extends Panel {
   /** A click puts one on; the next takes it (the chosen one, else the last one) away. More of the same: the button at its settings. */
   private readonly tiles = new Tiles(this.h, d => {
-    const c = this.reach(d), keys = effectKeys(this.h.doc(), d.type, c);
+    const c = this.reach(d), span = d.section === 'video' ? effectSpan.on : null, doc = this.h.doc(), of = (k: string) => doc.overlays.find(o => effectKey(o) === k), keys = effectKeys(doc, d.type, c).filter(k => !span || ((of(k)?.start ?? 0) === span.from && (of(k)?.end ?? -1) === span.to));
     if (keys.length) { this.remove(keys.includes(chosen) ? chosen : keys.at(-1)!); return; }
-    this.edit(d.type + '/on', () => { chosen = addEffect(this.h.doc(), d.type, c); });
+    this.edit(d.type + '/on' + (span ? span.from : ''), () => { chosen = addEffect(doc, d.type, c); const o = span && of(chosen); if (o) { o.start = span.from; o.end = span.to; setLayer(doc, chosen, VIDEO_ONLY); look.touch(); } });
     this.rebuild();
   });
   private remove(key: string): void {
@@ -288,6 +289,7 @@ export class EffectsPanel extends Panel {
     if (!this.tiles) return;
     const active = this.active(), count = (d: EffectDef) => active.filter(k => effectType(k) === d.type).length;
     const groups = [...new Set(EFFECTS.filter(e => !REPLACED.has(e.type) && !inOthers(e.type)).map(e => e.group))];
+    if (effectSpan.on) { const { from, to } = effectSpan.on; this.body.append(el('div.part-head', el('p.muted', `New effects go on the clip only: ${tenths(from)} to ${to < 0 ? 'the end' : tenths(to)}`), button('Whole video', () => { effectSpan.on = null; this.rebuild(); }))); }
     this.body.append(choices([{ value: '', label: 'All' }, ...groups.map(g => ({ value: g, label: g }))], () => effectGroup, g => { effectGroup = g; this.rebuild(); this.tiles.root.scrollTop = 0; }, 'chips'), this.tiles.root);
     if (!active.includes(chosen)) chosen = active.at(-1) ?? '';
     this.h.effectChosen(chosen);
@@ -334,7 +336,7 @@ export class EffectsPanel extends Panel {
   }
   override tick(): void { super.tick(); this.tiles.tick(); }
   protected reset(): void { if (chosen) resetEffect(this.h.doc(), chosen, this.target); }
-  close(): void { this.tiles.close(); }
+  close(): void { this.tiles.close(); effectSpan.on = null; }
 }
 const layerRow = (now: string, options: string[], pick: (v: string) => void): HTMLElement => row('Apply to', choices(options.map(o => ({ value: o, label: o })), () => now, pick));
 /** Pills that can be on together, never all off. */
@@ -463,26 +465,29 @@ export class TemplatePanel {
   }
   private async load(): Promise<void> { try { this.presets = await store.presets(); } catch { toast('Your presets could not be read.', true); } this.build(); }
   private use(change: () => void): void { this.h.mark(); change(); this.h.edited(); this.build(); }
-  /** What the template is made of, as it is now: the user's own things are not in it. */
-  private parts(t: (typeof TEMPLATES)[number]): { value: string; label: string }[] {
-    const doc = this.h.doc(), has = (type: string) => t.effects.some(x => x[0] === type) || (type === 'fxOldFilm' && t.id === 'film');
-    return [{ value: 'arabic', label: 'Arabic' }, { value: 'translation', label: 'Translation' }, ...doc.elements.filter(e => brought(doc, e)).map(e => ({ value: e.id, label: elementName(e) })), ...(doc.footage?.made ? [{ value: SCENE + '0', label: 'Footage' }] : []),
-      ...activeEffects(doc).filter(k => has(effectType(k))).map(k => ({ value: FX_PART + k, label: effectLabel(doc, k) })), ...(has('transition') ? [{ value: 'transition', label: 'Transition' }] : [])];
+  /** What the template that is on put into the project and is still there, by the place where it is changed. */
+  private added(): [string, string[]][] {
+    const doc = this.h.doc(), a = addedBy(doc);
+    return ([['Text', ['Arabic', 'Translation']], ['Others', a.elements.map(elementName)], ['Effects', a.effects.map(k => effectLabel(doc, k))], ['Transition', a.transition ? ['Text comes in and goes out'] : []], ['Timeline', a.footage ? ['Stock clips'] : []]] as [string, string[]][]).filter(x => x[1].length);
   }
-  private key(): string { const doc = this.h.doc(), t = TEMPLATES.find(x => x.id === doc.templateId); return [doc.templateId, ...(t ? this.parts(t).map(p => p.value + p.label) : [])].join(); }
+  /** What a template would bring. */
+  private brings(t: (typeof TEMPLATES)[number]): string {
+    return [...new Set([...(t.footage ? ['stock clips, a new one with every ayah'] : []), ...t.elements(t.places[0]!).map(e => elementName({ ...newElement(e.kind!), ...e })), ...t.effects.filter(([k]) => effectDef(k)!.section === 'video').map(([k]) => effectDef(k)!.label), 'text style'])].join(', ');
+  }
+  private key(): string { const doc = this.h.doc(), t = TEMPLATES.find(x => x.id === doc.templateId); return [doc.templateId, t ? JSON.stringify(this.added()) : ''].join(); }
   show(): void { this.build(); }
   private build(): void {
     const doc = this.h.doc();
     this.seen = this.key();
     keepScroll(this.body, () => this.body.replaceChildren(el('h3', 'Templates'),
-      ...TEMPLATES.filter(t => offered || !t.footage || t.id === doc.templateId).flatMap(t => { const on = t.id === doc.templateId, card = button(t.name, () => void this.template(t), 'card' + (on ? ' on' : '')); return on ? [card, this.made(t)] : [card]; }),
+      ...TEMPLATES.filter(t => offered || !t.footage || t.id === doc.templateId).flatMap(t => { const on = t.id === doc.templateId, card = button(t.name, () => void this.template(t), 'card' + (on ? ' on' : '')); return on ? [card, this.made(t)] : [card, el('p.muted.brings', 'Adds: ' + this.brings(t))]; }),
       el('h3', 'My presets'), button('Save current look', () => this.save(), '', 'plus'), doc.job ? button(`Save as ${doc.job.client}'s template`, () => this.h.clientLook(), '', 'check') : '',
       ...this.presets.map(p => el('div.preset', button(p.name, () => void this.apply(p), 'card'), iconButton('Delete preset', 'trash', () => confirmBox('Delete preset?', p.name, 'Delete', () => void store.removePreset(p.id).then(() => this.load()), true))))));
   }
-  /** Under the chosen one: back to how it was made, and its parts. Each opens in its own section: settings live in one place only. */
+  /** Under the chosen one: back to how it was made, and what it added, to read only: settings live in their own sections. */
   private made(t: (typeof TEMPLATES)[number]): HTMLElement {
     return el('div.template-parts', button('Return to original', () => { this.use(() => originalTemplate(this.h.doc(), t, ENGLISH)); toast(`${t.name} is as it was made. Undo brings your changes back.`); }, '', 'undo'),
-      el('div.pills', ...this.parts(t).map(p => button(p.label, () => this.h.openPart(p.value)))));
+      el('p.muted', 'Added to your video, and where you change it:'), el('dl', ...this.added().flatMap(([where, what]) => [el('dt', where), el('dd', what.join(', '))])), el('p.muted', 'On the timeline these have a small dot. Tap one to open its settings.'));
   }
   /** A click on the one that is on changes nothing: only `Return to original` puts it back. */
   private async template(t: (typeof TEMPLATES)[number]): Promise<void> {
@@ -513,7 +518,7 @@ export const elementName = (e: ProjectElement): string => (e.kind === 'text' || 
 export const cameraView: { side: Side } = { side: 'to' };
 type ThingPage = 'look' | 'path' | 'in' | 'loop' | 'out';
 let page: ThingPage = 'look';
-const tenths = (t: number): string => `${Math.floor((Math.max(0, t) + 0.05) / 60)}:${(((Math.floor((Math.max(0, t) + 0.05) * 10) / 10) % 60).toFixed(1)).padStart(4, '0')}`;
+export const tenths = (t: number): string => `${Math.floor((Math.max(0, t) + 0.05) / 60)}:${(((Math.floor((Math.max(0, t) + 0.05) * 10) / 10) % 60).toFixed(1)).padStart(4, '0')}`;
 export class ElementsPanel {
   readonly root = el('div.panel');
   readonly body: HTMLElement;
@@ -523,32 +528,28 @@ export class ElementsPanel {
   private readonly comes = new MotionTiles(TRANSITIONS, o => this.chooseMove(o));
   private readonly loops = new MotionTiles(LOOPS, o => this.chooseMove(o));
   private readonly shots: CameraTiles;
-  constructor(h: ElementHost, body = el('div.panel-body')) { this.h = h; this.shots = new CameraTiles(h, Object.keys(CAMERAS), n => { const k = this.camera; if (!k) return; h.edit(k + 'shot', () => chooseCamera(h.doc(), k, n)); cameraView.side = 'to'; this.build(); if (n !== 'To a spot') this.watchCamera(k); }); this.samples = new Samples(h, { footage: () => { if (!h.doc().footage) h.edit('footage' + Date.now(), () => { h.doc().footage = newFootage(); }); this.select(SCENE + this.sceneNow()); }, camera: () => { let k = ''; h.edit('camera' + Date.now(), () => { k = addCamera(h.doc(), h.time()); }); cameraView.side = 'to'; this.select(FX_PART + k); }, thing: (kind, s) => this.add(kind, s), frame: () => { let k = ''; h.edit('frame' + Date.now(), () => { k = addFrame(h.doc()); }); this.select(FX_PART + k); } }); this.body = body; this.root.append(this.body); this.build(); }
+  constructor(h: ElementHost, body = el('div.panel-body')) { this.h = h; this.shots = new CameraTiles(h, Object.keys(CAMERAS), n => { const k = this.camera; if (!k) return; h.edit(k + 'shot', () => chooseCamera(h.doc(), k, n)); cameraView.side = 'to'; this.build(); if (n !== 'To a spot') this.watchCamera(k); }); this.samples = new Samples(h, { camera: () => { let k = ''; h.edit('camera' + Date.now(), () => { k = addCamera(h.doc(), h.time()); }); cameraView.side = 'to'; this.select(FX_PART + k); }, thing: (kind, s) => this.add(kind, s), frame: () => { let k = ''; h.edit('frame' + Date.now(), () => { k = addFrame(h.doc()); }); this.select(FX_PART + k); } }); this.body = body; this.root.append(this.body); this.build(); }
   get selected(): string | null { return this.h.selected(); }
   get element(): ProjectElement | undefined { return this.h.doc().elements.find(e => e.id === this.selected); }
   /** The frame that is selected: its key. */
   private get frame(): string | null { const id = this.selected, k = id?.startsWith(FX_PART) ? id.slice(FX_PART.length) : ''; return k && isFrame(k) && this.frames().includes(k) ? k : null; }
   private get camera(): string | null { const id = this.selected, k = id?.startsWith(FX_PART) ? id.slice(FX_PART.length) : ''; return k && isCamera(k) && this.frames().includes(k) ? k : null; }
-  /** The scene of the footage that is selected. */
-  private get scene(): number { const id = this.selected; return id?.startsWith(SCENE) && this.h.doc().footage ? Number(id.slice(SCENE.length)) : -1; }
-  private sceneNow(): number { return Math.max(0, sceneAt(scenesOf(this.h.doc()), this.h.time())); }
   /** Frames and camera moves. */
   private frames(): string[] { return activeEffects(this.h.doc()).filter(inOthers); }
   /** What the panel is made of; when it changes it is built again. */
   private key(): string {
     const doc = this.h.doc(), of = (o: (typeof doc.overlays)[number]) => { const e = resolveEffect(doc, effectKey(o)); return [effectKey(o), o.enabled, e.raw('form'), e.raw('border'), e.raw('layer')].join(); };
-    return [JSON.stringify(doc.footage), this.scene, this.scene >= 0 ? scenesOf(doc)[this.scene]?.clip : '', doc.metadata.aspectRatio, ...doc.overlays.filter(o => inOthers(o.type)).map(of), ...doc.elements.map(e => [e.id, e.move?.path.length, e.move?.in, e.move?.out, e.move?.loop, e.move?.feel].join()), page, page === 'path' && this.element && !this.h.playing() ? pointAt(this.element, this.h.time())?.t : '', this.selected].join('|');
+    return [doc.metadata.aspectRatio, ...doc.overlays.filter(o => inOthers(o.type)).map(of), ...doc.elements.map(e => [e.id, e.move?.path.length, e.move?.in, e.move?.out, e.move?.loop, e.move?.feel].join()), page, page === 'path' && this.element && !this.h.playing() ? pointAt(this.element, this.h.time())?.t : '', this.selected].join('|');
   }
   /** Numbers that also change on the picture and the timeline: their sliders follow where they are. */
   private values(): string {
     const doc = this.h.doc(), e = this.element, k = this.frame, o = k && doc.overlays.find(x => effectKey(x) === k);
-    if (this.scene >= 0) { const s = scenesOf(doc)[this.scene]; return s ? [s.start, s.end].join() : ''; }
     return e ? [e.start, e.end, JSON.stringify(placeOf(e, this.h.time()))].join() : o ? JSON.stringify([o.start, o.end, o.values]) : '';
   }
   private seenValues = '';
   /** What the controls write to. Undo puts another object in its place, with the same id. */
   private built: object | undefined;
-  private subject(): object | undefined { if (this.scene >= 0) return this.h.doc().footage ?? undefined; return this.element ?? this.h.doc().overlays.find(o => effectKey(o) === this.frame); }
+  private subject(): object | undefined { return this.element ?? this.h.doc().overlays.find(o => effectKey(o) === this.frame); }
   private sync: (() => void)[] = [];
   /** An edit made here: nothing is built again, so the control stays under the finger; the others follow. */
   private mine(): void { this.seen = this.key(); this.seenValues = this.values(); this.sync.forEach(f => f()); }
@@ -574,16 +575,15 @@ export class ElementsPanel {
   private fill(): void {
     const doc = this.h.doc(), e = this.element;
     this.body.replaceChildren(this.samples.root);
-    this.samples.root.classList.toggle('low', !!(e || this.frame || this.camera || this.scene >= 0)); // its settings are what counts now
+    this.samples.root.classList.toggle('low', !!(e || this.frame || this.camera)); // its settings are what counts now
     this.sync = [];
     this.seen = this.key();
     this.seenValues = this.values();
     this.built = this.subject();
-    const frames = this.frames(), things = [...doc.elements.map(x => ({ value: x.id, label: elementName(x) })), ...frames.map(k => ({ value: FX_PART + k, label: effectLabel(doc, k) })), ...(doc.footage ? [{ value: this.scene >= 0 ? this.selected! : SCENE + this.sceneNow(), label: 'Footage' }] : [])];
+    const frames = this.frames(), things = [...doc.elements.map(x => ({ value: x.id, label: elementName(x) })), ...frames.map(k => ({ value: FX_PART + k, label: effectLabel(doc, k) }))];
     if (things.length) this.body.append(choices(things, () => this.selected ?? '', id => this.select(id), 'chips'));
     if (this.frame) { this.frameSettings(this.frame); return; }
     if (this.camera) { this.cameraSettings(this.camera); return; }
-    if (this.scene >= 0) { this.footageSettings(this.scene); return; }
     if (!e) { if (!things.length) this.body.append(el('p.muted.center', 'Add the surah name, the reciter, your own text, a logo or a frame.')); return; }
     const set = <K extends keyof ProjectElement>(k: K, again = false) => (v: ProjectElement[K]) => { this.h.edit(e.id + k, () => { e[k] = v; }); if (again) this.build(); else this.mine(); };
     const live = <T extends { refresh(): void }>(r: T): T => { this.sync.push(() => r.refresh()); return r; };
@@ -656,31 +656,6 @@ export class ElementsPanel {
     if (here && path.length > 1) g.append(live(numberRow('Moment', 0, Math.max(1, (e.end < 0 ? this.h.end() : e.end) - e.start), 0.05, () => here.t, v => { edit('when', () => movePoint(e, here, v)); this.h.seek(e.start + here.t); this.mine(); }, v => tenths(e.start + v))));
     if (path.length > 1) g.append(choices(FEELS.map(f => ({ value: f as string, label: f })), () => m!.feel ?? FEELS[0], v => { edit('feel', () => { m!.feel = v; }); this.show(e, 'path'); }));
     this.body.append(g);
-  }
-  /** Stock footage: which set, how often it changes, and the clip of this scene. */
-  private footageSettings(i: number): void {
-    const doc = this.h.doc(), f = doc.footage!, list = scenesOf(doc), s = list[i], g = el('section.group'), edit = (what: string, change: () => void, then?: () => string) => { this.h.edit('footage' + what + Date.now(), change); if (then) this.select(then()); else this.build(); };
-    const own = () => this.h.pickVideo(id => { edit('own', () => { f.own.push(id); if (s) swapClip(doc, i, MINE + id); }); }), sets = [...SETS, ...(f.own.length ? [OWN] : [])];
-    this.body.append(el('div.part-head', el('h3', 'Footage'), iconButton('Delete footage', 'trash', () => { this.h.edit('footage gone', () => { doc.footage = null; }); this.select(null); }, 'sq red')),
-      choices(sets.map(x => ({ value: x, label: x })), () => f.set, x => edit('set', () => chooseSet(doc, x)), 'chips'));
-    g.append(row('Changes', choices(OFTEN.map(x => ({ value: f.cuts ? -1 - x.value : x.value, label: x.label })), () => (f.cuts ? null! : f.every), v => edit('every', () => { f.every = v < 0 ? -1 - v : v; followAyahs(doc); }, () => SCENE + this.sceneNow()))), toggle('Soft change', f.soft, on => edit('soft', () => { f.soft = on; })));
-    if (f.cuts) g.append(el('p.muted', 'You set these changes by hand. Tap one of the choices above to follow the ayahs again.'));
-    this.body.append(g);
-    if (!s) return;
-    const at = () => { const x = scenesOf(doc)[i]; return x ? `${tenths(x.start)} to ${tenths(x.end)}` : ''; }, when = el('span.value', at()), all = [...clipsOf(doc, f.set), ...(f.set === OWN ? [] : f.own.map(id => MINE + id))];
-    this.sync.push(() => setText(when, at()));
-    this.body.append(el('section.group', el('div.row-head', el('span.label', `Clip ${i + 1} of ${list.length}`), when),
-      el('div.tiles.clips', ...[...new Set([s.clip, ...all])].map((id, n) => {
-        const mine = id.startsWith(MINE), m = mine ? doc.media.find(x => x.id === id.slice(MINE.length)) : null, pic = el<'img'>('img'), b = el<'button'>('button.tile' + (id === s.clip ? '.on' : ''), mine ? el('span', m?.fileName ?? OWN) : pic);
-        if (!mine) { pic.src = posterOf(id); pic.alt = ''; pic.loading = 'lazy'; }
-        b.type = 'button';
-        b.ariaLabel = `${STOCK.find(x => x.id === id)?.set ?? OWN} ${n + 1}`;
-        b.onclick = () => edit('clip', () => swapClip(doc, i, id));
-        return b;
-      })),
-      el('div.pills', button('Use my clip', own, '', 'video'), button('Change here', () => { let n = -1; this.h.edit('footage cut' + Date.now(), () => { n = addCut(doc, this.h.time()); }); if (n < 0) notice('Change here', 'Move the playhead a little further from the change before or after it.'); else this.select(SCENE + n); }, '', 'split'),
-        ...(list.length > 1 ? [button('Join', () => { this.h.edit('footage join' + Date.now(), () => removeCut(doc, i)); this.select(SCENE + Math.max(0, i - 1)); })] : [])),
-      ...(STOCK.some(x => x.id === s.clip) ? [el('p.muted', `Filmed by ${STOCK.find(x => x.id === s.clip)!.by}, Pixabay`)] : [])));
   }
   private watchCamera(key: string): void {
     const o = this.h.doc().overlays.find(x => effectKey(x) === key), from = o?.start ?? 0, end = (o?.end ?? -1) < 0 ? this.h.end() : Math.min(o!.end!, this.h.end());
